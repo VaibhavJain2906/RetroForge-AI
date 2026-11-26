@@ -32,6 +32,7 @@ app.add_middleware(
 
 # Health & diagnostic check
 @app.get("/health", tags=["system"])
+@app.get("/api/health", tags=["system"])
 def health_check():
     cuda_available = False
     try:

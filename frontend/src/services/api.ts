@@ -4,7 +4,7 @@ const API_BASE = '/api';
 
 export const api = {
   async getHealth() {
-    const res = await fetch('/health');
+    const res = await fetch(`${API_BASE}/health`);
     return res.json();
   },
 
