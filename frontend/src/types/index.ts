@@ -92,6 +92,16 @@ export interface GenerationJob {
   stage: string;
   error_message?: string | null;
   glb_url?: string | null;
+  stats?: {
+    triangle_count: number;
+    vertex_count: number;
+    glb_size_bytes: number;
+    blocks_count: number;
+    has_texture: boolean;
+    has_normals: boolean;
+    optimization_enabled: boolean;
+    duration_ms: number;
+  };
   result?: Record<string, any>;
 }
 

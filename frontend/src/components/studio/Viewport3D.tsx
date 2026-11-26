@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { useStudio } from '../../context/StudioContext';
 import { api } from '../../services/api';
 import { 
@@ -7,23 +8,29 @@ import {
   Grid3X3, 
   Rotate3d, 
   Sun, 
-  Maximize2, 
   Download, 
   RefreshCw,
-  Camera,
-  Layers,
-  Sparkles
+  CheckCircle2,
+  AlertCircle
 } from 'lucide-react';
 
 export const Viewport3D: React.FC = () => {
-  const { activeProject, currentJob, isGenerating } = useStudio();
+  const { activeProject, currentJob, isGenerating, sceneStats, setSceneStats } = useStudio();
   const mountRef = useRef<HTMLDivElement | null>(null);
 
-  // Viewport states
+  // Viewport visual states
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showGrid, setShowGrid] = useState<boolean>(true);
   const [autoRotate, setAutoRotate] = useState<boolean>(true);
   const [lightingPreset, setLightingPreset] = useState<'studio' | 'night' | 'retro'>('studio');
+
+  // GLTF loading states
+  const [loadedGlbUrl, setLoadedGlbUrl] = useState<string | null>(null);
+  const [isLoadingGlb, setIsLoadingGlb] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [provenanceLabel, setProvenanceLabel] = useState<string>(
+    'In-Browser Demonstration Scene (Awaiting generation)'
+  );
 
   // Three.js instances ref
   const threeRef = useRef<{
@@ -31,19 +38,25 @@ export const Viewport3D: React.FC = () => {
     camera: THREE.PerspectiveCamera;
     renderer: THREE.WebGLRenderer;
     gridHelper: THREE.GridHelper;
-    group: THREE.Group;
-    materials: THREE.MeshStandardMaterial[];
+    rootGroup: THREE.Group;
+    contentGroup: THREE.Group;
+    demoGroup: THREE.Group;
+    activeMaterials: THREE.Material[];
     dirLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
     animId?: number;
   } | null>(null);
 
+  // Mouse drag orbit controls state
+  const isDraggingRef = useRef<boolean>(false);
+  const prevMouseRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth;
-    const height = container.clientHeight;
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
 
     // 1. Scene
     const scene = new THREE.Scene();
@@ -79,13 +92,19 @@ export const Viewport3D: React.FC = () => {
     gridHelper.position.y = -0.01;
     scene.add(gridHelper);
 
-    // 6. Level Voxel Group
-    const group = new THREE.Group();
-    scene.add(group);
+    // 6. Groups: rootGroup rotates during autoRotate; holds contentGroup (for loaded GLB) or demoGroup
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
 
-    const materials: THREE.MeshStandardMaterial[] = [];
+    const contentGroup = new THREE.Group();
+    rootGroup.add(contentGroup);
 
-    // Build procedural retro level voxel geometry
+    const demoGroup = new THREE.Group();
+    rootGroup.add(demoGroup);
+
+    const demoMaterials: THREE.Material[] = [];
+
+    // Build default procedural retro level voxel geometry
     const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     const gridSize = 10;
 
@@ -93,27 +112,24 @@ export const Viewport3D: React.FC = () => {
       for (let z = -gridSize / 2; z < gridSize / 2; z++) {
         const isWall = x === -gridSize / 2 || x === gridSize / 2 - 1 || z === -gridSize / 2 || z === gridSize / 2 - 1;
         const isPillar = (x % 3 === 0 && z % 3 === 0 && !isWall);
-        const height = isWall ? 1.8 : isPillar ? 1.4 : 0.2;
-        const yPos = height / 2;
+        const h = isWall ? 1.8 : isPillar ? 1.4 : 0.2;
+        const yPos = h / 2;
 
         const color = isWall ? 0x0284c7 : isPillar ? 0x8b5cf6 : 0x1e293b;
-        const roughness = isWall ? 0.7 : 0.9;
-        const metalness = isWall ? 0.2 : 0.05;
-
         const mat = new THREE.MeshStandardMaterial({
           color,
-          roughness,
-          metalness,
+          roughness: isWall ? 0.7 : 0.9,
+          metalness: isWall ? 0.2 : 0.05,
           wireframe,
         });
-        materials.push(mat);
+        demoMaterials.push(mat);
 
         const mesh = new THREE.Mesh(boxGeo, mat);
         mesh.position.set(x + 0.5, yPos, z + 0.5);
-        mesh.scale.set(0.96, height, 0.96);
+        mesh.scale.set(0.96, h, 0.96);
         mesh.castShadow = true;
         mesh.receiveShadow = true;
-        group.add(mesh);
+        demoGroup.add(mesh);
       }
     }
 
@@ -122,28 +138,56 @@ export const Viewport3D: React.FC = () => {
       camera,
       renderer,
       gridHelper,
-      group,
-      materials,
+      rootGroup,
+      contentGroup,
+      demoGroup,
+      activeMaterials: demoMaterials,
       dirLight,
       hemiLight,
     };
 
-    // 7. Animation Loop with Interactive Orbit
+    // 7. Interactive Mouse Orbiting
+    const domElem = renderer.domElement;
+    const handleMouseDown = (e: MouseEvent) => {
+      isDraggingRef.current = true;
+      prevMouseRef.current = { x: e.clientX, y: e.clientY };
+    };
+
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!isDraggingRef.current || !threeRef.current) return;
+      const dx = e.clientX - prevMouseRef.current.x;
+      const dy = e.clientY - prevMouseRef.current.y;
+      prevMouseRef.current = { x: e.clientX, y: e.clientY };
+
+      threeRef.current.rootGroup.rotation.y += dx * 0.01;
+      const curX = threeRef.current.rootGroup.rotation.x + dy * 0.01;
+      threeRef.current.rootGroup.rotation.x = Math.max(-0.8, Math.min(0.8, curX));
+    };
+
+    const handleMouseUp = () => {
+      isDraggingRef.current = false;
+    };
+
+    domElem.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+
+    // 8. Animation Loop
     let angle = 0;
     const animate = () => {
       const animId = requestAnimationFrame(animate);
       if (threeRef.current) {
         threeRef.current.animId = animId;
-        if (autoRotate) {
+        if (autoRotate && !isDraggingRef.current) {
           angle += 0.005;
-          group.rotation.y = angle;
+          threeRef.current.rootGroup.rotation.y = angle;
         }
         renderer.render(scene, camera);
       }
     };
     animate();
 
-    // 8. Resize Handler
+    // 9. Resize Handler
     const handleResize = () => {
       if (!container || !threeRef.current) return;
       const w = container.clientWidth;
@@ -155,6 +199,9 @@ export const Viewport3D: React.FC = () => {
     window.addEventListener('resize', handleResize);
 
     return () => {
+      domElem.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
       window.removeEventListener('resize', handleResize);
       if (threeRef.current?.animId) {
         cancelAnimationFrame(threeRef.current.animId);
@@ -166,10 +213,131 @@ export const Viewport3D: React.FC = () => {
     };
   }, []);
 
+  // Real GLTF Scene Loader
+  const glbUrl = activeProject ? api.getGlbDownloadUrl(activeProject.id) : null;
+  const isLevelGenerated = currentJob?.status === 'completed';
+
+  useEffect(() => {
+    if (!isLevelGenerated || !glbUrl || !threeRef.current) {
+      if (!isLevelGenerated && threeRef.current) {
+        threeRef.current.demoGroup.visible = true;
+        threeRef.current.contentGroup.visible = false;
+        setProvenanceLabel('In-Browser Demonstration Scene (Awaiting generation)');
+      }
+      return;
+    }
+
+    if (loadedGlbUrl === glbUrl) return;
+
+    setIsLoadingGlb(true);
+    setLoadError(null);
+
+    const loader = new GLTFLoader();
+    loader.load(
+      glbUrl,
+      (gltf) => {
+        if (!threeRef.current) return;
+        const { contentGroup, demoGroup, camera } = threeRef.current;
+
+        // Hide demo scene
+        demoGroup.visible = false;
+
+        // Clean previous content
+        while (contentGroup.children.length > 0) {
+          const child = contentGroup.children[0];
+          contentGroup.remove(child);
+          child.traverse?.((obj: any) => {
+            if (obj.geometry) obj.geometry.dispose();
+            if (obj.material) {
+              if (Array.isArray(obj.material)) obj.material.forEach((m: any) => m.dispose());
+              else obj.material.dispose();
+            }
+          });
+        }
+
+        let totalTriangles = 0;
+        let totalVertices = 0;
+        const gltfMaterials: THREE.Material[] = [];
+
+        gltf.scene.traverse((child: any) => {
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+
+            if (child.geometry) {
+              if (child.geometry.index) {
+                totalTriangles += child.geometry.index.count / 3;
+              } else if (child.geometry.attributes.position) {
+                totalTriangles += child.geometry.attributes.position.count / 3;
+              }
+              if (child.geometry.attributes.position) {
+                totalVertices += child.geometry.attributes.position.count;
+              }
+            }
+
+            if (child.material) {
+              const mats = Array.isArray(child.material) ? child.material : [child.material];
+              mats.forEach((m: any) => {
+                m.wireframe = wireframe;
+                // Preserve crisp pixel art texture sampling
+                if (m.map) {
+                  m.map.magFilter = THREE.NearestFilter;
+                  m.map.minFilter = THREE.NearestFilter;
+                  m.map.needsUpdate = true;
+                }
+                gltfMaterials.push(m);
+              });
+            }
+          }
+        });
+
+        threeRef.current.activeMaterials = gltfMaterials;
+        contentGroup.add(gltf.scene);
+        contentGroup.visible = true;
+
+        // Compute bounding box and center camera
+        const bbox = new THREE.Box3().setFromObject(gltf.scene);
+        const center = new THREE.Vector3();
+        const size = new THREE.Vector3();
+        bbox.getCenter(center);
+        bbox.getSize(size);
+
+        // Center model within rotation group
+        gltf.scene.position.set(-center.x, 0, -center.z);
+
+        // Dynamically adjust camera based on model dimensions
+        const maxDim = Math.max(size.x, size.z, size.y, 4);
+        const fov = camera.fov * (Math.PI / 180);
+        const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
+        camera.position.set(cameraDist * 0.75, cameraDist * 0.85, cameraDist * 0.95);
+        camera.lookAt(0, size.y * 0.4, 0);
+        camera.updateProjectionMatrix();
+
+        setLoadedGlbUrl(glbUrl);
+        setIsLoadingGlb(false);
+
+        const measuredStats = {
+          triangles: Math.round(totalTriangles),
+          vertices: Math.round(totalVertices),
+          blocks: currentJob?.stats?.blocks_count || Math.round(totalTriangles / 12)
+        };
+        setSceneStats(measuredStats);
+        setProvenanceLabel('Backend Generated GLB (scene.glb) • Loaded via Three.js GLTFLoader');
+      },
+      undefined,
+      (err) => {
+        console.error('Three.js GLTFLoader failed to load scene.glb:', err);
+        setIsLoadingGlb(false);
+        setLoadError('Failed to load scene.glb into Three.js viewport');
+        setProvenanceLabel('In-Browser Demonstration Scene (GLB loading fallback)');
+      }
+    );
+  }, [isLevelGenerated, glbUrl]);
+
   // Sync Wireframe Toggle
   useEffect(() => {
     if (!threeRef.current) return;
-    threeRef.current.materials.forEach((mat) => {
+    threeRef.current.activeMaterials.forEach((mat: any) => {
       mat.wireframe = wireframe;
     });
   }, [wireframe]);
@@ -212,8 +380,6 @@ export const Viewport3D: React.FC = () => {
     }
     camera.lookAt(0, 0, 0);
   };
-
-  const glbUrl = activeProject ? api.getGlbDownloadUrl(activeProject.id) : null;
 
   return (
     <div className="relative flex-1 h-full bg-[#060913] flex flex-col overflow-hidden select-none">
@@ -271,6 +437,13 @@ export const Viewport3D: React.FC = () => {
           >
             Top
           </button>
+          <button
+            onClick={() => setCameraPreset('front')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded"
+            title="Front Eye-level View"
+          >
+            Front
+          </button>
         </div>
 
         {/* Right Toolbar Controls */}
@@ -302,7 +475,7 @@ export const Viewport3D: React.FC = () => {
             <button
               disabled
               className="flex items-center space-x-1.5 bg-slate-900/90 backdrop-blur-md text-slate-500 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-medium cursor-not-allowed opacity-75 shadow-xl"
-              title="Generate a baseline or AI level first to build scene.glb"
+              title="Generate a baseline level first to build scene.glb"
             >
               <Download className="w-3.5 h-3.5 opacity-50" />
               <span>Export GLB (Generate First)</span>
@@ -312,7 +485,11 @@ export const Viewport3D: React.FC = () => {
       </div>
 
       {/* Main 3D WebGL Canvas Mount */}
-      <div ref={mountRef} className="w-full h-full relative cursor-grab active:cursor-grabbing" />
+      <div 
+        ref={mountRef} 
+        className="w-full h-full relative cursor-grab active:cursor-grabbing" 
+        title="Click and drag to rotate view • Scroll to zoom"
+      />
 
       {/* Generation Overlay Spinner */}
       {isGenerating && (
@@ -322,25 +499,36 @@ export const Viewport3D: React.FC = () => {
             Synthesizing 3D Voxel Heightfield &amp; Surface Relief...
           </h4>
           <p className="text-xs text-slate-400 font-mono">
-            Stage: {currentJob?.stage || 'Computing Sobel Normals'}
+            Stage: {currentJob?.stage || 'Building Textured GLB'}
+          </p>
+        </div>
+      )}
+
+      {/* Loading GLB into Viewport Overlay */}
+      {isLoadingGlb && (
+        <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm flex flex-col items-center justify-center space-y-2 z-25">
+          <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin" />
+          <p className="text-xs font-medium text-slate-200">
+            Streaming &amp; Mounting scene.glb via Three.js GLTFLoader...
           </p>
         </div>
       )}
 
       {/* Bottom Viewport Coordinate Footer */}
       <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between text-[10px] text-slate-400 font-mono pointer-events-none">
-        <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
-          Provenance: <span className="text-amber-400 font-semibold">
-            In-Browser Demonstration Scene (Client-side GLB rendering deferred to Stage 04)
+        <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300 flex items-center space-x-2">
+          <span>Provenance:</span>
+          <span className={loadedGlbUrl ? 'text-emerald-400 font-bold' : 'text-amber-400 font-semibold'}>
+            {provenanceLabel}
           </span>
-          {currentJob?.status === 'completed' && glbUrl && (
-            <span className="ml-2 text-emerald-400 font-bold">
-              • Backend scene.glb Ready for Export
+          {loadedGlbUrl && sceneStats && (
+            <span className="text-slate-400 pl-1 border-l border-slate-700">
+              {sceneStats.triangles.toLocaleString()} tris • {sceneStats.vertices.toLocaleString()} verts
             </span>
           )}
         </div>
         <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
-          Demo Voxel Rig • 60 FPS
+          {loadedGlbUrl ? 'GLTFLoader Active' : 'Demo Voxel Rig'} • 60 FPS
         </div>
       </div>
     </div>

@@ -15,6 +15,8 @@ interface StudioContextType {
   setActiveTileset: (tileset: TilesetData | null) => void;
   currentJob: GenerationJob | null;
   isGenerating: boolean;
+  sceneStats: { triangles: number; vertices: number; blocks?: number } | null;
+  setSceneStats: (stats: { triangles: number; vertices: number; blocks?: number } | null) => void;
   refreshProjects: () => Promise<void>;
   refreshActiveProject: () => Promise<void>;
   createProject: (name: string, description: string) => Promise<Project>;
@@ -33,6 +35,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeTileset, setActiveTileset] = useState<TilesetData | null>(null);
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; blocks?: number } | null>(null);
   const { addToast } = useToast();
 
   const refreshProjects = useCallback(async () => {
@@ -191,6 +194,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setActiveTileset,
         currentJob,
         isGenerating,
+        sceneStats,
+        setSceneStats,
         refreshProjects,
         refreshActiveProject,
         createProject,

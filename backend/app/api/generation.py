@@ -1,84 +1,122 @@
 import uuid
+import json
 import time
 from pathlib import Path
+from typing import Optional, Dict, Any
 from fastapi import APIRouter, HTTPException, BackgroundTasks
 from fastapi.responses import FileResponse
+from PIL import Image
+
 from app.config import settings
 from app.database import get_db
-from app.core.gltf_exporter import BinaryGLTFBuilder
+from app.core.scene_builder import ProceduralSceneBuilder
+from app.schemas.maps import NormalizedMap, NormalizedLayer, NormalizedTileCell
 from app.schemas.generation import BaselineParams, GenAIParams, JobResponse
-from app.schemas.maps import NormalizedMap
 
 router = APIRouter(prefix="/generation", tags=["generation"])
 
 def run_procedural_baseline_job(job_id: str, project_id: str, params: BaselineParams):
     conn = get_db()
     try:
-        conn.execute("UPDATE generation_jobs SET status = 'processing', stage = 'generating_geometry', progress = 0.3 WHERE id = ?", (job_id,))
+        conn.execute(
+            "UPDATE generation_jobs SET status = 'processing', stage = 'generating_geometry', progress = 0.3 WHERE id = ?",
+            (job_id,)
+        )
         conn.commit()
 
-        # Check if project has an uploaded normalized map
-        map_row = conn.execute("SELECT layers_json FROM maps WHERE project_id = ?", (project_id,)).fetchone()
+        # Check if project has an uploaded map and tileset
+        map_row = conn.execute("SELECT * FROM maps WHERE project_id = ?", (project_id,)).fetchone()
+        ts_row = conn.execute("SELECT * FROM tilesets WHERE project_id = ?", (project_id,)).fetchone()
 
-        builder = BinaryGLTFBuilder()
+        tileset_img: Optional[Image.Image] = None
+        tileset_meta: Optional[Dict[str, Any]] = None
+
+        if ts_row and ts_row["filepath"] and Path(ts_row["filepath"]).exists():
+            try:
+                tileset_img = Image.open(ts_row["filepath"])
+                tileset_meta = dict(ts_row)
+            except Exception:
+                tileset_img = None
 
         if map_row and map_row["layers_json"]:
-            # Real map-driven geometry synthesis
-            try:
-                norm_map = NormalizedMap.model_validate_json(map_row["layers_json"])
-                for layer in norm_map.layers:
-                    if not layer.visible:
-                        continue
-                    for cell in layer.tiles:
-                        if not cell.is_empty:
-                            # Height scale based on elevation and collidability
-                            block_height = (1.0 if cell.is_collidable else 0.2) * params.extrusion_scale
-                            y_pos = layer.elevation * params.extrusion_scale
-                            builder.add_cube(
-                                float(cell.x),
-                                float(y_pos),
-                                float(cell.y),
-                                1.0,
-                                float(block_height),
-                                1.0
-                            )
-            except Exception:
-                # Fallback to procedural grid if map parsing fails
-                grid_size = 10
-                for x in range(grid_size):
-                    for z in range(grid_size):
-                        is_wall = (x == 0 or x == grid_size - 1 or z == 0 or z == grid_size - 1)
-                        height = 1.0 * params.extrusion_scale if is_wall else 0.1
-                        builder.add_cube(float(x), 0.0, float(z), 1.0, height, 1.0)
+            normalized_map = NormalizedMap.model_validate_json(map_row["layers_json"])
         else:
-            # Procedural baseline fallback
+            # Fallback 10x10 perimeter room with center pillar
             grid_size = 10
-            for x in range(grid_size):
-                for z in range(grid_size):
-                    is_wall = (x == 0 or x == grid_size - 1 or z == 0 or z == grid_size - 1)
-                    height = 1.0 * params.extrusion_scale if is_wall else 0.1
-                    builder.add_cube(float(x), 0.0, float(z), 1.0, height, 1.0)
+            cells = []
+            for y in range(grid_size):
+                for x in range(grid_size):
+                    is_wall = (x == 0 or x == grid_size - 1 or y == 0 or y == grid_size - 1)
+                    is_pillar = (x % 3 == 0 and y % 3 == 0 and not is_wall)
+                    is_empty = not (is_wall or is_pillar or (x >= 2 and x <= 7 and y >= 2 and y <= 7))
+                    cells.append(NormalizedTileCell(
+                        x=x,
+                        y=y,
+                        raw_gid=1 if not is_empty else 0,
+                        clean_gid=1 if not is_empty else 0,
+                        local_tile_id=0,
+                        is_empty=is_empty,
+                        is_collidable=is_wall or is_pillar
+                    ))
 
-        glb_bytes = builder.build_glb()
+            normalized_map = NormalizedMap(
+                map_width=grid_size,
+                map_height=grid_size,
+                tile_width=16,
+                tile_height=16,
+                format="procedural_default",
+                layers=[
+                    NormalizedLayer(
+                        id=1,
+                        name="DefaultGround",
+                        elevation=0.0,
+                        width=grid_size,
+                        height=grid_size,
+                        tiles=cells
+                    )
+                ]
+            )
+
+        conn.execute(
+            "UPDATE generation_jobs SET stage = 'building_textured_glb', progress = 0.7 WHERE id = ?",
+            (job_id,)
+        )
+        conn.commit()
+
+        # Build textured GLB with ProceduralSceneBuilder
+        glb_bytes, stats = ProceduralSceneBuilder.build_scene(
+            normalized_map=normalized_map,
+            params=params,
+            tileset_image=tileset_img,
+            tileset_meta=tileset_meta
+        )
+
         output_dir = settings.GENERATED_DIR / project_id
         output_dir.mkdir(parents=True, exist_ok=True)
         glb_path = output_dir / "scene.glb"
         with open(glb_path, "wb") as f:
             f.write(glb_bytes)
 
+        result_payload = {
+            "glb_url": f"/api/generation/{project_id}/glb",
+            "stats": stats
+        }
+
         conn.execute(
             """
             UPDATE generation_jobs 
             SET status = 'completed', progress = 1.0, stage = 'finished',
-                result_json = '{\"glb_url\": \"/api/generation/' || ? || '/glb\"}',
-                completed_at = CURRENT_TIMESTAMP
+                result_json = ?, completed_at = CURRENT_TIMESTAMP
             WHERE id = ?
             """,
-            (project_id, job_id)
+            (json.dumps(result_payload), job_id)
         )
         conn.commit()
     except Exception as e:
-        conn.execute("UPDATE generation_jobs SET status = 'failed', error_message = ? WHERE id = ?", (str(e), job_id))
+        conn.execute(
+            "UPDATE generation_jobs SET status = 'failed', error_message = ? WHERE id = ?",
+            (str(e), job_id)
+        )
         conn.commit()
     finally:
         conn.close()
@@ -126,7 +164,10 @@ def get_job_status(project_id: str, job_id: str):
     if not row:
         raise HTTPException(status_code=404, detail="Job not found")
 
+    result_dict = json.loads(row["result_json"]) if row["result_json"] else {}
+    stats_dict = result_dict.get("stats")
     glb_url = f"/api/generation/{project_id}/glb" if row["status"] == "completed" else None
+
     return JobResponse(
         id=row["id"],
         project_id=row["project_id"],
@@ -135,7 +176,9 @@ def get_job_status(project_id: str, job_id: str):
         progress=row["progress"],
         stage=row["stage"],
         error_message=row["error_message"] or None,
-        glb_url=glb_url
+        glb_url=glb_url,
+        stats=stats_dict,
+        result=result_dict
     )
 
 @router.get("/{project_id}/glb")
@@ -143,4 +186,8 @@ def download_scene_glb(project_id: str):
     glb_path = settings.GENERATED_DIR / project_id / "scene.glb"
     if not glb_path.exists():
         raise HTTPException(status_code=404, detail="GLB asset not yet generated")
-    return FileResponse(str(glb_path), media_type="model/gltf-binary", filename="retroforge_scene.glb")
+    return FileResponse(
+        str(glb_path),
+        media_type="model/gltf-binary",
+        filename="retroforge_scene.glb"
+    )

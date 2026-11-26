@@ -24,4 +24,5 @@ class JobResponse(BaseModel):
     stage: str
     error_message: Optional[str] = None
     glb_url: Optional[str] = None
+    stats: Optional[Dict[str, Any]] = None
     result: Dict[str, Any] = {}

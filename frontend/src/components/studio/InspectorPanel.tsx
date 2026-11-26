@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export const InspectorPanel: React.FC = () => {
-  const { activeProject, activeTileset, currentJob } = useStudio();
+  const { activeProject, activeTileset, currentJob, sceneStats } = useStudio();
 
   // Synthetic or live palette swatches
   const paletteSwatches = [
@@ -24,6 +24,18 @@ export const InspectorPanel: React.FC = () => {
 
   const isLevelGenerated = currentJob?.status === 'completed';
 
+  const trianglesDisplay = sceneStats 
+    ? sceneStats.triangles.toLocaleString()
+    : isLevelGenerated && currentJob?.stats?.triangle_count
+    ? currentJob.stats.triangle_count.toLocaleString()
+    : '480';
+
+  const verticesDisplay = sceneStats
+    ? sceneStats.vertices.toLocaleString()
+    : isLevelGenerated && currentJob?.stats?.vertex_count
+    ? currentJob.stats.vertex_count.toLocaleString()
+    : '960';
+
   return (
     <div className="w-80 h-full bg-slate-900 border-l border-slate-800 flex flex-col z-10 select-none overflow-hidden">
       {/* Header */}
@@ -32,8 +44,8 @@ export const InspectorPanel: React.FC = () => {
           <SlidersHorizontal className="w-4 h-4 text-sky-400" />
           <h3 className="text-xs font-bold text-slate-200 tracking-tight">Inspector &amp; Properties</h3>
         </div>
-        <Badge variant={isLevelGenerated ? 'healthy' : 'planned'}>
-          {isLevelGenerated ? 'Generated Level GLB' : 'In-Browser Demo'}
+        <Badge variant={sceneStats ? 'healthy' : isLevelGenerated ? 'implemented' : 'planned'}>
+          {sceneStats ? 'GLTFLoader Scene' : isLevelGenerated ? 'scene.glb Ready' : 'Demo Scene'}
         </Badge>
       </div>
 
@@ -52,20 +64,20 @@ export const InspectorPanel: React.FC = () => {
             <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">
               <span className="text-[10px] text-slate-400 block">Triangles</span>
               <span className="text-sm font-bold font-mono text-amber-400 mt-0.5 block">
-                {isLevelGenerated ? '1,200' : '480'}
+                {trianglesDisplay}
               </span>
               <span className="text-[9px] text-slate-500">
-                {isLevelGenerated ? 'scene.glb (100 cubes)' : 'Viewport demo voxels'}
+                {sceneStats ? 'Measured from scene.glb' : 'Viewport demo voxels'}
               </span>
             </div>
 
             <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">
               <span className="text-[10px] text-slate-400 block">Indexed Vertices</span>
               <span className="text-sm font-bold font-mono text-purple-400 mt-0.5 block">
-                {isLevelGenerated ? '2,400' : '960'}
+                {verticesDisplay}
               </span>
               <span className="text-[9px] text-slate-500">
-                {isLevelGenerated ? 'scene.glb positions' : 'Viewport demo positions'}
+                {sceneStats ? 'BufferGeometry positions' : 'Viewport demo positions'}
               </span>
             </div>
           </div>
@@ -73,7 +85,12 @@ export const InspectorPanel: React.FC = () => {
           <div className="p-2 rounded bg-slate-950 border border-slate-800/80 text-[10px] text-slate-400 flex items-start space-x-2">
             <Info className="w-3.5 h-3.5 text-sky-400 flex-shrink-0 mt-0.5" />
             <span>
-              <strong>Mesh Source:</strong> {isLevelGenerated ? 'Derived from backend BinaryGLTFBuilder (scene.glb).' : 'Synthesized in browser canvas for interactive visualization.'}
+              <strong>Mesh Source:</strong>{' '}
+              {sceneStats
+                ? 'Parsed & loaded directly from backend BinaryGLTF (scene.glb via Three.js GLTFLoader).'
+                : isLevelGenerated
+                ? 'Backend GLB ready for export; loading into viewport...'
+                : 'Synthesized in browser canvas for interactive demonstration.'}
             </span>
           </div>
         </div>

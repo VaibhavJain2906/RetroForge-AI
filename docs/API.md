@@ -77,7 +77,7 @@ Upload a map layout file (Tiled JSON `.json`, TMX `.tmx`, or image layout).
 ## 5. Generation Pipeline & Job Bundles
 
 ### `POST /api/generation/{project_id}/baseline`
-Execute deterministic CPU procedural 3D generation.
+Execute deterministic CPU procedural 3D generation. Synthesizes textured GLTF 2.0 with embedded PNG texture atlas, Sobel tangent-space pseudo-relief normal maps, and hidden-face culling geometry optimization.
 - **Request Body (`application/json`)**:
   ```json
   {
@@ -90,10 +90,10 @@ Execute deterministic CPU procedural 3D generation.
 - **Response `200 OK`**: `JobResponse` object with job handle and initial status.
 
 ### `GET /api/generation/{project_id}/jobs/{job_id}`
-Poll job progress, stage, completion status, and output artifact URLs.
+Poll job progress, stage, completion status, output artifact URLs, and empirical geometry statistics (`triangle_count`, `vertex_count`, `glb_size_bytes`, `duration_ms`).
 
 ### `GET /api/generation/{project_id}/glb`
-Download the generated scene binary (`.glb`).
+Download the generated scene binary (`.glb`) compliant with the GLTF 2.0 specification, with embedded textures and PBR materials.
 
 ### `POST /api/generation/{project_id}/bundle/export` [Planned - Phase 3]
 Export a portable `.rfjob.zip` bundle containing `manifest.json`, input images, and SHA-256 hashes for execution on Colab/Kaggle.
