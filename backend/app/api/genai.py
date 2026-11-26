@@ -122,7 +122,8 @@ async def import_results_bundle(
     try:
         import_data = bundle_provider.import_results(
             project_id=project_id,
-            bundle_bytes=bundle_bytes
+            bundle_bytes=bundle_bytes,
+            target_tileset_meta=dict(ts_row) if ts_row else None
         )
     except ValueError as e:
         conn.close()
@@ -201,10 +202,11 @@ async def import_results_bundle(
     conn.commit()
     conn.close()
 
+    provenance_suffix = " (Reassociated from sample)" if import_data.get("reassociated") else ""
     provenance_str = (
         f"AI-Enhanced Texture ({res_manifest.model_id}) • "
         f"Generated on {res_manifest.hardware.get('gpu_model', 'Remote GPU')} in "
-        f"{res_manifest.telemetry.get('inference_time_seconds', 0.0)}s • "
+        f"{res_manifest.telemetry.get('inference_time_seconds', 0.0)}s{provenance_suffix} • "
         f"Geometry: {stats['triangle_count']} tris"
     )
 
@@ -218,7 +220,11 @@ async def import_results_bundle(
         output_texture_url=f"/api/genai/{project_id}/ai-texture",
         ai_glb_url=f"/api/genai/{project_id}/ai-glb",
         polycount=stats["triangle_count"],
-        provenance=provenance_str
+        provenance=provenance_str,
+        source_project_id=import_data.get("source_project_id", res_manifest.project_id),
+        target_project_id=project_id,
+        reassociated=import_data.get("reassociated", False),
+        source_job_id=res_manifest.job_id
     )
 
 

@@ -42,6 +42,9 @@ class ResultBundleManifest(BaseModel):
     parameters: Dict[str, Any] = {}
     telemetry: Dict[str, Any] = {}
     output_assets: List[OutputAssetItem] = []
+    target_project_id: Optional[str] = None
+    reassociated: bool = False
+    reassociation_audit: Optional[Dict[str, Any]] = None
 
 class ExportJobBundleRequest(BaseModel):
     style_prompt: str = Field(default="16-bit retro stone catacomb, mossy brickwork, warm lighting")
@@ -71,3 +74,7 @@ class ImportBundleResponse(BaseModel):
     ai_glb_url: str
     polycount: int
     provenance: str
+    source_project_id: Optional[str] = None
+    target_project_id: Optional[str] = None
+    reassociated: bool = False
+    source_job_id: Optional[str] = None

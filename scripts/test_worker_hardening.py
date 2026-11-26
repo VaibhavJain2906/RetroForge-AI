@@ -155,17 +155,24 @@ def test_hardened_zip_extraction_defenses():
     except SecurityError as e:
         print(f"  ✓ Decoded dimension mismatch rejected: {e}")
 
-    # Defense 4: Sample Project ID Association
+    # Defense 4: Sample Project ID Association with Provenance Preservation
     buf_sample = io.BytesIO()
     manifest_sample = make_result_manifest(project_id="sample_crypt_proj", job_id="rfjob_sample")
     with zipfile.ZipFile(buf_sample, "w") as zf:
         zf.writestr("result_manifest.json", json.dumps(manifest_sample))
         zf.writestr("ai_enhanced_tileset.png", png_bytes)
-    # Import into different active project "user_active_proj"
-    res = provider.import_results("user_active_proj", buf_sample.getvalue())
-    assert res["result_manifest"].project_id == "user_active_proj"
-    assert res["result_manifest"].parameters["original_sample_project_id"] == "sample_crypt_proj"
-    print("  ✓ Sample bundle safely associated into active user project: user_active_proj")
+    # Import into different active project "user_active_proj" with compatible geometry
+    res = provider.import_results(
+        "user_active_proj",
+        buf_sample.getvalue(),
+        target_tileset_meta={"width": 32, "height": 32, "tile_width": 16, "tile_height": 16}
+    )
+    assert res["reassociated"] is True
+    assert res["source_project_id"] == "sample_crypt_proj"
+    assert res["target_project_id"] == "user_active_proj"
+    assert res["result_manifest"].project_id == "sample_crypt_proj"
+    assert res["result_manifest"].target_project_id == "user_active_proj"
+    print("  ✓ Sample bundle safely associated into active user project with preserved provenance")
 
 
 def test_transparency_and_downsampling_cpu_simulation():

@@ -25,6 +25,18 @@ MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024  # 50 MB
 MAX_ZIP_ENTRIES = 25
 MAX_COMPRESSION_RATIO = 100.0
 
+# Recognized sample projects authorized for explicit reassociation
+RECOGNIZED_SAMPLE_PROJECTS = {
+    "sample_crypt_proj": {
+        "name": "Stage 05 Crypt Dungeon Sample",
+        "expected_width": 32,
+        "expected_height": 32,
+        "expected_tile_width": 16,
+        "expected_tile_height": 16,
+        "description": "Standard 32x32 crypt tileset with 4 16x16 tiles"
+    }
+}
+
 
 class SecurityError(ValueError):
     """Raised when an archive, path, or manifest fails security verification."""
@@ -123,15 +135,17 @@ class ColabBundleProvider(BaseTextureProvider):
         self,
         project_id: str,
         bundle_bytes: bytes,
-        expected_job_id: Optional[str] = None
+        expected_job_id: Optional[str] = None,
+        target_tileset_meta: Optional[Dict[str, Any]] = None
     ) -> Dict[str, Any]:
         """
         Validates, unpacks, and integrates a diffusion result bundle.
         Enforces path traversal protection, decompression limits, and SHA-256 integrity checks.
-        Note: SHA-256 checks provide integrity verification, not proof of trusted origin.
+        Supports explicit, narrowly-scoped reassociation for recognized sample projects with
+        verified tileset geometry compatibility.
         """
         if not bundle_bytes or len(bundle_bytes) < 64:
-            raise ValueError("Malformed or empty result bundle.")
+            raise SecurityError("Malformed or empty result bundle.")
 
         # 1. Defend against Zip Bomb, Traversal, Symlinks, and Corrupt Archive
         try:
@@ -186,17 +200,56 @@ class ColabBundleProvider(BaseTextureProvider):
         except Exception as e:
             raise SecurityError(f"Invalid result manifest schema: {str(e)}")
 
-        # 3. Association Checks (Project and Job ID)
-        if result_manifest.project_id != project_id:
-            # Allow documented sample fixtures (e.g. sample_crypt_proj) to be imported into any active user project
-            if result_manifest.project_id.startswith("sample_"):
-                result_manifest.parameters["original_sample_project_id"] = result_manifest.project_id
-                result_manifest.project_id = project_id
-            else:
+        # 3. Association and Explicit Sample Reassociation Checks
+        source_project_id = result_manifest.project_id
+        is_reassociated = False
+        reassociation_audit = None
+
+        if source_project_id != project_id:
+            # Rule: Cross-project imports are strictly prohibited unless the bundle originates
+            # from an explicitly recognized sample project AND passes target asset geometry validation.
+            # Using the 'sample_' prefix alone is NOT sufficient authorization.
+            if source_project_id not in RECOGNIZED_SAMPLE_PROJECTS:
                 raise SecurityError(
-                    f"Bundle project mismatch: manifest belongs to project '{result_manifest.project_id}', "
-                    f"but target project is '{project_id}'."
+                    f"Bundle project mismatch: manifest belongs to project '{source_project_id}', "
+                    f"but target project is '{project_id}'. Arbitrary cross-project bundle imports are prohibited."
                 )
+
+            sample_spec = RECOGNIZED_SAMPLE_PROJECTS[source_project_id]
+
+            # Validate target project's tileset geometry compatibility if metadata provided
+            if target_tileset_meta:
+                tw = target_tileset_meta.get("width")
+                th = target_tileset_meta.get("height")
+                tile_w = target_tileset_meta.get("tile_width", 16)
+                tile_h = target_tileset_meta.get("tile_height", 16)
+
+                if tw != sample_spec["expected_width"] or th != sample_spec["expected_height"]:
+                    raise SecurityError(
+                        f"Sample bundle reassociation rejected: target project tileset dimensions "
+                        f"({tw}x{th}) are incompatible with recognized sample geometry "
+                        f"({sample_spec['expected_width']}x{sample_spec['expected_height']})."
+                    )
+                if tile_w != sample_spec["expected_tile_width"] or tile_h != sample_spec["expected_tile_height"]:
+                    raise SecurityError(
+                        f"Sample bundle reassociation rejected: target project tile unit "
+                        f"({tile_w}x{tile_h}) is incompatible with recognized sample tile unit "
+                        f"({sample_spec['expected_tile_width']}x{sample_spec['expected_tile_height']})."
+                    )
+
+            # Record reassociation separately without overwriting original provenance
+            is_reassociated = True
+            result_manifest.target_project_id = project_id
+            result_manifest.reassociated = True
+            reassociation_audit = {
+                "source_project_id": source_project_id,
+                "target_project_id": project_id,
+                "source_job_id": result_manifest.job_id,
+                "sample_name": sample_spec["name"],
+                "reassociated_at": datetime.now(timezone.utc).isoformat(),
+                "geometry_compatibility_verified": True
+            }
+            result_manifest.reassociation_audit = reassociation_audit
 
         if expected_job_id and result_manifest.job_id != expected_job_id:
             raise SecurityError(
@@ -220,12 +273,16 @@ class ColabBundleProvider(BaseTextureProvider):
                 f"Manifest SHA-256: {target_asset.sha256}, Calculated: {calc_hash}"
             )
 
-        # 5. Image Format and Dimension Validation
+        # 5. Image Format, Decodability, Dimension, and Grid Validation
         try:
             decoded_img = Image.open(io.BytesIO(image_bytes))
             decoded_img.load()
+            if decoded_img.format != "PNG":
+                raise SecurityError(f"Output texture must be a PNG image, got {decoded_img.format}.")
             if decoded_img.width <= 0 or decoded_img.height <= 0:
                 raise SecurityError("Decoded image has non-positive dimensions.")
+        except SecurityError:
+            raise
         except Exception as e:
             raise SecurityError(f"Malformed PNG payload: {str(e)}")
 
@@ -235,6 +292,18 @@ class ColabBundleProvider(BaseTextureProvider):
                 f"declared asset dimensions ({target_asset.width}x{target_asset.height})."
             )
 
+        # Validate tile-grid relationship from parameters
+        tile_w = result_manifest.parameters.get("tile_width", 16)
+        tile_h = result_manifest.parameters.get("tile_height", 16)
+        margin = result_manifest.parameters.get("margin", 0)
+        spacing = result_manifest.parameters.get("spacing", 0)
+        if margin == 0 and spacing == 0:
+            if decoded_img.width % tile_w != 0 or decoded_img.height % tile_h != 0:
+                raise SecurityError(
+                    f"Decoded image dimensions ({decoded_img.width}x{decoded_img.height}) "
+                    f"are not an integer multiple of tile unit ({tile_w}x{tile_h})."
+                )
+
         # 6. Save Asset to Project Storage
         project_storage = settings.STORAGE_DIR / "projects" / project_id
         project_storage.mkdir(parents=True, exist_ok=True)
@@ -242,13 +311,17 @@ class ColabBundleProvider(BaseTextureProvider):
         decoded_img.save(saved_img_path, format="PNG")
 
         manifest_save_path = project_storage / f"result_manifest_{result_manifest.job_id}.json"
-        manifest_save_path.write_text(json.dumps(manifest_dict, indent=2), encoding="utf-8")
+        manifest_save_path.write_text(result_manifest.model_dump_json(indent=2), encoding="utf-8")
 
         return {
             "result_manifest": result_manifest,
             "ai_tileset_image": decoded_img,
             "ai_tileset_path": str(saved_img_path),
-            "image_bytes": image_bytes
+            "image_bytes": image_bytes,
+            "source_project_id": source_project_id,
+            "target_project_id": project_id,
+            "reassociated": is_reassociated,
+            "reassociation_audit": reassociation_audit
         }
 
     def metadata(self) -> Dict[str, Any]:

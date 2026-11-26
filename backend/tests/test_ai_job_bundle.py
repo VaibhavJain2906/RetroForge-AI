@@ -176,6 +176,92 @@ def test_security_bundle_rejections():
     except ValueError as e:
         assert "Bundle project mismatch" in str(e)
 
+    # 5. Unauthorized Sample Prefix Rejection (prefix alone is not authorization)
+    bundle_fake_sample = create_mock_result_bundle("sample_unauthorized_custom_id", job_id)
+    try:
+        provider.import_results(project_id=project_id, bundle_bytes=bundle_fake_sample)
+        assert False, "Failed to reject unauthorized sample prefix"
+    except ValueError as e:
+        assert "Arbitrary cross-project bundle imports are prohibited" in str(e)
+
+
+def test_sample_reassociation_positive_and_negative():
+    """Verify that sample bundles can only be reassociated with validated geometry."""
+    provider = ColabBundleProvider()
+    target_project_id = "proj_user_active_999"
+    job_id = "rfjob_sample_test"
+
+    # Positive case: Recognized sample_crypt_proj with compatible 32x32 tileset geometry
+    bundle_sample = create_mock_result_bundle("sample_crypt_proj", job_id)
+    compatible_meta = {"width": 32, "height": 32, "tile_width": 16, "tile_height": 16}
+    res = provider.import_results(
+        project_id=target_project_id,
+        bundle_bytes=bundle_sample,
+        target_tileset_meta=compatible_meta
+    )
+
+    assert res["reassociated"] is True
+    assert res["source_project_id"] == "sample_crypt_proj"
+    assert res["target_project_id"] == target_project_id
+    # Provenance invariant: original manifest project_id is NOT overwritten
+    assert res["result_manifest"].project_id == "sample_crypt_proj"
+    assert res["result_manifest"].target_project_id == target_project_id
+    assert res["reassociation_audit"]["geometry_compatibility_verified"] is True
+
+    # Negative case: Incompatible geometry (e.g. target tileset is 64x64 instead of 32x32)
+    incompatible_meta = {"width": 64, "height": 64, "tile_width": 16, "tile_height": 16}
+    try:
+        provider.import_results(
+            project_id=target_project_id,
+            bundle_bytes=bundle_sample,
+            target_tileset_meta=incompatible_meta
+        )
+        assert False, "Failed to reject sample reassociation with incompatible geometry"
+    except ValueError as e:
+        assert "incompatible with recognized sample geometry" in str(e)
+
+
+def test_genuine_colab_bundle_import_and_scene_assembly():
+    """Verifies that the actual Tesla T4 Google Colab result bundle imports and builds a valid GLB."""
+    real_bundle_path = Path(__file__).resolve().parent.parent.parent / "notebooks" / "result_bundle_rfjob_ebf23c1e.zip"
+    if not real_bundle_path.exists():
+        return
+
+    provider = ColabBundleProvider()
+    target_project = "proj_c75d3c5b"
+    bundle_bytes = real_bundle_path.read_bytes()
+
+    res = provider.import_results(
+        project_id=target_project,
+        bundle_bytes=bundle_bytes,
+        target_tileset_meta={"width": 32, "height": 32, "tile_width": 16, "tile_height": 16}
+    )
+
+    assert res["reassociated"] is True
+    assert res["result_manifest"].project_id == "sample_crypt_proj"
+    assert res["result_manifest"].hardware["gpu_model"] == "Tesla T4"
+    assert res["result_manifest"].hardware["device"] == "cuda"
+    assert float(res["result_manifest"].telemetry["inference_time_seconds"]) > 0.0
+
+    # Build 3D scene from imported AI texture
+    map_path = Path(__file__).resolve().parent.parent.parent / "sample_assets" / "crypt_dungeon_6x5.json"
+    normalized_map = TiledMapParser.parse_json(map_path.read_text(encoding="utf-8"))
+
+    params = BaselineParams(generate_normals=True, relief_strength=1.5, greedy_meshing=True)
+    glb_bytes, stats = ProceduralSceneBuilder.build_scene(
+        normalized_map=normalized_map,
+        params=params,
+        tileset_image=res["ai_tileset_image"],
+        tileset_meta={"tile_width": 16, "tile_height": 16}
+    )
+
+    assert len(glb_bytes) > 5000
+    assert glb_bytes[:4] == b"glTF"
+    gltf, positions, min_pos, max_pos = parse_glb_mesh_data(glb_bytes)
+    assert len(positions) > 0
+    assert stats["triangle_count"] == 252
+    assert stats["vertex_count"] == 504
+
 
 def test_valid_bundle_import_and_ai_scene_assembly():
     """Verify that importing a valid result bundle successfully produces an AI-enhanced GLB scene."""
