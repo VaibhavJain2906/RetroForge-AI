@@ -1,0 +1,132 @@
+{
+  "compressionlevel": -1,
+  "height": 5,
+  "infinite": false,
+  "layers": [
+    {
+      "data": [
+        2,
+        2,
+        2,
+        4,
+        4,
+        2,
+        2,
+        2,
+        4,
+        4,
+        2,
+        2,
+        2,
+        4,
+        4,
+        2,
+        2,
+        2,
+        4,
+        4,
+        2,
+        2,
+        4,
+        4,
+        2,
+        2,
+        2,
+        4,
+        4,
+        2
+      ],
+      "height": 5,
+      "id": 1,
+      "name": "GroundLayer",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 6,
+      "x": 0,
+      "y": 0,
+      "properties": [
+        {
+          "name": "elevation",
+          "type": "float",
+          "value": 0.0
+        }
+      ]
+    },
+    {
+      "data": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        0,
+        0,
+        0,
+        3,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        3,
+        0,
+        0,
+        0,
+        1,
+        1,
+        1,
+        1,
+        0,
+        1,
+        1
+      ],
+      "height": 5,
+      "id": 2,
+      "name": "WallsAndPillars",
+      "opacity": 1,
+      "type": "tilelayer",
+      "visible": true,
+      "width": 6,
+      "x": 0,
+      "y": 0,
+      "properties": [
+        {
+          "name": "elevation",
+          "type": "float",
+          "value": 1.2
+        }
+      ]
+    }
+  ],
+  "nextlayerid": 3,
+  "nextobjectid": 1,
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "tiledversion": "1.10.2",
+  "tileheight": 16,
+  "tilesets": [
+    {
+      "columns": 2,
+      "firstgid": 1,
+      "image": "crypt_tileset_32x32.png",
+      "imageheight": 32,
+      "imagewidth": 32,
+      "margin": 0,
+      "name": "CryptTileset",
+      "spacing": 0,
+      "tilecount": 4,
+      "tileheight": 16,
+      "tilewidth": 16
+    }
+  ],
+  "tilewidth": 16,
+  "type": "map",
+  "version": "1.10",
+  "width": 6
+}
