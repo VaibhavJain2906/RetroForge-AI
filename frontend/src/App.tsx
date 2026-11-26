@@ -1,105 +1,62 @@
-import { useState, useEffect } from 'react';
-import { Header } from './components/Header';
-import { Viewport3D } from './components/Viewport3D';
-import { TileInspector } from './components/TileInspector';
-import { PipelineControl } from './components/PipelineControl';
-import { MetricsPanel } from './components/MetricsPanel';
-import { api } from './services/api';
-import { Project } from './types';
+import { useState } from 'react';
+import { StudioProvider, useStudio } from './context/StudioContext';
+import { ToastProvider } from './context/ToastContext';
+import { ToastContainer } from './components/common/ToastContainer';
+import { Sidebar } from './components/layout/Sidebar';
+import { Topbar } from './components/layout/Topbar';
+import { StatusBar } from './components/layout/StatusBar';
+import { CreateProjectModal } from './components/views/CreateProjectModal';
 
-export default function App() {
-  const [systemStatus, setSystemStatus] = useState<any>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [currentProject, setCurrentProject] = useState<Project | null>(null);
-  const [isGenerating, setIsGenerating] = useState(false);
-  const [glbUrl, setGlbUrl] = useState<string | null>(null);
+// Views
+import { DashboardView } from './components/views/DashboardView';
+import { AssetImporterView } from './components/views/AssetImporterView';
+import { GenerationStudioView } from './components/views/GenerationStudioView';
+import { EvaluationView } from './components/views/EvaluationView';
+import { ExportView } from './components/views/ExportView';
+import { SettingsView } from './components/views/SettingsView';
 
-  const [metrics, setMetrics] = useState({
-    layout_iou: 1.0,
-    ssim_texture_fidelity: 0.884,
-    ciede2000_palette_distance: 2.85,
-    polycount: 1200,
-    generation_time_seconds: 0.42,
-  });
-
-  useEffect(() => {
-    // Fetch initial health and projects
-    api.getHealth()
-      .then(setSystemStatus)
-      .catch((err) => console.error('Health check failed:', err));
-
-    api.getProjects()
-      .then((data) => {
-        setProjects(data);
-        if (data.length > 0) {
-          setCurrentProject(data[0]);
-        }
-      })
-      .catch((err) => console.error('Failed to load projects:', err));
-  }, []);
-
-  const handleRunBaseline = async (params: { extrusionScale: number; reliefStrength: number }) => {
-    setIsGenerating(true);
-    try {
-      let projId = currentProject?.id;
-      if (!projId) {
-        // Auto-create a demo project if none exists
-        const newProj = await api.createProject('Dungeon Level 1', 'Auto-created demo level');
-        setCurrentProject(newProj);
-        projId = newProj.id;
-      }
-
-      const job = await api.triggerBaseline(projId, {
-        extrusion_scale: params.extrusionScale,
-        relief_strength: params.reliefStrength,
-      });
-
-      // Poll job status
-      const pollInterval = setInterval(async () => {
-        try {
-          const status = await api.getJobStatus(projId, job.id);
-          if (status.status === 'completed') {
-            clearInterval(pollInterval);
-            setIsGenerating(false);
-            setGlbUrl(status.glb_url || null);
-            // Fetch evaluation metrics
-            const evalData = await api.getEvaluation(projId);
-            if (evalData && evalData.metrics) {
-              setMetrics(evalData.metrics);
-            }
-          } else if (status.status === 'failed') {
-            clearInterval(pollInterval);
-            setIsGenerating(false);
-            alert(`Generation failed: ${status.error_message}`);
-          }
-        } catch (e) {
-          clearInterval(pollInterval);
-          setIsGenerating(false);
-        }
-      }, 500);
-    } catch (e) {
-      setIsGenerating(false);
-      console.error(e);
-    }
-  };
+function StudioLayout() {
+  const { view } = useStudio();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
 
   return (
-    <div className="flex flex-col h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
-      <Header systemStatus={systemStatus} />
+    <div className="flex h-screen w-screen bg-[#070b14] text-slate-100 overflow-hidden font-sans selection:bg-sky-500/30 selection:text-sky-200">
+      {/* Collapsible Left Navigation Dock */}
+      <Sidebar collapsed={sidebarCollapsed} setCollapsed={setSidebarCollapsed} />
 
-      <main className="flex-1 flex p-4 gap-4 overflow-hidden">
-        {/* Left side: 2D tile inspector */}
-        <TileInspector />
+      {/* Main Studio Core Content Area */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        {/* Global Studio Topbar */}
+        <Topbar onOpenCreateProject={() => setIsCreateOpen(true)} />
 
-        {/* Center: 3D WebGL Viewport + Metrics */}
-        <div className="flex-1 flex flex-col gap-4 overflow-hidden">
-          <Viewport3D glbUrl={glbUrl} isGenerating={isGenerating} />
-          <MetricsPanel metrics={metrics} />
-        </div>
+        {/* Dynamic Studio View Container */}
+        <main className="flex-1 flex overflow-hidden relative">
+          {view === 'dashboard' && <DashboardView onOpenCreateProject={() => setIsCreateOpen(true)} />}
+          {view === 'importer' && <AssetImporterView />}
+          {view === 'studio' && <GenerationStudioView />}
+          {view === 'evaluation' && <EvaluationView />}
+          {view === 'export' && <ExportView />}
+          {view === 'settings' && <SettingsView />}
+        </main>
 
-        {/* Right side: Pipeline configuration */}
-        <PipelineControl onRunBaseline={handleRunBaseline} isGenerating={isGenerating} />
-      </main>
+        {/* Bottom Status & Hardware Telemetry Dock */}
+        <StatusBar />
+      </div>
+
+      {/* Global Modals & Notifications */}
+      <CreateProjectModal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} />
+      <ToastContainer />
     </div>
+  );
+}
+
+export default function App() {
+  return (
+    <ToastProvider>
+      <StudioProvider>
+        <StudioLayout />
+      </StudioProvider>
+    </ToastProvider>
   );
 }

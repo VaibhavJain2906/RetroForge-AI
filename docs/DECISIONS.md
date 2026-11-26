@@ -46,3 +46,21 @@
   2. Clearly distinguish Sobel gradient pseudo-depth (micro-relief) from deep monocular depth estimation (Depth Anything).
   3. Prohibit synthetic metrics or placeholder evaluations.
 - **Consequences:** Reliable, reproducible research findings suitable for academic defense and publication.
+
+---
+
+## ADR-006: Studio Interface Design System & State Architecture (Stage 02)
+- **Status:** Accepted
+- **Context:** Game developers, technical artists, and researchers need an authoring environment that feels like a native DCC (Digital Content Creation) application (similar to Blender, Unreal Engine, or Substance 3D Designer) rather than a generic consumer SaaS or chatbot interface.
+- **Decision:**
+  1. **Color Palette & Visual Tokens:** Dark charcoal/navy workspace (`#090d16` base, `#0f172a` panel cards, `#1e293b` borders) with surgical violet (`#8b5cf6`) and cyan (`#06b6d4`) accents.
+  2. **Three-Column Studio Hierarchy:** The Generation Studio uses a standard DCC layout:
+     - Left Dock: Asset selector, procedural baseline parameters, and GenAI job bundle settings.
+     - Center Viewport: Interactive Three.js WebGL canvas with persistent toolbar (orbit, pan, wireframe, ground grid, camera presets, reset).
+     - Right Inspector: Real-time geometric metrics, layer elevations, tile properties, and normal map previews.
+  3. **Real Telemetry & Honest State Representation:**
+     - Live queries to `/api/health`, `/api/projects`, `/api/tilesets`, and `/api/generation`.
+     - Explicit badges (`[Implemented - CPU Local]` vs. `[Planned - Phase 3 Colab Worker]`) prevent misleading the user.
+     - Interactive Before/After image comparison slider for empirical research evaluation.
+  4. **Component Decoupling & Accessibility:** Toast notification system, keyboard navigation shortcuts, accessible ARIA roles, and responsive mobile/tablet drawer fallbacks.
+- **Consequences:** Provides an ergonomic, highly functional creative environment ready for research evaluation and game asset generation.

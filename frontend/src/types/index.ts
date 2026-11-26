@@ -1,3 +1,11 @@
+export type StudioView = 
+  | 'dashboard' 
+  | 'importer' 
+  | 'studio' 
+  | 'evaluation' 
+  | 'export' 
+  | 'settings';
+
 export interface Project {
   id: string;
   name: string;
@@ -6,7 +14,7 @@ export interface Project {
   updated_at: string;
   has_tileset: boolean;
   has_map: boolean;
-  status: string;
+  status: 'created' | 'ready' | 'processing' | 'completed' | 'error';
   metadata: Record<string, any>;
 }
 
@@ -17,7 +25,7 @@ export interface TileInfo {
   width: number;
   height: number;
   is_empty: boolean;
-  dominant_color?: string;
+  dominant_color?: string | null;
   hash: string;
   url: string;
 }
@@ -56,12 +64,23 @@ export interface MapData {
   layers: LayerInfo[];
 }
 
-export interface MetricValues {
-  layout_iou: number;
-  ssim_texture_fidelity: number;
-  ciede2000_palette_distance: number;
-  polycount: number;
-  generation_time_seconds: number;
+export interface BaselineParams {
+  extrusion_scale: number;
+  generate_normals: boolean;
+  relief_strength: number;
+  greedy_meshing: boolean;
+}
+
+export interface GenAIJobBundleParams {
+  style_prompt: string;
+  negative_prompt?: string;
+  base_model: string;
+  controlnet_adapter: string;
+  denoise_strength: number;
+  guidance_scale: number;
+  num_inference_steps: number;
+  seed: number;
+  generate_props: boolean;
 }
 
 export interface GenerationJob {
@@ -71,6 +90,43 @@ export interface GenerationJob {
   status: 'pending' | 'processing' | 'completed' | 'failed';
   progress: number;
   stage: string;
-  error_message?: string;
-  glb_url?: string;
+  error_message?: string | null;
+  glb_url?: string | null;
+  result?: Record<string, any>;
+}
+
+export interface MetricValues {
+  layout_iou: number;
+  ssim_texture_fidelity: number;
+  ciede2000_palette_distance: number;
+  polycount: number;
+  generation_time_seconds: number;
+}
+
+export interface EvaluationRecord {
+  id: string;
+  project_id: string;
+  job_id?: string | null;
+  metrics: MetricValues;
+  created_at: string;
+}
+
+export interface SystemHealth {
+  status: string;
+  service: string;
+  version: string;
+  hardware: {
+    cuda_available: boolean;
+    device: string;
+    python_version: string;
+  };
+  timestamp: string;
+}
+
+export interface ToastMessage {
+  id: string;
+  type: 'info' | 'success' | 'warning' | 'error';
+  title: string;
+  message?: string;
+  durationMs?: number;
 }
