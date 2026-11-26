@@ -56,7 +56,7 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({ metrics }) => {
           <div className="text-lg font-bold text-amber-400 font-mono mt-0.5">
             {metrics.polycount.toLocaleString()}
           </div>
-          <span className="text-[9px] text-slate-500">Decimated greedy quads</span>
+          <span className="text-[9px] text-slate-500">Culled internal faces</span>
         </div>
 
         <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">

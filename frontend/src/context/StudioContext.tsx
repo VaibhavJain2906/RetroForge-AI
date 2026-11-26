@@ -21,7 +21,12 @@ interface StudioContextType {
   refreshActiveProject: () => Promise<void>;
   createProject: (name: string, description: string) => Promise<Project>;
   deleteProject: (id: string) => Promise<void>;
-  runBaselineGeneration: (params: { extrusionScale: number; reliefStrength: number }) => Promise<void>;
+  runBaselineGeneration: (params: { 
+    extrusionScale: number; 
+    reliefStrength: number;
+    generateNormals?: boolean;
+    greedyMeshing?: boolean;
+  }) => Promise<void>;
 }
 
 const StudioContext = createContext<StudioContextType | undefined>(undefined);
@@ -121,7 +126,12 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
   };
 
-  const runBaselineGeneration = async (params: { extrusionScale: number; reliefStrength: number }) => {
+  const runBaselineGeneration = async (params: { 
+    extrusionScale: number; 
+    reliefStrength: number;
+    generateNormals?: boolean;
+    greedyMeshing?: boolean;
+  }) => {
     let proj = activeProject;
     if (!proj) {
       proj = await createProject('Default Dungeon Level', 'Auto-created baseline sandbox');
@@ -138,8 +148,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       const job = await api.triggerBaseline(proj.id, {
         extrusion_scale: params.extrusionScale,
         relief_strength: params.reliefStrength,
-        generate_normals: true,
-        greedy_meshing: true,
+        generate_normals: params.generateNormals ?? true,
+        greedy_meshing: params.greedyMeshing ?? true,
       });
       setCurrentJob(job);
 

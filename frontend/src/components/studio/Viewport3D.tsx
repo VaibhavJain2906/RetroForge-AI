@@ -168,7 +168,19 @@ export const Viewport3D: React.FC = () => {
       isDraggingRef.current = false;
     };
 
+    const handleWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const zoomFactor = e.deltaY > 0 ? 1.1 : 0.9;
+      camera.position.multiplyScalar(zoomFactor);
+      // Clamp distance between 3 and 60
+      const dist = camera.position.length();
+      if (dist < 3) camera.position.setLength(3);
+      if (dist > 60) camera.position.setLength(60);
+      camera.updateProjectionMatrix();
+    };
+
     domElem.addEventListener('mousedown', handleMouseDown);
+    domElem.addEventListener('wheel', handleWheel, { passive: false });
     window.addEventListener('mousemove', handleMouseMove);
     window.addEventListener('mouseup', handleMouseUp);
 
@@ -200,6 +212,7 @@ export const Viewport3D: React.FC = () => {
 
     return () => {
       domElem.removeEventListener('mousedown', handleMouseDown);
+      domElem.removeEventListener('wheel', handleWheel);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
       window.removeEventListener('resize', handleResize);

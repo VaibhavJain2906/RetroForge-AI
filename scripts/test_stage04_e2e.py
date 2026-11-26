@@ -6,7 +6,9 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 
 SCREENSHOT_DIR = r"C:\Users\HP\.gemini\antigravity\brain\6de965ba-7045-43b6-aa44-d59ae86eead7\stage04_screenshots"
+VALIDATION_DIR = r"C:\Users\HP\.gemini\antigravity\brain\6de965ba-7045-43b6-aa44-d59ae86eead7\stage04_validation"
 os.makedirs(SCREENSHOT_DIR, exist_ok=True)
+os.makedirs(VALIDATION_DIR, exist_ok=True)
 
 WORKSPACE_ROOT = Path(r"D:\Gen Ai\RetroForge-AI")
 FIXTURES_DIR = WORKSPACE_ROOT / "backend" / "tests" / "fixtures"
@@ -61,7 +63,8 @@ async def run_stage04_e2e():
         await map_input.set_input_files(asymmetric_map_path)
         await page.wait_for_timeout(2000)
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage04_04_map_uploaded.png"))
-        print("  ✓ Real asymmetric 6x5 Tiled map uploaded & normalized.")
+        await page.screenshot(path=os.path.join(VALIDATION_DIR, "01_2d_map_preview.png"))
+        print("  ✓ Real asymmetric 6x5 Tiled map uploaded & normalized (saved 01_2d_map_preview.png).")
 
         print("\n--- 5. Navigating to Generation Studio (Pre-Generation Demo State) ---")
         await page.locator("button:has-text('Generation Studio')").first.click()
@@ -91,23 +94,49 @@ async def run_stage04_e2e():
         assert int(inspector_tris.replace(",", "")) > 0
         assert int(inspector_verts.replace(",", "")) > 0
 
-        # Test camera presets and wireframe toggle on the live loaded GLTF model
+        # Pause orbit auto-rotation for stable camera positioning
+        pause_orbit_btn = page.locator("button:has-text('Orbiting')")
+        if await pause_orbit_btn.count() > 0:
+            await pause_orbit_btn.click()
+            await page.wait_for_timeout(200)
+
+        # 1. Isometric View
         await page.locator("button:has-text('Iso')").click()
-        await page.wait_for_timeout(400)
+        await page.wait_for_timeout(500)
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage04_06_glb_loaded_iso.png"))
+        await page.screenshot(path=os.path.join(VALIDATION_DIR, "02_3d_scene_isometric.png"))
+        print("  ✓ Captured 02_3d_scene_isometric.png")
 
+        # 2. Top-down View
         await page.locator("button:has-text('Top')").click()
-        await page.wait_for_timeout(400)
+        await page.wait_for_timeout(500)
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage04_07_glb_loaded_top.png"))
+        await page.screenshot(path=os.path.join(VALIDATION_DIR, "03_3d_scene_top_down.png"))
+        print("  ✓ Captured 03_3d_scene_top_down.png")
 
-        await page.locator("button:has-text('Wireframe')").click()
-        await page.wait_for_timeout(400)
-        await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage04_08_glb_wireframe.png"))
-
-        await page.locator("button:has-text('Wireframe')").click()
+        # 3. Wireframe View
         await page.locator("button:has-text('Iso')").click()
-        await page.wait_for_timeout(400)
-        print("  ✓ Live GLTF model rendered in Three.js viewport; wireframe & camera presets verified.")
+        await page.locator("button:has-text('Wireframe')").click()
+        await page.wait_for_timeout(500)
+        await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage04_08_glb_wireframe.png"))
+        await page.screenshot(path=os.path.join(VALIDATION_DIR, "04_wireframe_view.png"))
+        print("  ✓ Captured 04_wireframe_view.png")
+
+        # 4. Textured Close-up View (restore solid material, front angle, zoom in)
+        await page.locator("button:has-text('Wireframe')").click()
+        await page.locator("button:has-text('Front')").click()
+        await page.wait_for_timeout(300)
+        # Hover canvas and scroll mouse wheel to zoom in close
+        canvas = page.locator("canvas").first
+        await canvas.hover()
+        await page.mouse.wheel(0, -600)
+        await page.wait_for_timeout(600)
+        await page.screenshot(path=os.path.join(VALIDATION_DIR, "05_textured_closeup.png"))
+        print("  ✓ Captured 05_textured_closeup.png")
+
+        # Restore isometric camera
+        await page.locator("button:has-text('Iso')").click()
+        await page.wait_for_timeout(300)
 
         print("\n--- 7. Export Manager & Download Verification ---")
         await page.locator("button:has-text('Export')").first.click()

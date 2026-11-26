@@ -117,7 +117,7 @@ export const SettingsPanel: React.FC = () => {
 
             <div className="pt-2 border-t border-slate-800 space-y-2.5">
               <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-                <span>Greedy Quad Decimation</span>
+                <span>Internal Hidden-Face Culling</span>
                 <input
                   type="checkbox"
                   checked={greedyMeshing}
@@ -139,7 +139,7 @@ export const SettingsPanel: React.FC = () => {
 
             <Button
               variant="primary"
-              onClick={() => runBaselineGeneration({ extrusionScale, reliefStrength })}
+              onClick={() => runBaselineGeneration({ extrusionScale, reliefStrength, generateNormals, greedyMeshing })}
               isLoading={isGenerating}
               className="w-full mt-4"
               icon={<Play className="w-4 h-4 fill-current" />}
