@@ -17,6 +17,10 @@ PNG_MAGIC_BYTES = b"\x89PNG\r\n\x1a\n"
 MAX_FILE_SIZE = 16 * 1024 * 1024  # 16 MB
 MAX_DIMENSION = 4096
 MIN_DIMENSION = 16
+MAX_TOTAL_PIXELS = 4096 * 4096  # 16,777,216 pixels (decompression bomb guard)
+
+# Configure Pillow decompression bomb protection
+Image.MAX_IMAGE_PIXELS = MAX_TOTAL_PIXELS
 
 def sanitize_filename(filename: str) -> str:
     """Sanitizes filename and prevents directory traversal attacks."""
@@ -73,6 +77,12 @@ async def upload_tileset(
     try:
         verify_img = Image.open(io.BytesIO(content))
         verify_img.verify()
+    except Image.DecompressionBombError as dbe:
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Decompression bomb detected: Image exceeds maximum allowable pixel limit ({MAX_TOTAL_PIXELS} px)"
+        )
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=400, detail=f"Corrupted or invalid PNG stream: {str(e)}")
@@ -80,6 +90,12 @@ async def upload_tileset(
     try:
         img = Image.open(io.BytesIO(content))
         img.load()
+    except Image.DecompressionBombError as dbe:
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Decompression bomb detected: Image exceeds maximum allowable pixel limit ({MAX_TOTAL_PIXELS} px)"
+        )
     except Exception as e:
         conn.close()
         raise HTTPException(status_code=400, detail=f"Failed to decode PNG image: {str(e)}")

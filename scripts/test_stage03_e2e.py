@@ -56,12 +56,13 @@ async def run_stage03_e2e():
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage03_03_tileset_uploaded.png"))
         print("  ✓ Real PNG tileset uploaded; 4 tiles sliced into matrix with SHA-256 hashes.")
 
-        print("\n--- 4. Uploading Real Tiled JSON Map ---")
+        print("\n--- 4. Uploading Real Tiled JSON Map (Asymmetric 6x5 Fixture) ---")
+        asymmetric_map_path = str(FIXTURES_DIR / "asymmetric_test_map.json")
         map_input = page.locator("input[type='file'][accept*='.json']")
-        await map_input.set_input_files(sample_map_path)
+        await map_input.set_input_files(asymmetric_map_path)
         await page.wait_for_timeout(2000)
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage03_04_map_uploaded.png"))
-        print("  ✓ Real Tiled orthogonal map uploaded; layers normalized.")
+        print("  ✓ Real asymmetric 6x5 Tiled orthogonal map uploaded; layers normalized.")
 
         print("\n--- 5. Testing Generation Studio & Procedural Baseline Synthesis ---")
         await page.locator("button:has-text('Generation Studio')").first.click()
@@ -70,7 +71,7 @@ async def run_stage03_e2e():
 
         # Trigger baseline generation
         await page.locator("button:has-text('Generate 3D Baseline')").click()
-        await page.wait_for_timeout(3000)
+        await page.wait_for_timeout(3500)
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage03_06_generation_completed.png"))
         print("  ✓ Procedural 3D baseline generated; verified GLB scene ready.")
 
@@ -78,7 +79,16 @@ async def run_stage03_e2e():
         await page.locator("button:has-text('Export')").first.click()
         await page.wait_for_timeout(1000)
         await page.screenshot(path=os.path.join(SCREENSHOT_DIR, "stage03_07_export_manager.png"))
-        print("  ✓ Export Manager shows ready scene.glb.")
+
+        # Test download click on export page
+        async with page.expect_download() as download_info:
+            await page.locator("a:has-text('Download Scene GLB')").first.click()
+        download = await download_info.value
+        downloaded_path = os.path.join(SCREENSHOT_DIR, "downloaded_stage03_scene.glb")
+        await download.save_as(downloaded_path)
+        assert os.path.exists(downloaded_path), "Downloaded GLB file was not saved!"
+        assert os.path.getsize(downloaded_path) > 1000, "Downloaded GLB file is empty or too small!"
+        print(f"  ✓ Export Manager download verified ({os.path.getsize(downloaded_path)} bytes).")
 
         print("\n--- 7. Verifying Responsive Tablet Layout ---")
         tablet_context = await browser.new_context(viewport={"width": 800, "height": 1024})

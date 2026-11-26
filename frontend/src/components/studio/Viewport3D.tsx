@@ -330,12 +330,17 @@ export const Viewport3D: React.FC = () => {
       {/* Bottom Viewport Coordinate Footer */}
       <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between text-[10px] text-slate-400 font-mono pointer-events-none">
         <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
-          Provenance: <span className={currentJob?.status === 'completed' ? 'text-emerald-400 font-bold' : 'text-purple-400 font-bold'}>
-            {currentJob?.status === 'completed' ? 'Backend Generated Procedural GLB (scene.glb)' : 'In-Browser Demo Voxel Representation'}
+          Provenance: <span className="text-amber-400 font-semibold">
+            In-Browser Demonstration Scene (Client-side GLB rendering deferred to Stage 04)
           </span>
+          {currentJob?.status === 'completed' && glbUrl && (
+            <span className="ml-2 text-emerald-400 font-bold">
+              • Backend scene.glb Ready for Export
+            </span>
+          )}
         </div>
         <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
-          Level: 10x10 Chunks • 60 FPS
+          Demo Voxel Rig • 60 FPS
         </div>
       </div>
     </div>

@@ -19,6 +19,9 @@ FLIPPED_DIAGONALLY_FLAG   = 0x20000000
 ROTATE_HEX_120_FLAG       = 0x10000000
 FLAGS_MASK                = 0xF0000000
 
+MAX_MAP_DIMENSION = 512
+MAX_TOTAL_CELLS = 262_144
+
 class TiledMapParser:
     """
     Parses Tiled orthogonal maps from finite JSON or TMX XML formats.
@@ -84,6 +87,14 @@ class TiledMapParser:
 
         if not (width and height and tile_width and tile_height):
             raise ValueError("Map missing required geometry attributes: width, height, tilewidth, tileheight")
+
+        if width <= 0 or height <= 0 or tile_width <= 0 or tile_height <= 0:
+            raise ValueError("Map and tile dimensions must be strictly positive integers")
+
+        if width > MAX_MAP_DIMENSION or height > MAX_MAP_DIMENSION or (width * height) > MAX_TOTAL_CELLS:
+            raise ValueError(
+                f"Map dimensions ({width}x{height}) exceed maximum allowed threshold ({MAX_MAP_DIMENSION}x{MAX_MAP_DIMENSION})"
+            )
 
         # Parse tilesets
         tileset_refs: List[NormalizedTilesetRef] = []
@@ -164,13 +175,23 @@ class TiledMapParser:
             metadata={
                 "tiledversion": data.get("tiledversion", "unknown"),
                 "renderorder": data.get("renderorder", "right-down"),
-                "compressionlevel": data.get("compressionlevel", -1)
+                "compressionlevel": data.get("compressionlevel", -1),
+                "transformations": {
+                    "preserved_in_metadata": True,
+                    "geometry_uv_transforms_applied": False,
+                    "notice": "Stage 03 preserves 32-bit transformation flags (H/V/D) in NormalizedMap; UV and geometry transforms are scheduled for Stage 04 procedural synthesis."
+                }
             }
         )
 
     @classmethod
     def parse_tmx(cls, raw_xml: str) -> NormalizedMap:
         """Parses Tiled TMX XML map export."""
+        # Security: Prohibit XML DOCTYPE and external entity declarations (XXE protection)
+        upper_xml = raw_xml.upper()
+        if "<!DOCTYPE" in upper_xml or "<!ENTITY" in upper_xml:
+            raise ValueError("Unsafe XML payload: DOCTYPE and external entity definitions are prohibited")
+
         try:
             root = ET.fromstring(raw_xml)
         except ET.ParseError as e:
@@ -195,6 +216,14 @@ class TiledMapParser:
             tile_height = int(root.attrib["tileheight"])
         except KeyError as ke:
             raise ValueError(f"TMX <map> missing required attribute: {str(ke)}")
+
+        if width <= 0 or height <= 0 or tile_width <= 0 or tile_height <= 0:
+            raise ValueError("TMX map and tile dimensions must be strictly positive integers")
+
+        if width > MAX_MAP_DIMENSION or height > MAX_MAP_DIMENSION or (width * height) > MAX_TOTAL_CELLS:
+            raise ValueError(
+                f"TMX dimensions ({width}x{height}) exceed maximum allowed threshold ({MAX_MAP_DIMENSION}x{MAX_MAP_DIMENSION})"
+            )
 
         # Parse tilesets
         tileset_refs: List[NormalizedTilesetRef] = []
@@ -285,7 +314,12 @@ class TiledMapParser:
             metadata={
                 "version": root.attrib.get("version", "1.0"),
                 "tiledversion": root.attrib.get("tiledversion", "unknown"),
-                "renderorder": root.attrib.get("renderorder", "right-down")
+                "renderorder": root.attrib.get("renderorder", "right-down"),
+                "transformations": {
+                    "preserved_in_metadata": True,
+                    "geometry_uv_transforms_applied": False,
+                    "notice": "Stage 03 preserves 32-bit transformation flags (H/V/D) in NormalizedMap; UV and geometry transforms are scheduled for Stage 04 procedural synthesis."
+                }
             }
         )
 
@@ -321,6 +355,9 @@ class TiledMapParser:
         grid: List[List[int]] = [[0 for _ in range(width)] for _ in range(height)]
 
         for idx, raw_gid in enumerate(raw_data):
+            if not isinstance(raw_gid, int) or raw_gid < 0:
+                raise ValueError(f"Invalid tile reference: GID must be a non-negative integer, got {raw_gid}")
+
             x = idx % width
             y = idx // width
 

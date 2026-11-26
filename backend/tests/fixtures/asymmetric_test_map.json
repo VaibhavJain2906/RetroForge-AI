@@ -1,0 +1,85 @@
+{
+  "compressionlevel": -1,
+  "height": 5,
+  "width": 6,
+  "infinite": false,
+  "orientation": "orthogonal",
+  "renderorder": "right-down",
+  "tileheight": 16,
+  "tilewidth": 16,
+  "tilesets": [
+    {
+      "firstgid": 1,
+      "name": "DungeonBase",
+      "tileheight": 16,
+      "tilewidth": 16,
+      "tilecount": 16
+    },
+    {
+      "firstgid": 17,
+      "name": "PropsOverlay",
+      "tileheight": 16,
+      "tilewidth": 16,
+      "tilecount": 8
+    }
+  ],
+  "layers": [
+    {
+      "id": 1,
+      "name": "GroundLayer",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1.0,
+      "offsety": 0.0,
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 5,
+      "data": [
+        1, 1, 0, 0, 2, 2,
+        1, 0, 0, 0, 0, 2,
+        1, 0, 3, 3, 0, 2,
+        1, 0, 0, 0, 0, 2,
+        1, 1, 1, 2, 2, 2
+      ]
+    },
+    {
+      "id": 2,
+      "name": "ElevatedPlatform",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1.0,
+      "offsety": 1.0,
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 5,
+      "data": [
+        0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0,
+        0, 0, 17, 18, 0, 0,
+        0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0
+      ]
+    },
+    {
+      "id": 3,
+      "name": "TransformFlagsLayer",
+      "type": "tilelayer",
+      "visible": true,
+      "opacity": 1.0,
+      "offsety": 0.5,
+      "x": 0,
+      "y": 0,
+      "width": 6,
+      "height": 5,
+      "data": [
+        0, 2147483649, 0, 1073741825, 0, 536870913,
+        0, 0, 0, 0, 0, 0,
+        0, 0, 3221225473, 0, 3758096385, 0,
+        0, 0, 0, 0, 0, 0,
+        0, 0, 0, 0, 0, 0
+      ]
+    }
+  ]
+}
