@@ -1,0 +1,84 @@
+# ==========================================
+# RetroForge AI — Git Exclusion Rules
+# ==========================================
+
+# Virtual Environments
+.venv/
+venv/
+env/
+ENV/
+backend/.venv/
+backend/venv/
+backend/env/
+
+# Python Cache & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Node & Frontend Build
+node_modules/
+frontend/node_modules/
+.npm/
+dist/
+frontend/dist/
+.vite/
+*.local
+
+# Environment Variables, Keys & Secrets
+.env
+*.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.token
+*.cert
+
+# Local Storage, Databases & Generated Assets
+storage/
+backend/storage/
+*.db
+*.sqlite
+*.sqlite3
+*.glb
+*.gltf
+*.bin
+!frontend/public/
+!docs/
+!research/
+
+# Machine Learning Checkpoints & Weights
+models/
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+
+# Operating System & IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,100 @@
+import sqlite3
+import json
+from pathlib import Path
+from typing import Optional, List, Dict, Any
+from app.config import settings
+
+DB_PATH = settings.STORAGE_DIR / "retroforge.db"
+
+def get_db():
+    conn = sqlite3.connect(str(DB_PATH))
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def init_db():
+    conn = get_db()
+    cursor = conn.cursor()
+    
+    # Projects table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS projects (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        description TEXT DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        has_tileset BOOLEAN DEFAULT 0,
+        has_map BOOLEAN DEFAULT 0,
+        status TEXT DEFAULT 'created',
+        metadata TEXT DEFAULT '{}'
+    )
+    """)
+    
+    # Tilesets table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS tilesets (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        filepath TEXT NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        tile_width INTEGER NOT NULL,
+        tile_height INTEGER NOT NULL,
+        total_tiles INTEGER NOT NULL,
+        unique_tiles INTEGER NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # Map layouts table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS maps (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        filename TEXT NOT NULL,
+        filepath TEXT NOT NULL,
+        format TEXT NOT NULL,
+        width INTEGER NOT NULL,
+        height INTEGER NOT NULL,
+        tile_width INTEGER NOT NULL,
+        tile_height INTEGER NOT NULL,
+        layers_json TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # Generation jobs table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS generation_jobs (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        mode TEXT NOT NULL, -- 'baseline' or 'genai'
+        status TEXT NOT NULL, -- 'pending', 'processing', 'completed', 'failed'
+        progress REAL DEFAULT 0.0,
+        stage TEXT DEFAULT '',
+        params_json TEXT DEFAULT '{}',
+        result_json TEXT DEFAULT '{}',
+        error_message TEXT DEFAULT '',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        completed_at TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # Evaluations table
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS evaluations (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        job_id TEXT,
+        metrics_json TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    conn.commit()
+    conn.close()
