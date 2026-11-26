@@ -17,6 +17,20 @@ interface StudioContextType {
   isGenerating: boolean;
   sceneStats: { triangles: number; vertices: number; blocks?: number } | null;
   setSceneStats: (stats: { triangles: number; vertices: number; blocks?: number } | null) => void;
+  activeSceneMode: 'baseline' | 'ai_enhanced';
+  setActiveSceneMode: (mode: 'baseline' | 'ai_enhanced') => void;
+  aiJob: any | null;
+  isExportingBundle: boolean;
+  isImportingBundle: boolean;
+  hasAiScene: boolean;
+  exportJobBundle: (params: {
+    stylePrompt: string;
+    negativePrompt: string;
+    seed: number;
+    denoiseStrength: number;
+    guidanceScale: number;
+  }) => Promise<void>;
+  importResultBundle: (file: File) => Promise<any>;
   refreshProjects: () => Promise<void>;
   refreshActiveProject: () => Promise<void>;
   createProject: (name: string, description: string) => Promise<Project>;
@@ -41,6 +55,11 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; blocks?: number } | null>(null);
+  const [activeSceneMode, setActiveSceneMode] = useState<'baseline' | 'ai_enhanced'>('baseline');
+  const [aiJob, setAiJob] = useState<any | null>(null);
+  const [isExportingBundle, setIsExportingBundle] = useState<boolean>(false);
+  const [isImportingBundle, setIsImportingBundle] = useState<boolean>(false);
+  const [hasAiScene, setHasAiScene] = useState<boolean>(false);
   const { addToast } = useToast();
 
   const refreshProjects = useCallback(async () => {
@@ -190,6 +209,88 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const exportJobBundle = async (params: {
+    stylePrompt: string;
+    negativePrompt: string;
+    seed: number;
+    denoiseStrength: number;
+    guidanceScale: number;
+  }) => {
+    if (!activeProject) {
+      addToast({ type: 'warning', title: 'No Project', message: 'Please select a project first.' });
+      return;
+    }
+    if (!activeProject.has_tileset) {
+      addToast({ type: 'warning', title: 'Missing Tileset', message: 'Upload a tileset before exporting an AI job bundle.' });
+      return;
+    }
+
+    try {
+      setIsExportingBundle(true);
+      const { blob, filename } = await api.exportJobBundle(activeProject.id, {
+        style_prompt: params.stylePrompt,
+        negative_prompt: params.negativePrompt,
+        seed: params.seed,
+        denoising_strength: params.denoiseStrength,
+        guidance_scale: params.guidanceScale,
+      });
+
+      // Download file to client
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      addToast({
+        type: 'success',
+        title: 'Job Bundle Exported',
+        message: `Saved "${filename}" for Google Colab/Kaggle execution.`,
+      });
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Export Failed',
+        message: err.message || 'Could not package job bundle.',
+      });
+    } finally {
+      setIsExportingBundle(false);
+    }
+  };
+
+  const importResultBundle = async (file: File) => {
+    if (!activeProject) {
+      addToast({ type: 'warning', title: 'No Project', message: 'Please select a project first.' });
+      return;
+    }
+
+    try {
+      setIsImportingBundle(true);
+      const result = await api.importResultBundle(activeProject.id, file);
+      setAiJob(result);
+      setHasAiScene(true);
+      setActiveSceneMode('ai_enhanced');
+      addToast({
+        type: 'success',
+        title: 'AI Results Imported',
+        message: `Successfully assembled AI-enhanced scene (${result.polycount} tris).`,
+      });
+      return result;
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Import Failed',
+        message: err.message || 'Result bundle validation failed.',
+      });
+      throw err;
+    } finally {
+      setIsImportingBundle(false);
+    }
+  };
+
   return (
     <StudioContext.Provider
       value={{
@@ -206,6 +307,14 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isGenerating,
         sceneStats,
         setSceneStats,
+        activeSceneMode,
+        setActiveSceneMode,
+        aiJob,
+        isExportingBundle,
+        isImportingBundle,
+        hasAiScene,
+        exportJobBundle,
+        importResultBundle,
         refreshProjects,
         refreshActiveProject,
         createProject,

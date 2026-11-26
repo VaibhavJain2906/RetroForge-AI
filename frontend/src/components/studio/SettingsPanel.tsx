@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import { useToast } from '../../context/ToastContext';
 import { Slider } from '../common/Slider';
@@ -14,12 +14,28 @@ import {
   ShieldCheck, 
   FileCode,
   Sliders,
-  Package
+  Package,
+  CheckCircle2,
+  AlertTriangle,
+  Info
 } from 'lucide-react';
 
 export const SettingsPanel: React.FC = () => {
-  const { runBaselineGeneration, isGenerating, activeProject } = useStudio();
+  const { 
+    runBaselineGeneration, 
+    isGenerating, 
+    activeProject,
+    exportJobBundle,
+    importResultBundle,
+    isExportingBundle,
+    isImportingBundle,
+    aiJob,
+    activeSceneMode,
+    setActiveSceneMode,
+    hasAiScene
+  } = useStudio();
   const { addToast } = useToast();
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [mode, setMode] = useState<'baseline' | 'genai'>('baseline');
   const [extrusionScale, setExtrusionScale] = useState<number>(1.2);
@@ -29,25 +45,31 @@ export const SettingsPanel: React.FC = () => {
 
   // GenAI Job Bundle parameters
   const [stylePrompt, setStylePrompt] = useState<string>('16-bit retro stone, mossy catacomb, warm torch lighting');
-  const [negativePrompt, setNegativePrompt] = useState<string>('blurry, smooth photorealistic, chromatic aberration');
+  const [negativePrompt, setNegativePrompt] = useState<string>('blurry, smooth photorealistic, chromatic aberration, noise');
   const [seed, setSeed] = useState<number>(42);
-  const [denoiseStrength, setDenoiseStrength] = useState<number>(0.45);
+  const [denoiseStrength, setDenoiseStrength] = useState<number>(0.40);
   const [guidanceScale, setGuidanceScale] = useState<number>(7.5);
 
-  const handleExportJobBundle = () => {
-    addToast({
-      type: 'info',
-      title: 'Job Bundle Exported',
-      message: `Created "rfjob_${Date.now()}_dungeon.zip" for Google Colab/Kaggle worker.`,
+  const handleExport = async () => {
+    await exportJobBundle({
+      stylePrompt,
+      negativePrompt,
+      seed,
+      denoiseStrength,
+      guidanceScale,
     });
   };
 
-  const handleImportResultBundle = () => {
-    addToast({
-      type: 'info',
-      title: 'Import Result Bundle',
-      message: 'Select a completed result_bundle.zip to validate SHA-256 and unpack.',
-    });
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      await importResultBundle(file);
+    } catch {
+      // Toast already shown
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
   };
 
   return (
@@ -150,22 +172,40 @@ export const SettingsPanel: React.FC = () => {
         ) : (
           /* Portable GenAI Job Bundle Mode */
           <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-800/40 space-y-1">
+            <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-800/40 space-y-1.5">
               <div className="flex items-center justify-between">
                 <span className="text-purple-400 text-xs font-bold flex items-center space-x-1.5">
                   <Package className="w-4 h-4" />
                   <span>Portable Job Bundle</span>
                 </span>
-                <Badge variant="planned">Phase 3</Badge>
+                <Badge variant="implemented">Stage 05</Badge>
               </div>
               <p className="text-[10px] text-slate-300 leading-snug">
-                Export an authenticated inference bundle for Google Colab/Kaggle. Eliminates fragile reverse tunnels.
+                Export a self-contained inference bundle for Google Colab/Kaggle GPU. Zero tunnels or paid APIs.
               </p>
+
+              {/* Hardware Provider Status */}
+              <div className="pt-1.5 space-y-1 border-t border-purple-900/40 text-[10px]">
+                <div className="flex items-center justify-between text-slate-300">
+                  <span className="flex items-center space-x-1">
+                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
+                    <span>Colab T4 Worker:</span>
+                  </span>
+                  <span className="text-emerald-400 font-semibold">Available</span>
+                </div>
+                <div className="flex items-center justify-between text-slate-400">
+                  <span className="flex items-center space-x-1">
+                    <AlertTriangle className="w-3 h-3 text-amber-400" />
+                    <span>Local CUDA GPU:</span>
+                  </span>
+                  <span className="text-amber-400/80">Unavailable (CPU host)</span>
+                </div>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-medium text-slate-300 mb-1">
-                Style Prompt (ControlNet Tile):
+                Style Prompt (Stable Diffusion v1.5):
               </label>
               <textarea
                 rows={2}
@@ -194,7 +234,7 @@ export const SettingsPanel: React.FC = () => {
               max={0.8}
               step={0.05}
               onChange={setDenoiseStrength}
-              description="Low values preserve original pixel art; high values inject continuous detail."
+              description="Low values (<=0.40) preserve original tile boundaries; high values hallucinate continuous details."
             />
 
             <Slider
@@ -216,23 +256,57 @@ export const SettingsPanel: React.FC = () => {
               />
             </div>
 
+            {hasAiScene && (
+              <div className="p-2.5 rounded-lg bg-purple-950/40 border border-purple-700/50 space-y-1">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="text-purple-300 font-semibold flex items-center space-x-1">
+                    <Sparkles className="w-3.5 h-3.5 text-purple-400" />
+                    <span>AI Texture Loaded</span>
+                  </span>
+                  <Badge variant="implemented">GLTF Ready</Badge>
+                </div>
+                <div className="text-[10px] text-slate-400 space-y-0.5 font-mono">
+                  <div>Model: {aiJob?.model_id || 'runwayml/stable-diffusion-v1-5'}</div>
+                  {aiJob?.inference_time_seconds && (
+                    <div>Inference: {aiJob.inference_time_seconds}s</div>
+                  )}
+                </div>
+                <button
+                  onClick={() => setActiveSceneMode(activeSceneMode === 'baseline' ? 'ai_enhanced' : 'baseline')}
+                  className="w-full mt-1.5 py-1 text-xs rounded bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 font-medium transition-colors"
+                >
+                  Viewing: {activeSceneMode === 'ai_enhanced' ? 'AI-Enhanced Scene' : 'Procedural Baseline'} (Click to Toggle)
+                </button>
+              </div>
+            )}
+
             <div className="pt-2 border-t border-slate-800 space-y-2">
               <Button
                 variant="accent"
-                onClick={handleExportJobBundle}
+                onClick={handleExport}
+                isLoading={isExportingBundle}
                 className="w-full"
                 icon={<DownloadCloud className="w-4 h-4" />}
               >
-                Export .rfjob.zip Bundle
+                {isExportingBundle ? 'Exporting Bundle...' : 'Export .rfjob.zip Bundle'}
               </Button>
+
+              <input
+                type="file"
+                ref={fileInputRef}
+                accept=".zip"
+                onChange={handleFileChange}
+                className="hidden"
+              />
 
               <Button
                 variant="secondary"
-                onClick={handleImportResultBundle}
+                onClick={() => fileInputRef.current?.click()}
+                isLoading={isImportingBundle}
                 className="w-full"
                 icon={<UploadCloud className="w-4 h-4" />}
               >
-                Import Result Bundle
+                {isImportingBundle ? 'Validating & Importing...' : 'Import Result Bundle (.zip)'}
               </Button>
             </div>
           </div>

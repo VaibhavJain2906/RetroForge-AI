@@ -146,5 +146,67 @@ export const api = {
 
   getGlbDownloadUrl(projectId: string): string {
     return `${API_BASE}/generation/${projectId}/glb`;
+  },
+
+  async getGenAiProviders(): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/genai/providers`);
+    if (!res.ok) throw new Error(`Failed to fetch AI providers (${res.status})`);
+    return res.json();
+  },
+
+  async exportJobBundle(
+    projectId: string, 
+    params: {
+      style_prompt: string;
+      negative_prompt: string;
+      seed: number;
+      denoising_strength: number;
+      guidance_scale: number;
+      num_inference_steps?: number;
+      model_id?: string;
+    }
+  ): Promise<{ blob: Blob; filename: string }> {
+    const res = await fetch(`${API_BASE}/genai/${projectId}/export-bundle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Job bundle export failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/);
+    const filename = match ? match[1] : `retroforge_job_${projectId}.rfjob.zip`;
+    return { blob, filename };
+  },
+
+  async importResultBundle(projectId: string, file: File): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/genai/${projectId}/import-bundle`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Result bundle import failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  getAiGlbDownloadUrl(projectId: string): string {
+    return `${API_BASE}/genai/${projectId}/ai-glb`;
+  },
+
+  getAiTextureUrl(projectId: string): string {
+    return `${API_BASE}/genai/${projectId}/ai-texture`;
+  },
+
+  async getSceneComparison(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/genai/${projectId}/comparison`);
+    if (!res.ok) throw new Error(`Failed to fetch scene comparison (${res.status})`);
+    return res.json();
   }
 };

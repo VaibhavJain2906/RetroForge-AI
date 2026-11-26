@@ -11,13 +11,15 @@ import {
   Layers, 
   ExternalLink,
   FolderArchive,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles
 } from 'lucide-react';
 
 export const ExportView: React.FC = () => {
-  const { activeProject, currentJob } = useStudio();
+  const { activeProject, currentJob, hasAiScene } = useStudio();
   const isGenerated = currentJob?.status === 'completed';
   const glbUrl = isGenerated && activeProject ? api.getGlbDownloadUrl(activeProject.id) : null;
+  const aiGlbUrl = hasAiScene && activeProject ? api.getAiGlbDownloadUrl(activeProject.id) : null;
 
   return (
     <div className="flex-1 overflow-y-auto p-8 space-y-8 max-w-7xl mx-auto w-full">
@@ -64,20 +66,37 @@ export const ExportView: React.FC = () => {
             </div>
           </div>
 
-          {glbUrl ? (
-            <a
-              href={glbUrl}
-              download={`${activeProject?.name || 'retroforge'}_scene.glb`}
-              className="w-full flex items-center justify-center space-x-2 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition-colors shadow-lg shadow-sky-600/20"
-            >
-              <Download className="w-4 h-4" />
-              <span>Download Scene GLB</span>
-            </a>
-          ) : (
-            <Button disabled variant="secondary" className="w-full">
-              Generate 3D Baseline First
-            </Button>
-          )}
+          <div className="space-y-2">
+            {glbUrl ? (
+              <a
+                href={glbUrl}
+                download={`${activeProject?.name || 'retroforge'}_scene.glb`}
+                className="w-full flex items-center justify-center space-x-2 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-xs transition-colors shadow-sm"
+              >
+                <Download className="w-4 h-4" />
+                <span>Download Scene GLB</span>
+              </a>
+            ) : (
+              <Button disabled variant="secondary" className="w-full">
+                Generate 3D Baseline First
+              </Button>
+            )}
+
+            {aiGlbUrl ? (
+              <a
+                href={aiGlbUrl}
+                download={`${activeProject?.name || 'retroforge'}_scene_ai_enhanced.glb`}
+                className="w-full flex items-center justify-center space-x-2 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold text-xs transition-colors shadow-sm"
+              >
+                <Sparkles className="w-4 h-4" />
+                <span>Download AI-Enhanced GLB</span>
+              </a>
+            ) : (
+              <Button disabled variant="ghost" className="w-full text-slate-500 text-[11px]">
+                AI Model Not Yet Imported
+              </Button>
+            )}
+          </div>
         </div>
 
         {/* Texture Atlas & Normal Maps */}
