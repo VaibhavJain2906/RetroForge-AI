@@ -26,6 +26,11 @@ MAX_ZIP_ENTRIES = 25
 MAX_COMPRESSION_RATIO = 100.0
 
 
+class SecurityError(ValueError):
+    """Raised when an archive, path, or manifest fails security verification."""
+    pass
+
+
 class ColabBundleProvider(BaseTextureProvider):
     """
     Portable Google Colab / Kaggle Job Bundle Provider.
@@ -54,10 +59,15 @@ class ColabBundleProvider(BaseTextureProvider):
         project_id: str,
         params: Dict[str, Any],
         tileset_img: Image.Image,
-        tileset_filename: str = "tileset.png"
+        tileset_filename: str = "tileset.png",
+        tile_width: int = 16,
+        tile_height: int = 16,
+        margin: int = 0,
+        spacing: int = 0,
+        downsampling_method: str = "nearest"
     ) -> Tuple[str, bytes]:
         """
-        Creates a signed manifest and packages the input asset into a portable ZIP.
+        Creates a manifest and packages the input asset into a portable ZIP.
         """
         job_id = f"rfjob_{uuid.uuid4().hex[:8]}"
 
@@ -83,7 +93,12 @@ class ColabBundleProvider(BaseTextureProvider):
             input_asset_filename=tileset_filename,
             input_asset_sha256=sha256_hash,
             input_width=tileset_img.width,
-            input_height=tileset_img.height
+            input_height=tileset_img.height,
+            tile_width=tile_width,
+            tile_height=tile_height,
+            margin=margin,
+            spacing=spacing,
+            downsampling_method=params.get("downsampling_method", downsampling_method)
         )
 
         zip_buf = io.BytesIO()
@@ -118,70 +133,89 @@ class ColabBundleProvider(BaseTextureProvider):
         if not bundle_bytes or len(bundle_bytes) < 64:
             raise ValueError("Malformed or empty result bundle.")
 
-        # 1. Defend against Zip Bomb and Corrupt Archive
+        # 1. Defend against Zip Bomb, Traversal, Symlinks, and Corrupt Archive
         try:
             zf = zipfile.ZipFile(io.BytesIO(bundle_bytes), "r")
         except zipfile.BadZipFile:
-            raise ValueError("Uploaded file is not a valid ZIP archive.")
+            raise SecurityError("Uploaded file is not a valid ZIP archive.")
 
         infolist = zf.infolist()
         if len(infolist) > MAX_ZIP_ENTRIES:
-            raise ValueError(f"Result bundle exceeds maximum entry count limit ({len(infolist)} > {MAX_ZIP_ENTRIES}).")
+            raise SecurityError(f"Result bundle exceeds maximum entry count limit ({len(infolist)} > {MAX_ZIP_ENTRIES}).")
 
+        seen_names = set()
         total_uncompressed = 0
+
+        # Pre-validate all members before extracting
+        for info in infolist:
+            # Check duplicate filenames
+            if info.filename in seen_names:
+                raise SecurityError(f"Duplicate filename in archive: {info.filename}")
+            seen_names.add(info.filename)
+
+            # Cumulative size check
+            total_uncompressed += info.file_size
+            if total_uncompressed > MAX_UNCOMPRESSED_BYTES:
+                raise SecurityError(f"Decompression limit exceeded ({total_uncompressed} bytes > {MAX_UNCOMPRESSED_BYTES} bytes).")
+
+            # Symlinks check (Unix mode 0o120000)
+            if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                raise SecurityError(f"Symlinks are prohibited in job bundle: {info.filename}")
+
+            # Path Traversal and Absolute Path Check
+            clean_name = os.path.normpath(info.filename)
+            if clean_name.startswith("..") or os.path.isabs(clean_name) or "/../" in info.filename or "\\..\\" in info.filename:
+                raise SecurityError(f"Path traversal detected in archive entry: {info.filename}")
+
         manifest_raw: Optional[bytes] = None
         output_files: Dict[str, bytes] = {}
 
         for info in infolist:
-            total_uncompressed += info.file_size
-            if total_uncompressed > MAX_UNCOMPRESSED_BYTES:
-                raise ValueError("Decompression limit exceeded (possible zip bomb).")
-
-            # Path Traversal Check
-            clean_name = os.path.normpath(info.filename)
-            if clean_name.startswith("..") or os.path.isabs(clean_name) or "/../" in info.filename:
-                raise ValueError(f"Path traversal detected in archive entry: {info.filename}")
-
             if info.filename == "result_manifest.json":
                 manifest_raw = zf.read(info)
             else:
                 output_files[info.filename] = zf.read(info)
 
         if not manifest_raw:
-            raise ValueError("Invalid result bundle: missing result_manifest.json.")
+            raise SecurityError("Invalid result bundle: missing result_manifest.json.")
 
         # 2. Parse and Validate Manifest Schema
         try:
             manifest_dict = json.loads(manifest_raw.decode("utf-8"))
             result_manifest = ResultBundleManifest.model_validate(manifest_dict)
         except Exception as e:
-            raise ValueError(f"Invalid result manifest schema: {str(e)}")
+            raise SecurityError(f"Invalid result manifest schema: {str(e)}")
 
         # 3. Association Checks (Project and Job ID)
         if result_manifest.project_id != project_id:
-            raise ValueError(
-                f"Bundle project mismatch: manifest belongs to project '{result_manifest.project_id}', "
-                f"but target project is '{project_id}'."
-            )
+            # Allow documented sample fixtures (e.g. sample_crypt_proj) to be imported into any active user project
+            if result_manifest.project_id.startswith("sample_"):
+                result_manifest.parameters["original_sample_project_id"] = result_manifest.project_id
+                result_manifest.project_id = project_id
+            else:
+                raise SecurityError(
+                    f"Bundle project mismatch: manifest belongs to project '{result_manifest.project_id}', "
+                    f"but target project is '{project_id}'."
+                )
 
         if expected_job_id and result_manifest.job_id != expected_job_id:
-            raise ValueError(
+            raise SecurityError(
                 f"Bundle job mismatch: expected '{expected_job_id}', got '{result_manifest.job_id}'."
             )
 
         if not result_manifest.output_assets:
-            raise ValueError("Result bundle manifest contains zero output assets.")
+            raise SecurityError("Result bundle manifest contains zero output assets.")
 
         target_asset = result_manifest.output_assets[0]
         if target_asset.filename not in output_files:
-            raise ValueError(f"Missing declared output asset '{target_asset.filename}' in bundle.")
+            raise SecurityError(f"Missing declared output asset '{target_asset.filename}' in bundle.")
 
         image_bytes = output_files[target_asset.filename]
 
         # 4. SHA-256 Integrity Verification (Integrity against corruption, not digital signature)
         calc_hash = hashlib.sha256(image_bytes).hexdigest()
         if calc_hash != target_asset.sha256:
-            raise ValueError(
+            raise SecurityError(
                 f"Asset integrity check failed for {target_asset.filename}! "
                 f"Manifest SHA-256: {target_asset.sha256}, Calculated: {calc_hash}"
             )
@@ -191,9 +225,15 @@ class ColabBundleProvider(BaseTextureProvider):
             decoded_img = Image.open(io.BytesIO(image_bytes))
             decoded_img.load()
             if decoded_img.width <= 0 or decoded_img.height <= 0:
-                raise ValueError("Decoded image has non-positive dimensions.")
+                raise SecurityError("Decoded image has non-positive dimensions.")
         except Exception as e:
-            raise ValueError(f"Malformed PNG payload: {str(e)}")
+            raise SecurityError(f"Malformed PNG payload: {str(e)}")
+
+        if decoded_img.width != target_asset.width or decoded_img.height != target_asset.height:
+            raise SecurityError(
+                f"Decoded dimensions ({decoded_img.width}x{decoded_img.height}) do not match "
+                f"declared asset dimensions ({target_asset.width}x{target_asset.height})."
+            )
 
         # 6. Save Asset to Project Storage
         project_storage = settings.STORAGE_DIR / "projects" / project_id

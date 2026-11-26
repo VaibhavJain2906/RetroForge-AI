@@ -18,6 +18,11 @@ class JobBundleManifest(BaseModel):
     input_asset_sha256: str
     input_width: int
     input_height: int
+    tile_width: int = 16
+    tile_height: int = 16
+    margin: int = 0
+    spacing: int = 0
+    downsampling_method: str = "nearest"
 
 class OutputAssetItem(BaseModel):
     filename: str

@@ -61,11 +61,20 @@ def export_job_bundle(project_id: str, request: ExportJobBundleRequest):
         conn.close()
         raise HTTPException(status_code=500, detail=f"Failed to read tileset image: {str(e)}")
 
+    tile_width = ts_row["tile_width"] if ("tile_width" in ts_row.keys() and ts_row["tile_width"]) else 16
+    tile_height = ts_row["tile_height"] if ("tile_height" in ts_row.keys() and ts_row["tile_height"]) else 16
+    margin = ts_row["margin"] if ("margin" in ts_row.keys() and ts_row["margin"]) else 0
+    spacing = ts_row["spacing"] if ("spacing" in ts_row.keys() and ts_row["spacing"]) else 0
+
     job_id, zip_bytes = bundle_provider.prepare_job(
         project_id=project_id,
         params=request.model_dump(),
         tileset_img=tileset_img,
-        tileset_filename=ts_row["filename"] or "tileset.png"
+        tileset_filename=ts_row["filename"] or "tileset.png",
+        tile_width=tile_width,
+        tile_height=tile_height,
+        margin=margin,
+        spacing=spacing
     )
 
     # Register GenAI Job in database

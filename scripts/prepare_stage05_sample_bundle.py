@@ -58,9 +58,12 @@ def create_original_crypt_tileset() -> Image.Image:
     for i in range(10):
         arr[3 + i, 20 + (i % 3)] = [60, 55, 50, 255]
 
-    # Tile 2 (16..32, 0..16): Carved Runic Archway Pillar
+    # Tile 2 (16..32, 0..16): Carved Runic Archway Pillar (with transparent arch corners)
     arr[16:32, 0:16] = [90, 80, 105, 255]
     arr[17:31, 2:14] = [60, 50, 75, 255]
+    # Transparent negative space in corners of archway capital to test RGBA transparency
+    arr[16:19, 0:3] = [0, 0, 0, 0]
+    arr[16:19, 13:16] = [0, 0, 0, 0]
     # Rune diamond pattern
     arr[20, 8] = [180, 140, 240, 255]
     arr[21, 7:10] = [180, 140, 240, 255]
@@ -194,26 +197,36 @@ def main():
         "denoising_strength": 0.40,
         "guidance_scale": 7.5,
         "num_inference_steps": 30,
-        "model_id": "runwayml/stable-diffusion-v1-5"
+        "model_id": "runwayml/stable-diffusion-v1-5",
+        "downsampling_method": "nearest"
     }
 
     job_id, bundle_bytes = provider.prepare_job(
         project_id="sample_crypt_proj",
         params=params,
         tileset_img=tileset_img,
-        tileset_filename="crypt_tileset_32x32.png"
+        tileset_filename="crypt_tileset_32x32.png",
+        tile_width=16,
+        tile_height=16,
+        margin=0,
+        spacing=0,
+        downsampling_method="nearest"
     )
 
     bundle_path_1 = SAMPLE_DIR / f"{job_id}.rfjob.zip"
     bundle_path_2 = NOTEBOOKS_DIR / "sample_stage05.rfjob.zip"
+    bundle_path_3 = SAMPLE_DIR / "sample_stage05.rfjob.zip"
 
     with open(bundle_path_1, "wb") as f:
         f.write(bundle_bytes)
     with open(bundle_path_2, "wb") as f:
         f.write(bundle_bytes)
+    with open(bundle_path_3, "wb") as f:
+        f.write(bundle_bytes)
 
     print(f"  ✓ Generated authentic job bundle: {bundle_path_1.name} ({len(bundle_bytes):,} bytes)")
     print(f"    Mirrored to: {bundle_path_2.relative_to(ROOT_DIR)}")
+    print(f"    Mirrored to: {bundle_path_3.relative_to(ROOT_DIR)}")
     print(f"    Job ID: {job_id}")
 
     print("\n=== All Sample Assets and Job Bundles Ready for Colab Execution ===")
