@@ -4,30 +4,32 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useStudio } from '../../context/StudioContext';
 import { api } from '../../services/api';
-import { 
-  Box, 
-  Grid3X3, 
-  Rotate3d, 
-  Sun, 
-  Download, 
+import {
+  Box,
+  Grid3X3,
+  Rotate3d,
+  Sun,
+  Download,
   RefreshCw,
   Sparkles,
   Maximize2,
   Lock,
-  Unlock
+  Unlock,
+  Compass
 } from 'lucide-react';
 
 export const Viewport3D: React.FC = () => {
-  const { 
-    activeProject, 
-    currentJob, 
-    isGenerating, 
-    sceneStats, 
+  const {
+    activeProject,
+    currentJob,
+    isGenerating,
+    sceneStats,
     setSceneStats,
     activeSceneMode,
     setActiveSceneMode,
     hasAiScene,
-    aiJob
+    aiJob,
+    depthStatus
   } = useStudio();
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -118,10 +120,10 @@ export const Viewport3D: React.FC = () => {
     camera.position.set(12, 12, 14);
 
     // C. Renderer with professional ACESFilmic Tone Mapping
-    const renderer = new THREE.WebGLRenderer({ 
-      antialias: true, 
-      alpha: true, 
-      powerPreference: 'high-performance' 
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
     });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -293,25 +295,16 @@ export const Viewport3D: React.FC = () => {
   useEffect(() => {
     if (threeRef.current?.controls) {
       threeRef.current.controls.autoRotate = autoRotate;
-      if (!autoRotate) {
-        // Zero out any residual rotational momentum immediately so camera stops dead on Pause
-        const ctrl = threeRef.current.controls as any;
-        if (ctrl._sphericalDelta) {
-          ctrl._sphericalDelta.set(0, 0, 0);
-        }
-        if (ctrl._panOffset) {
-          ctrl._panOffset.set(0, 0, 0);
-        }
-        ctrl.update();
-      }
     }
   }, [autoRotate]);
 
   // 3. Real GLTF Scene Loader with THREE.Box3 Centering & Ground Alignment
   const currentGlbUrl = activeProject
-    ? (activeSceneMode === 'ai_enhanced' && hasAiScene
+    ? (activeSceneMode === 'learned_depth' && depthStatus?.has_learned_glb
+      ? api.getLearnedGlbUrl(activeProject.id)
+      : (activeSceneMode === 'ai_enhanced' && hasAiScene
         ? api.getAiGlbDownloadUrl(activeProject.id)
-        : (currentJob?.status === 'completed' ? api.getGlbDownloadUrl(activeProject.id) : null))
+        : (currentJob?.status === 'completed' ? api.getGlbDownloadUrl(activeProject.id) : null)))
     : null;
 
   const isModelReady = !!currentGlbUrl;
@@ -435,12 +428,16 @@ export const Viewport3D: React.FC = () => {
         };
         setSceneStats(measuredStats);
 
-        if (activeSceneMode === 'ai_enhanced') {
+        if (activeSceneMode === 'learned_depth') {
+          setProvenanceLabel(
+            `Learned Relative Depth GLB (scene_learned_depth.glb) • Depth Anything V2 Small • Tangent Normals`
+          );
+        } else if (activeSceneMode === 'ai_enhanced') {
           setProvenanceLabel(
             `AI-Enhanced GLB (scene_ai_enhanced.glb) • ${aiJob?.model_id || 'runwayml/stable-diffusion-v1-5'} • Loaded via Three.js GLTFLoader`
           );
         } else {
-          setProvenanceLabel('Backend Generated GLB (scene.glb) • Loaded via Three.js GLTFLoader');
+          setProvenanceLabel('Backend Generated GLB (scene.glb) • Sobel Pseudo-Relief • Loaded via Three.js GLTFLoader');
         }
       },
       undefined,
@@ -515,28 +512,40 @@ export const Viewport3D: React.FC = () => {
           <div className="flex items-center space-x-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800/80 mr-1">
             <button
               onClick={() => setActiveSceneMode('baseline')}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${
-                activeSceneMode === 'baseline'
-                  ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30 shadow-sm'
-                  : 'text-slate-400 hover:text-white'
-              }`}
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${activeSceneMode === 'baseline'
+                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30 shadow-sm'
+                : 'text-slate-400 hover:text-white'
+                }`}
             >
               Baseline
             </button>
             <button
               onClick={() => hasAiScene && setActiveSceneMode('ai_enhanced')}
               disabled={!hasAiScene}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all flex items-center space-x-1 ${
-                activeSceneMode === 'ai_enhanced'
-                  ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30 shadow-sm'
-                  : hasAiScene
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all flex items-center space-x-1 ${activeSceneMode === 'ai_enhanced'
+                ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30 shadow-sm'
+                : hasAiScene
                   ? 'text-slate-400 hover:text-white'
                   : 'text-slate-600 cursor-not-allowed opacity-60'
-              }`}
+                }`}
               title={hasAiScene ? 'View AI-Enhanced Diffusion Texture Model' : 'Import a result bundle to view AI-enhanced model'}
             >
               <Sparkles className="w-3 h-3 text-purple-400" />
               <span>AI Diffusion</span>
+            </button>
+            <button
+              onClick={() => depthStatus?.has_learned_glb && setActiveSceneMode('learned_depth')}
+              disabled={!depthStatus?.has_learned_glb}
+              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all flex items-center space-x-1 ${activeSceneMode === 'learned_depth'
+                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-sm'
+                : depthStatus?.has_learned_glb
+                  ? 'text-slate-400 hover:text-white'
+                  : 'text-slate-600 cursor-not-allowed opacity-60'
+                }`}
+              title={depthStatus?.has_learned_glb ? 'View Learned Depth 3D Scene' : 'Import depth results to view learned normal scene'}
+            >
+              <Compass className="w-3 h-3 text-amber-400" />
+              <span>Learned Depth</span>
             </button>
           </div>
 
@@ -545,9 +554,8 @@ export const Viewport3D: React.FC = () => {
           {/* Wireframe Shader Toggle */}
           <button
             onClick={() => setWireframe(!wireframe)}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-              wireframe ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
-            }`}
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${wireframe ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
+              }`}
             title="Toggle Wireframe Shader"
           >
             <Box className="w-3.5 h-3.5" />
@@ -557,9 +565,8 @@ export const Viewport3D: React.FC = () => {
           {/* Ground Grid Toggle */}
           <button
             onClick={() => setShowGrid(!showGrid)}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-              showGrid ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
-            }`}
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${showGrid ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
+              }`}
             title="Toggle Ground Plane Grid"
           >
             <Grid3X3 className="w-3.5 h-3.5" />
@@ -569,9 +576,8 @@ export const Viewport3D: React.FC = () => {
           {/* Auto-Rotation Control (TASK 1: Pauses and Resumes OrbitControls immediately) */}
           <button
             onClick={() => setAutoRotate(!autoRotate)}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-              autoRotate ? 'bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30' : 'text-slate-400 hover:text-white'
-            }`}
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${autoRotate ? 'bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30' : 'text-slate-400 hover:text-white'
+              }`}
             title={autoRotate ? 'Click to Pause Camera Auto-Rotation' : 'Click to Enable Camera Auto-Rotation'}
           >
             <Rotate3d className="w-3.5 h-3.5" />
@@ -585,9 +591,8 @@ export const Viewport3D: React.FC = () => {
               setFixedCameraMode(next);
               if (next) setAutoRotate(false);
             }}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-              fixedCameraMode ? 'bg-amber-500/20 text-amber-400 font-semibold border border-amber-500/30' : 'text-slate-400 hover:text-white'
-            }`}
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${fixedCameraMode ? 'bg-amber-500/20 text-amber-400 font-semibold border border-amber-500/30' : 'text-slate-400 hover:text-white'
+              }`}
             title="Lock camera position for reproducible baseline vs AI texture comparison"
           >
             {fixedCameraMode ? <Lock className="w-3.5 h-3.5 text-amber-400" /> : <Unlock className="w-3.5 h-3.5" />}
@@ -649,12 +654,12 @@ export const Viewport3D: React.FC = () => {
           {currentGlbUrl ? (
             <a
               href={currentGlbUrl}
-              download={`${activeProject?.name || 'retroforge'}_${activeSceneMode === 'ai_enhanced' ? 'scene_ai_enhanced' : 'scene'}.glb`}
+              download={`${activeProject?.name || 'retroforge'}_${activeSceneMode === 'learned_depth' ? 'scene_learned_depth' : activeSceneMode === 'ai_enhanced' ? 'scene_ai_enhanced' : 'scene'}.glb`}
               className="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-lg shadow-sky-600/20 transition-all active:scale-[0.98]"
               title="Download verified binary GLB level scene"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Export {activeSceneMode === 'ai_enhanced' ? 'AI GLB' : 'GLB'}</span>
+              <span>Export {activeSceneMode === 'learned_depth' ? 'Depth GLB' : activeSceneMode === 'ai_enhanced' ? 'AI GLB' : 'GLB'}</span>
             </a>
           ) : (
             <button
@@ -670,9 +675,9 @@ export const Viewport3D: React.FC = () => {
       </div>
 
       {/* Main 3D WebGL Canvas Mount */}
-      <div 
-        ref={mountRef} 
-        className="w-full h-full relative cursor-grab active:cursor-grabbing" 
+      <div
+        ref={mountRef}
+        className="w-full h-full relative cursor-grab active:cursor-grabbing"
         title="Left Click + Drag: Orbit Camera • Right Click + Drag: Pan • Scroll: Zoom"
       />
 

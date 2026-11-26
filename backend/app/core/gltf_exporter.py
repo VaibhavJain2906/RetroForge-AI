@@ -14,6 +14,8 @@ class BinaryGLTFBuilder:
         self,
         base_color_png: Optional[bytes] = None,
         normal_png: Optional[bytes] = None,
+        normal_provenance: str = "sobel_pseudo_relief",
+        normal_scale: float = 1.0,
         alpha_mode: str = "MASK",
         alpha_cutoff: float = 0.1,
         nearest_filter: bool = True
@@ -25,6 +27,8 @@ class BinaryGLTFBuilder:
 
         self.base_color_png = base_color_png
         self.normal_png = normal_png
+        self.normal_provenance = normal_provenance
+        self.normal_scale = normal_scale
         self.alpha_mode = alpha_mode
         self.alpha_cutoff = alpha_cutoff
         self.nearest_filter = nearest_filter
@@ -247,10 +251,15 @@ class BinaryGLTFBuilder:
             bin_parts.append(padded_nm)
             offset += len(padded_nm)
 
+            normal_image_name = (
+                "LearnedRelativeDepthNormal"
+                if self.normal_provenance == "learned_relative_depth"
+                else "SobelPseudoReliefNormal"
+            )
             images.append({
                 "bufferView": nm_bv_idx,
                 "mimeType": "image/png",
-                "name": "SobelPseudoReliefNormal"
+                "name": normal_image_name
             })
             normal_tex_idx = len(textures)
             textures.append({
@@ -275,7 +284,7 @@ class BinaryGLTFBuilder:
             if normal_tex_idx is not None:
                 mat_def["normalTexture"] = {
                     "index": normal_tex_idx,
-                    "scale": 1.0
+                    "scale": float(self.normal_scale)
                 }
             materials.append(mat_def)
         else:

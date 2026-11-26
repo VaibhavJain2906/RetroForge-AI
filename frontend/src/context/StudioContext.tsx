@@ -17,12 +17,28 @@ interface StudioContextType {
   isGenerating: boolean;
   sceneStats: { triangles: number; vertices: number; blocks?: number } | null;
   setSceneStats: (stats: { triangles: number; vertices: number; blocks?: number } | null) => void;
-  activeSceneMode: 'baseline' | 'ai_enhanced';
-  setActiveSceneMode: (mode: 'baseline' | 'ai_enhanced') => void;
+  activeSceneMode: 'baseline' | 'ai_enhanced' | 'learned_depth';
+  setActiveSceneMode: (mode: 'baseline' | 'ai_enhanced' | 'learned_depth') => void;
   aiJob: any | null;
   isExportingBundle: boolean;
   isImportingBundle: boolean;
   hasAiScene: boolean;
+  depthStatus: any | null;
+  isExportingDepthBundle: boolean;
+  isImportingDepthBundle: boolean;
+  activeNormalMode: 'sobel' | 'learned_depth';
+  depthStrength: number;
+  setActiveNormalMode: (mode: 'sobel' | 'learned_depth') => void;
+  setDepthStrength: (strength: number) => void;
+  exportDepthBundle: (params: {
+    input_source: 'original_tileset' | 'ai_enhanced_tileset';
+    model_id?: string;
+    normal_strength?: number;
+    normal_smoothing_radius?: number;
+    target_inference_size?: number;
+  }) => Promise<void>;
+  importDepthBundle: (file: File) => Promise<any>;
+  refreshDepthStatus: () => Promise<void>;
   exportJobBundle: (params: {
     stylePrompt: string;
     negativePrompt: string;
@@ -55,11 +71,16 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; blocks?: number } | null>(null);
-  const [activeSceneMode, setActiveSceneMode] = useState<'baseline' | 'ai_enhanced'>('baseline');
+  const [activeSceneMode, setActiveSceneMode] = useState<'baseline' | 'ai_enhanced' | 'learned_depth'>('baseline');
   const [aiJob, setAiJob] = useState<any | null>(null);
   const [isExportingBundle, setIsExportingBundle] = useState<boolean>(false);
   const [isImportingBundle, setIsImportingBundle] = useState<boolean>(false);
   const [hasAiScene, setHasAiScene] = useState<boolean>(false);
+  const [depthStatus, setDepthStatus] = useState<any | null>(null);
+  const [isExportingDepthBundle, setIsExportingDepthBundle] = useState<boolean>(false);
+  const [isImportingDepthBundle, setIsImportingDepthBundle] = useState<boolean>(false);
+  const [activeNormalMode, setActiveNormalMode] = useState<'sobel' | 'learned_depth'>('sobel');
+  const [depthStrength, setDepthStrength] = useState<number>(1.5);
   const { addToast } = useToast();
 
   const refreshProjects = useCallback(async () => {
@@ -131,6 +152,27 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setHasAiScene(false);
       });
   }, [activeProject?.id]);
+
+  // Check learned depth status when active project changes
+  const refreshDepthStatus = useCallback(async () => {
+    if (!activeProject) {
+      setDepthStatus(null);
+      return;
+    }
+    try {
+      const status = await api.getDepthStatus(activeProject.id);
+      setDepthStatus(status);
+      if (status.has_learned_normal) {
+        setActiveNormalMode('learned_depth');
+      }
+    } catch {
+      setDepthStatus(null);
+    }
+  }, [activeProject?.id]);
+
+  useEffect(() => {
+    refreshDepthStatus();
+  }, [refreshDepthStatus]);
 
   const refreshActiveProject = useCallback(async () => {
     if (!activeProject) return;
@@ -314,6 +356,77 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
+  const exportDepthBundle = async (params: {
+    input_source: 'original_tileset' | 'ai_enhanced_tileset';
+    model_id?: string;
+    normal_strength?: number;
+    normal_smoothing_radius?: number;
+    target_inference_size?: number;
+  }) => {
+    if (!activeProject) {
+      addToast({ type: 'warning', title: 'No Project', message: 'Please select a project first.' });
+      return;
+    }
+
+    try {
+      setIsExportingDepthBundle(true);
+      const { blob, filename } = await api.exportDepthBundle(activeProject.id, params);
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+
+      addToast({
+        type: 'success',
+        title: 'Depth Bundle Exported',
+        message: `Saved "${filename}" for Depth Anything V2 Small Colab worker.`,
+      });
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Depth Export Failed',
+        message: err.message || 'Could not export depth job bundle.',
+      });
+    } finally {
+      setIsExportingDepthBundle(false);
+    }
+  };
+
+  const importDepthBundle = async (file: File) => {
+    if (!activeProject) {
+      addToast({ type: 'warning', title: 'No Project', message: 'Please select a project first.' });
+      return;
+    }
+
+    try {
+      setIsImportingDepthBundle(true);
+      const result = await api.importDepthBundle(activeProject.id, file);
+      await refreshDepthStatus();
+      setActiveNormalMode('learned_depth');
+      setActiveSceneMode('learned_depth');
+      addToast({
+        type: 'success',
+        title: 'Learned Depth & Normals Imported',
+        message: `Successfully loaded Depth Anything V2 normals & relative depth map.`,
+      });
+      return result;
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Depth Import Failed',
+        message: err.message || 'Depth result bundle verification failed.',
+      });
+      throw err;
+    } finally {
+      setIsImportingDepthBundle(false);
+    }
+  };
+
   return (
     <StudioContext.Provider
       value={{
@@ -336,6 +449,16 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isExportingBundle,
         isImportingBundle,
         hasAiScene,
+        depthStatus,
+        isExportingDepthBundle,
+        isImportingDepthBundle,
+        activeNormalMode,
+        depthStrength,
+        setActiveNormalMode,
+        setDepthStrength,
+        exportDepthBundle,
+        importDepthBundle,
+        refreshDepthStatus,
         exportJobBundle,
         importResultBundle,
         refreshProjects,

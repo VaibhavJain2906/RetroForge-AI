@@ -6,6 +6,7 @@ class BaselineParams(BaseModel):
     generate_normals: bool = True
     relief_strength: float = Field(default=1.0, ge=0.0, le=3.0)
     greedy_meshing: bool = True
+    normal_mode: str = Field(default="sobel", description="'sobel' or 'learned_depth'")
 
 class GenAIParams(BaseModel):
     style_prompt: str = Field(default="16-bit retro stone, high detail, nostalgic aesthetic")

@@ -208,5 +208,74 @@ export const api = {
     const res = await fetch(`${API_BASE}/genai/${projectId}/comparison`);
     if (!res.ok) throw new Error(`Failed to fetch scene comparison (${res.status})`);
     return res.json();
+  },
+
+  // STAGE 06A: Learned Depth & Normal Derivation API
+  async getDepthProviders(): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/depth/providers`);
+    if (!res.ok) throw new Error(`Failed to fetch depth providers (${res.status})`);
+    return res.json();
+  },
+
+  async exportDepthBundle(
+    projectId: string,
+    params: {
+      input_source: 'original_tileset' | 'ai_enhanced_tileset';
+      model_id?: string;
+      normal_strength?: number;
+      normal_smoothing_radius?: number;
+      target_inference_size?: number;
+    }
+  ): Promise<{ blob: Blob; filename: string }> {
+    const res = await fetch(`${API_BASE}/depth/${projectId}/export-bundle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Depth bundle export failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/);
+    const filename = match ? match[1] : `${projectId}_depth_bundle.rfdjob.zip`;
+    return { blob, filename };
+  },
+
+  async importDepthBundle(projectId: string, file: File): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/depth/${projectId}/import-bundle`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Depth bundle import failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async getDepthStatus(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/depth/${projectId}/status`);
+    if (!res.ok) throw new Error(`Failed to fetch depth status (${res.status})`);
+    return res.json();
+  },
+
+  getDepthPreviewUrl(projectId: string): string {
+    return `${API_BASE}/depth/${projectId}/depth-preview`;
+  },
+
+  getDepth16bitUrl(projectId: string): string {
+    return `${API_BASE}/depth/${projectId}/depth-16bit`;
+  },
+
+  getDepthNormalMapUrl(projectId: string): string {
+    return `${API_BASE}/depth/${projectId}/normal-map`;
+  },
+
+  getLearnedGlbUrl(projectId: string): string {
+    return `${API_BASE}/depth/${projectId}/learned-glb`;
   }
 };

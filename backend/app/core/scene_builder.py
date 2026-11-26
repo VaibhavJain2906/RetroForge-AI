@@ -86,10 +86,14 @@ class ProceduralSceneBuilder:
         normalized_map: NormalizedMap,
         params: BaselineParams,
         tileset_image: Optional[Image.Image] = None,
-        tileset_meta: Optional[Dict[str, Any]] = None
+        tileset_meta: Optional[Dict[str, Any]] = None,
+        custom_normal_image: Optional[Image.Image] = None,
+        normal_provenance: str = "sobel_pseudo_relief",
+        normal_scale: float = 1.0
     ) -> Tuple[bytes, Dict[str, Any]]:
         """
         Synthesizes a complete 3D Binary GLTF scene from a normalized map.
+        Supports both procedural Sobel pseudo-relief and learned-depth normal maps.
         Returns: (glb_bytes, generation_statistics)
         """
         start_time = time.perf_counter()
@@ -116,17 +120,24 @@ class ProceduralSceneBuilder:
             tileset_image.save(bc_buf, format="PNG")
             base_color_bytes = bc_buf.getvalue()
 
-            # Optional Sobel tangent-space normal map
-            if params.generate_normals:
+            # Normal map selection: custom learned normal vs procedural Sobel
+            if custom_normal_image is not None:
+                nm_buf = io.BytesIO()
+                custom_normal_image.save(nm_buf, format="PNG")
+                normal_bytes = nm_buf.getvalue()
+            elif params.generate_normals:
                 normal_engine = NormalDepthEngine(strength=params.relief_strength)
                 normal_img = normal_engine.generate_normals(tileset_image)
                 nm_buf = io.BytesIO()
                 normal_img.save(nm_buf, format="PNG")
                 normal_bytes = nm_buf.getvalue()
+                normal_provenance = "sobel_pseudo_relief"
 
         builder = BinaryGLTFBuilder(
             base_color_png=base_color_bytes,
             normal_png=normal_bytes,
+            normal_provenance=normal_provenance,
+            normal_scale=normal_scale,
             alpha_mode="MASK",
             alpha_cutoff=0.1,
             nearest_filter=True

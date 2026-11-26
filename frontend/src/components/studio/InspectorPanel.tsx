@@ -1,5 +1,6 @@
 import React from 'react';
 import { useStudio } from '../../context/StudioContext';
+import { api } from '../../services/api';
 import { Badge } from '../common/Badge';
 import { 
   BarChart3, 
@@ -10,11 +11,12 @@ import {
   CheckCircle2, 
   Eye,
   SlidersHorizontal,
-  Info
+  Info,
+  Sparkles
 } from 'lucide-react';
 
 export const InspectorPanel: React.FC = () => {
-  const { activeProject, activeTileset, currentJob, sceneStats } = useStudio();
+  const { activeProject, activeTileset, currentJob, sceneStats, depthStatus } = useStudio();
 
   // Synthetic or live palette swatches
   const paletteSwatches = [
@@ -97,28 +99,53 @@ export const InspectorPanel: React.FC = () => {
 
         {/* Normal & Depth Relief Preview */}
         <div className="space-y-2.5 pt-2 border-t border-slate-800">
-          <span className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
-            <Compass className="w-3.5 h-3.5 text-purple-400" />
-            <span>Surface Relief Channels</span>
-          </span>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
+              <Compass className="w-3.5 h-3.5 text-purple-400" />
+              <span>Surface Relief Channels</span>
+            </span>
+            <span className="text-[10px] text-slate-500 font-mono">
+              {depthStatus?.provenance === 'learned_relative_depth' ? 'Learned Depth' : 'Sobel Pseudo'}
+            </span>
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div className="space-y-1">
               <div className="aspect-square bg-slate-950 rounded-lg border border-slate-800 p-1 flex items-center justify-center relative overflow-hidden">
-                <div className="w-full h-full rounded bg-gradient-to-tr from-sky-500 via-indigo-600 to-purple-600 opacity-90 shadow-inner flex items-center justify-center text-[10px] font-mono font-bold text-white/90">
-                  NORMAL
-                </div>
+                {activeProject && depthStatus?.has_learned_normal ? (
+                  <img
+                    src={`${api.getDepthNormalMapUrl(activeProject.id)}?t=${depthStatus.manifest?.job_id || ''}`}
+                    alt="Learned Normal Map"
+                    className="w-full h-full object-cover rounded [image-rendering:pixelated]"
+                  />
+                ) : (
+                  <div className="w-full h-full rounded bg-slate-950 flex flex-col items-center justify-center text-[10px] text-slate-500 font-mono border border-slate-800/60">
+                    <span>Not generated</span>
+                  </div>
+                )}
               </div>
-              <span className="text-[10px] text-slate-400 text-center block">Sobel Tangent Normal</span>
+              <span className="text-[10px] text-slate-400 text-center block font-mono">
+                {depthStatus?.has_learned_normal ? 'Learned Normal (RGB)' : 'Normal Channel'}
+              </span>
             </div>
 
             <div className="space-y-1">
               <div className="aspect-square bg-slate-950 rounded-lg border border-slate-800 p-1 flex items-center justify-center relative overflow-hidden">
-                <div className="w-full h-full rounded bg-gradient-to-tr from-slate-900 via-slate-700 to-slate-200 opacity-90 shadow-inner flex items-center justify-center text-[10px] font-mono font-bold text-slate-950">
-                  DEPTH
-                </div>
+                {activeProject && depthStatus?.has_depth_preview ? (
+                  <img
+                    src={`${api.getDepthPreviewUrl(activeProject.id)}?t=${depthStatus.manifest?.job_id || ''}`}
+                    alt="Learned Relative Depth Map"
+                    className="w-full h-full object-cover rounded [image-rendering:pixelated]"
+                  />
+                ) : (
+                  <div className="w-full h-full rounded bg-slate-950 flex flex-col items-center justify-center text-[10px] text-slate-500 font-mono border border-slate-800/60">
+                    <span>Not generated</span>
+                  </div>
+                )}
               </div>
-              <span className="text-[10px] text-slate-400 text-center block">Luminance Pseudo-Depth</span>
+              <span className="text-[10px] text-slate-400 text-center block font-mono">
+                {depthStatus?.has_depth_preview ? 'Relative Depth (L)' : 'Depth Channel'}
+              </span>
             </div>
           </div>
         </div>
