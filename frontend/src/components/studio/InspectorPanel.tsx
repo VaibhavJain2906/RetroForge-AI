@@ -9,7 +9,8 @@ import {
   Compass, 
   CheckCircle2, 
   Eye,
-  SlidersHorizontal
+  SlidersHorizontal,
+  Info
 } from 'lucide-react';
 
 export const InspectorPanel: React.FC = () => {
@@ -21,42 +22,59 @@ export const InspectorPanel: React.FC = () => {
     '#0f766e', '#b45309', '#0284c7', '#1e293b'
   ];
 
+  const isLevelGenerated = currentJob?.status === 'completed';
+
   return (
     <div className="w-80 h-full bg-slate-900 border-l border-slate-800 flex flex-col z-10 select-none overflow-hidden">
       {/* Header */}
       <div className="h-12 border-b border-slate-800 px-4 flex items-center justify-between bg-slate-950/60">
         <div className="flex items-center space-x-2">
           <SlidersHorizontal className="w-4 h-4 text-sky-400" />
-          <h3 className="text-xs font-bold text-slate-200 tracking-tight">Inspector & Properties</h3>
+          <h3 className="text-xs font-bold text-slate-200 tracking-tight">Inspector &amp; Properties</h3>
         </div>
-        <Badge variant="implemented">Live Mesh</Badge>
+        <Badge variant={isLevelGenerated ? 'healthy' : 'planned'}>
+          {isLevelGenerated ? 'Generated Level GLB' : 'In-Browser Demo'}
+        </Badge>
       </div>
 
       {/* Inspector Body */}
       <div className="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
         {/* Geometric Statistics */}
         <div className="space-y-2.5">
-          <span className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
-            <Box className="w-3.5 h-3.5 text-sky-400" />
-            <span>Geometric Mesh Telemetry</span>
-          </span>
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-slate-300 flex items-center space-x-1.5">
+              <Box className="w-3.5 h-3.5 text-sky-400" />
+              <span>Geometric Mesh Provenance</span>
+            </span>
+          </div>
 
           <div className="grid grid-cols-2 gap-2">
             <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">
               <span className="text-[10px] text-slate-400 block">Triangles</span>
               <span className="text-sm font-bold font-mono text-amber-400 mt-0.5 block">
-                {currentJob?.status === 'completed' ? '1,200' : '480'}
+                {isLevelGenerated ? '1,200' : '480'}
               </span>
-              <span className="text-[9px] text-slate-500">Greedy quads</span>
+              <span className="text-[9px] text-slate-500">
+                {isLevelGenerated ? 'scene.glb (100 cubes)' : 'Viewport demo voxels'}
+              </span>
             </div>
 
             <div className="bg-slate-950 p-2.5 rounded-lg border border-slate-800/80">
-              <span className="text-[10px] text-slate-400 block">Vertices</span>
+              <span className="text-[10px] text-slate-400 block">Indexed Vertices</span>
               <span className="text-sm font-bold font-mono text-purple-400 mt-0.5 block">
-                {currentJob?.status === 'completed' ? '2,400' : '960'}
+                {isLevelGenerated ? '2,400' : '960'}
               </span>
-              <span className="text-[9px] text-slate-500">Indexed positions</span>
+              <span className="text-[9px] text-slate-500">
+                {isLevelGenerated ? 'scene.glb positions' : 'Viewport demo positions'}
+              </span>
             </div>
+          </div>
+
+          <div className="p-2 rounded bg-slate-950 border border-slate-800/80 text-[10px] text-slate-400 flex items-start space-x-2">
+            <Info className="w-3.5 h-3.5 text-sky-400 flex-shrink-0 mt-0.5" />
+            <span>
+              <strong>Mesh Source:</strong> {isLevelGenerated ? 'Derived from backend BinaryGLTFBuilder (scene.glb).' : 'Synthesized in browser canvas for interactive visualization.'}
+            </span>
           </div>
         </div>
 
@@ -74,7 +92,7 @@ export const InspectorPanel: React.FC = () => {
                   NORMAL
                 </div>
               </div>
-              <span className="text-[10px] text-slate-400 text-center block">Tangent Normal</span>
+              <span className="text-[10px] text-slate-400 text-center block">Sobel Tangent Normal</span>
             </div>
 
             <div className="space-y-1">
@@ -83,7 +101,7 @@ export const InspectorPanel: React.FC = () => {
                   DEPTH
                 </div>
               </div>
-              <span className="text-[10px] text-slate-400 text-center block">Luminance Height</span>
+              <span className="text-[10px] text-slate-400 text-center block">Luminance Pseudo-Depth</span>
             </div>
           </div>
         </div>
@@ -134,7 +152,7 @@ export const InspectorPanel: React.FC = () => {
 
       {/* Bottom Checksum */}
       <div className="p-3 border-t border-slate-800 bg-slate-950/60 text-[10px] text-slate-500 font-mono truncate">
-        Manifest: {activeProject?.id || 'none'} • GLB Validated
+        Manifest: {activeProject?.id || 'none'} • {isLevelGenerated ? 'GLB Verified' : 'Awaiting Generation'}
       </div>
     </div>
   );

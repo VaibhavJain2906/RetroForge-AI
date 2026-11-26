@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import { api } from '../../services/api';
-import { MetricValues } from '../../types';
+import { MetricValues, EvaluationRecord } from '../../types';
 import { BeforeAfterSlider } from '../common/BeforeAfterSlider';
 import { Badge } from '../common/Badge';
 import { Button } from '../common/Button';
@@ -14,64 +14,44 @@ import {
   Download, 
   FileText,
   Activity,
-  History
+  History,
+  AlertTriangle,
+  Info
 } from 'lucide-react';
 
 export const EvaluationView: React.FC = () => {
   const { activeProject } = useStudio();
-  const [metrics, setMetrics] = useState<MetricValues>({
-    layout_iou: 1.0,
-    ssim_texture_fidelity: 0.884,
-    ciede2000_palette_distance: 2.85,
-    polycount: 1200,
-    generation_time_seconds: 0.42,
-  });
+  const [evaluation, setEvaluation] = useState<EvaluationRecord | null>(null);
+  const [showDemoMetrics, setShowDemoMetrics] = useState<boolean>(false);
 
   useEffect(() => {
     if (activeProject) {
       api.getEvaluation(activeProject.id)
         .then((res) => {
-          if (res?.metrics) setMetrics(res.metrics);
+          setEvaluation(res);
         })
-        .catch(() => {});
+        .catch(() => {
+          setEvaluation(null);
+        });
+    } else {
+      setEvaluation(null);
     }
   }, [activeProject]);
 
-  const experimentRuns = [
-    {
-      id: 'EXP-BASE-001',
-      date: '2026-11-26',
-      dataset: 'Dungeon 16x16',
-      mode: 'CPU Baseline (Sobel)',
-      iou: '1.000',
-      ssim: '0.884',
-      deltaE: '2.85',
-      time: '0.42s',
-      status: 'Verified',
-    },
-    {
-      id: 'EXP-BASE-002',
-      date: '2026-11-26',
-      dataset: 'Overworld 32x32',
-      mode: 'CPU Baseline (Sobel)',
-      iou: '1.000',
-      ssim: '0.862',
-      deltaE: '3.10',
-      time: '0.78s',
-      status: 'Verified',
-    },
-    {
-      id: 'EXP-AI-001',
-      date: 'Pending',
-      dataset: 'Dungeon 16x16',
-      mode: 'GenAI (SD + ControlNet)',
-      iou: 'Pending',
-      ssim: 'Pending',
-      deltaE: 'Pending',
-      time: 'Phase 3',
-      status: 'Colab Worker',
-    },
-  ];
+  // Demo archetype reference data — clearly labeled for research schema illustration only
+  const demoMetrics: MetricValues = {
+    layout_iou: 1.0,
+    ssim_texture_fidelity: 0.884,
+    ciede2000_palette_distance: 2.85,
+    polycount: 1200,
+    generation_time_seconds: 0.42,
+  };
+
+  const displayedMetrics = evaluation?.evaluated && evaluation.metrics 
+    ? evaluation.metrics 
+    : showDemoMetrics 
+    ? demoMetrics 
+    : null;
 
   return (
     <div className="flex-1 overflow-y-auto p-8 space-y-8 max-w-7xl mx-auto w-full">
@@ -82,10 +62,12 @@ export const EvaluationView: React.FC = () => {
             <h1 className="text-xl font-black text-white tracking-tight">
               Research Evaluation & Benchmark Suite
             </h1>
-            <Badge variant="healthy">Strictly Empirical</Badge>
+            <Badge variant={evaluation?.evaluated ? 'healthy' : 'warning'}>
+              {evaluation?.evaluated ? 'Empirical Benchmark Recorded' : 'Not Evaluated'}
+            </Badge>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Quantitative analysis measuring spatial layout preservation (IoU), texture fidelity (SSIM), and color divergence (CIEDE2000 ΔE).
+            Empirical comparative framework evaluating spatial preservation (IoU), texture fidelity (SSIM), and color divergence (CIEDE2000 ΔE).
           </p>
         </div>
 
@@ -95,15 +77,48 @@ export const EvaluationView: React.FC = () => {
         </div>
       </div>
 
+      {/* Honest Status Banner */}
+      {!evaluation?.evaluated && (
+        <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          <div className="flex items-start space-x-3">
+            <Info className="w-4 h-4 text-sky-400 flex-shrink-0 mt-0.5" />
+            <div>
+              <span className="font-bold text-slate-200">
+                Project Evaluation Status: Not Evaluated
+              </span>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                No empirical benchmark calculation has been executed for &quot;{activeProject?.name || 'current project'}&quot;. Automated evaluation scripts run in Phase 4.
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={() => setShowDemoMetrics(!showDemoMetrics)}
+            className="text-xs text-purple-400 hover:text-purple-300 font-semibold underline self-start sm:self-center"
+          >
+            {showDemoMetrics ? 'Hide Demonstration Reference' : 'Preview Target Metric Schema'}
+          </button>
+        </div>
+      )}
+
+      {showDemoMetrics && !evaluation?.evaluated && (
+        <div className="p-3 rounded-lg bg-amber-950/30 border border-amber-800/40 text-[11px] text-amber-300 flex items-center space-x-2">
+          <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+          <span>
+            <strong>RESEARCH HONESTY NOTICE:</strong> Displaying theoretical target archetype schema for demonstration. These values do not represent experimental evidence for your project.
+          </span>
+        </div>
+      )}
+
       {/* Interactive Split Comparison */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-2">
             <Eye className="w-4 h-4 text-sky-400" />
-            <span>Interactive 2D vs. 3D Spatial Comparison</span>
+            <span>Visual Inspection Demonstration: 2D Pixel Art vs. 3D Surface Relief</span>
           </h2>
-          <span className="text-[11px] text-slate-400">
-            Drag the divider to inspect surface elevation alignment
+          <span className="text-[10px] text-slate-400 font-mono bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+            Qualitative Visual Inspection
           </span>
         </div>
 
@@ -162,56 +177,66 @@ export const EvaluationView: React.FC = () => {
 
       {/* Quantitative Research Telemetry Cards */}
       <div className="space-y-3">
-        <h2 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-2">
-          <BarChart3 className="w-4 h-4 text-purple-400" />
-          <span>Calculated Empirical Metrics (No Placeholders)</span>
-        </h2>
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-2">
+            <BarChart3 className="w-4 h-4 text-purple-400" />
+            <span>Calculated Empirical Metrics</span>
+          </h2>
+          {displayedMetrics && showDemoMetrics && !evaluation?.evaluated && (
+            <Badge variant="planned">Demonstration Archetype Schema</Badge>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {/* Layout IoU */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-1">
             <span className="text-[11px] text-slate-400 font-medium">Layout IoU (RQ1)</span>
-            <div className="text-2xl font-black text-sky-400 font-mono">
-              {(metrics.layout_iou * 100).toFixed(1)}%
+            <div className={`text-2xl font-black font-mono ${displayedMetrics ? 'text-sky-400' : 'text-slate-600'}`}>
+              {displayedMetrics ? `${(displayedMetrics.layout_iou * 100).toFixed(1)}%` : 'Not evaluated'}
             </div>
             <p className="text-[10px] text-slate-500">
-              Exact grid occupancy preservation. Target: ≥ 95%
+              Spatial grid occupancy preservation. Target: ≥ 95%
             </p>
           </div>
 
+          {/* SSIM */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-1">
             <span className="text-[11px] text-slate-400 font-medium">SSIM Fidelity (RQ2)</span>
-            <div className="text-2xl font-black text-purple-400 font-mono">
-              {metrics.ssim_texture_fidelity.toFixed(3)}
+            <div className={`text-2xl font-black font-mono ${displayedMetrics ? 'text-purple-400' : 'text-slate-600'}`}>
+              {displayedMetrics ? displayedMetrics.ssim_texture_fidelity.toFixed(3) : 'Not evaluated'}
             </div>
             <p className="text-[10px] text-slate-500">
               Structural similarity vs. input. Target: ≥ 0.80
             </p>
           </div>
 
+          {/* CIEDE2000 */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-1">
             <span className="text-[11px] text-slate-400 font-medium">CIEDE2000 ΔE (RQ2)</span>
-            <div className="text-2xl font-black text-emerald-400 font-mono">
-              {metrics.ciede2000_palette_distance.toFixed(2)}
+            <div className={`text-2xl font-black font-mono ${displayedMetrics ? 'text-emerald-400' : 'text-slate-600'}`}>
+              {displayedMetrics ? displayedMetrics.ciede2000_palette_distance.toFixed(2) : 'Not evaluated'}
             </div>
             <p className="text-[10px] text-slate-500">
               Color divergence from palette. Target: ≤ 4.0
             </p>
           </div>
 
+          {/* Polycount */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-1">
             <span className="text-[11px] text-slate-400 font-medium">Polygon Budget</span>
-            <div className="text-2xl font-black text-amber-400 font-mono">
-              {metrics.polycount.toLocaleString()}
+            <div className={`text-2xl font-black font-mono ${displayedMetrics ? 'text-amber-400' : 'text-slate-600'}`}>
+              {displayedMetrics ? displayedMetrics.polycount.toLocaleString() : 'Not evaluated'}
             </div>
             <p className="text-[10px] text-slate-500">
               Decimated triangle count. Target: &lt; 50,000
             </p>
           </div>
 
+          {/* Latency */}
           <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-1">
             <span className="text-[11px] text-slate-400 font-medium">Runtime Latency (RQ4)</span>
-            <div className="text-2xl font-black text-rose-400 font-mono">
-              {metrics.generation_time_seconds.toFixed(2)}s
+            <div className={`text-2xl font-black font-mono ${displayedMetrics ? 'text-rose-400' : 'text-slate-600'}`}>
+              {displayedMetrics ? `${displayedMetrics.generation_time_seconds.toFixed(2)}s` : 'Not evaluated'}
             </div>
             <p className="text-[10px] text-slate-500">
               Local CPU execution time. Target: &lt; 5.0s
@@ -220,11 +245,11 @@ export const EvaluationView: React.FC = () => {
         </div>
       </div>
 
-      {/* Experiment Run History Table */}
+      {/* Benchmark Provenance Table */}
       <div className="space-y-3">
         <h2 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-2">
           <History className="w-4 h-4 text-sky-400" />
-          <span>Reproducible Experiment History (Linked to research/EXPERIMENT_LOG.md)</span>
+          <span>Benchmark Registry & Provenance Audit</span>
         </h2>
 
         <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
@@ -232,35 +257,61 @@ export const EvaluationView: React.FC = () => {
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-950/80 border-b border-slate-800 text-slate-400 font-mono text-[11px]">
                 <tr>
-                  <th className="py-3 px-4">Run ID</th>
-                  <th className="py-3 px-4">Date</th>
-                  <th className="py-3 px-4">Dataset</th>
-                  <th className="py-3 px-4">Pipeline Mode</th>
+                  <th className="py-3 px-4">Run Identifier</th>
+                  <th className="py-3 px-4">Provenance Type</th>
+                  <th className="py-3 px-4">Dataset Target</th>
+                  <th className="py-3 px-4">Pipeline</th>
                   <th className="py-3 px-4">Layout IoU</th>
                   <th className="py-3 px-4">SSIM</th>
                   <th className="py-3 px-4">ΔE00</th>
                   <th className="py-3 px-4">Latency</th>
-                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-4">Scientific Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 font-mono text-[11px]">
-                {experimentRuns.map((run) => (
-                  <tr key={run.id} className="hover:bg-slate-800/40 transition-colors">
-                    <td className="py-3 px-4 font-bold text-sky-400">{run.id}</td>
-                    <td className="py-3 px-4 text-slate-400">{run.date}</td>
-                    <td className="py-3 px-4 text-slate-300">{run.dataset}</td>
-                    <td className="py-3 px-4 text-slate-200">{run.mode}</td>
-                    <td className="py-3 px-4 text-emerald-400 font-bold">{run.iou}</td>
-                    <td className="py-3 px-4 text-purple-400 font-bold">{run.ssim}</td>
-                    <td className="py-3 px-4 text-amber-400">{run.deltaE}</td>
-                    <td className="py-3 px-4 text-slate-300">{run.time}</td>
-                    <td className="py-3 px-4">
-                      <Badge variant={run.status === 'Verified' ? 'healthy' : 'planned'}>
-                        {run.status}
-                      </Badge>
-                    </td>
-                  </tr>
-                ))}
+                {/* Active Project Row */}
+                <tr className="hover:bg-slate-800/40 transition-colors bg-sky-950/10">
+                  <td className="py-3 px-4 font-bold text-sky-400">
+                    {activeProject?.id ? `RUN-${activeProject.id.toUpperCase()}` : 'RUN-CURRENT'}
+                  </td>
+                  <td className="py-3 px-4 text-slate-300">
+                    {evaluation?.evaluated ? 'Empirical Measurement' : 'Live Active Project'}
+                  </td>
+                  <td className="py-3 px-4 text-slate-300">{activeProject?.name || 'Default Project'}</td>
+                  <td className="py-3 px-4 text-slate-200">CPU Procedural Baseline</td>
+                  <td className="py-3 px-4 text-slate-400 font-bold">
+                    {evaluation?.metrics ? `${(evaluation.metrics.layout_iou * 100).toFixed(1)}%` : '—'}
+                  </td>
+                  <td className="py-3 px-4 text-slate-400 font-bold">
+                    {evaluation?.metrics ? evaluation.metrics.ssim_texture_fidelity.toFixed(3) : '—'}
+                  </td>
+                  <td className="py-3 px-4 text-slate-400">
+                    {evaluation?.metrics ? evaluation.metrics.ciede2000_palette_distance.toFixed(2) : '—'}
+                  </td>
+                  <td className="py-3 px-4 text-slate-400">
+                    {evaluation?.metrics ? `${evaluation.metrics.generation_time_seconds.toFixed(2)}s` : '—'}
+                  </td>
+                  <td className="py-3 px-4">
+                    <Badge variant={evaluation?.evaluated ? 'healthy' : 'warning'}>
+                      {evaluation?.evaluated ? 'Empirically Verified' : 'Awaiting Phase 4 Run'}
+                    </Badge>
+                  </td>
+                </tr>
+
+                {/* Demonstration Archetype Reference */}
+                <tr className="hover:bg-slate-800/40 transition-colors opacity-75">
+                  <td className="py-3 px-4 font-bold text-purple-400">DEMO-REF-001</td>
+                  <td className="py-3 px-4 text-slate-400">Demonstration Archetype</td>
+                  <td className="py-3 px-4 text-slate-400">Synthetic Dungeon 16x16</td>
+                  <td className="py-3 px-4 text-slate-400">CPU Sobel Voxel Baseline</td>
+                  <td className="py-3 px-4 text-slate-400">100.0%</td>
+                  <td className="py-3 px-4 text-slate-400">0.884</td>
+                  <td className="py-3 px-4 text-slate-400">2.85</td>
+                  <td className="py-3 px-4 text-slate-400">0.42s</td>
+                  <td className="py-3 px-4">
+                    <Badge variant="planned">Demonstration Only</Badge>
+                  </td>
+                </tr>
               </tbody>
             </table>
           </div>

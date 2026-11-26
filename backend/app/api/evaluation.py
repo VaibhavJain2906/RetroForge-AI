@@ -1,4 +1,6 @@
 import uuid
+import json
+from datetime import datetime, timezone
 from fastapi import APIRouter, HTTPException
 from app.database import get_db
 from app.schemas.evaluation import EvaluationResponse, MetricValues
@@ -13,21 +15,37 @@ def get_evaluation_metrics(project_id: str):
         conn.close()
         raise HTTPException(status_code=404, detail="Project not found")
 
-    # In a full run, metrics are calculated across ground-truth 2D layouts and rendered 3D views
-    metrics = MetricValues(
-        layout_iou=1.0,
-        ssim_texture_fidelity=0.884,
-        ciede2000_palette_distance=2.85,
-        polycount=1200,
-        generation_time_seconds=0.42
-    )
-
-    eval_id = f"eval_{uuid.uuid4().hex[:8]}"
+    # Check for actual recorded evaluation in database
+    eval_row = conn.execute(
+        "SELECT * FROM evaluations WHERE project_id = ? ORDER BY created_at DESC LIMIT 1", 
+        (project_id,)
+    ).fetchone()
     conn.close()
 
+    if eval_row:
+        raw_metrics = json.loads(eval_row["metrics_json"])
+        metrics = MetricValues(**raw_metrics)
+        return EvaluationResponse(
+            id=eval_row["id"],
+            project_id=project_id,
+            job_id=eval_row["job_id"],
+            evaluated=True,
+            status="Evaluated",
+            message="Empirical research metrics computed from generated 3D scene and 2D layout.",
+            provenance="empirical_run",
+            metrics=metrics,
+            created_at=eval_row["created_at"]
+        )
+
+    # Return honest un-evaluated state if no real evaluation has been conducted
     return EvaluationResponse(
-        id=eval_id,
+        id=None,
         project_id=project_id,
-        metrics=metrics,
-        created_at="2026-11-26T09:10:00Z"
+        job_id=None,
+        evaluated=False,
+        status="Not evaluated",
+        message="No empirical evaluation run has been conducted for this project. Benchmarks execute in Phase 4.",
+        provenance="none",
+        metrics=None,
+        created_at=None
     )

@@ -217,85 +217,98 @@ export const Viewport3D: React.FC = () => {
 
   return (
     <div className="relative flex-1 h-full bg-[#060913] flex flex-col overflow-hidden select-none">
-      {/* Top Floating Viewport Toolbar */}
-      <div className="absolute top-4 left-4 z-20 flex items-center space-x-1.5 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-xs shadow-xl">
-        <button
-          onClick={() => setWireframe(!wireframe)}
-          className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-            wireframe ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
-          }`}
-          title="Toggle Wireframe Shader"
-        >
-          <Box className="w-3.5 h-3.5" />
-          <span>Wireframe</span>
-        </button>
-
-        <button
-          onClick={() => setShowGrid(!showGrid)}
-          className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-            showGrid ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
-          }`}
-          title="Toggle Ground Plane Grid"
-        >
-          <Grid3X3 className="w-3.5 h-3.5" />
-          <span>Grid</span>
-        </button>
-
-        <button
-          onClick={() => setAutoRotate(!autoRotate)}
-          className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
-            autoRotate ? 'bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30' : 'text-slate-400 hover:text-white'
-          }`}
-          title="Toggle Orbit Auto-Rotation"
-        >
-          <Rotate3d className="w-3.5 h-3.5" />
-          <span>{autoRotate ? 'Orbiting' : 'Paused'}</span>
-        </button>
-
-        <div className="w-px h-4 bg-slate-800 mx-1" />
-
-        {/* Camera Views */}
-        <button
-          onClick={() => setCameraPreset('iso')}
-          className="px-2 py-1 text-slate-400 hover:text-white rounded"
-          title="Isometric View"
-        >
-          Iso
-        </button>
-        <button
-          onClick={() => setCameraPreset('top')}
-          className="px-2 py-1 text-slate-400 hover:text-white rounded"
-          title="Top-down Ortho View"
-        >
-          Top
-        </button>
-      </div>
-
-      {/* Lighting Preset & Export Pill */}
-      <div className="absolute top-4 right-4 z-20 flex items-center space-x-2">
-        <div className="bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 flex items-center space-x-1 text-xs">
-          <Sun className="w-3.5 h-3.5 text-amber-400 ml-1" />
-          <select
-            value={lightingPreset}
-            onChange={(e) => setLightingPreset(e.target.value as any)}
-            className="bg-transparent text-slate-300 text-xs focus:outline-none cursor-pointer pr-1"
+      {/* Top Floating Viewport Unified Toolbar (Non-overlapping Flex Container) */}
+      <div className="absolute top-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-none">
+        {/* Left Toolbar Controls */}
+        <div className="flex items-center space-x-1.5 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-xs shadow-xl pointer-events-auto">
+          <button
+            onClick={() => setWireframe(!wireframe)}
+            className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+              wireframe ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Toggle Wireframe Shader"
           >
-            <option value="studio" className="bg-slate-900">Studio Cyan</option>
-            <option value="night" className="bg-slate-900">Catacomb Violet</option>
-            <option value="retro" className="bg-slate-900">Warm Amber Torch</option>
-          </select>
+            <Box className="w-3.5 h-3.5" />
+            <span>Wireframe</span>
+          </button>
+
+          <button
+            onClick={() => setShowGrid(!showGrid)}
+            className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+              showGrid ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Toggle Ground Plane Grid"
+          >
+            <Grid3X3 className="w-3.5 h-3.5" />
+            <span>Grid</span>
+          </button>
+
+          <button
+            onClick={() => setAutoRotate(!autoRotate)}
+            className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+              autoRotate ? 'bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Toggle Orbit Auto-Rotation"
+          >
+            <Rotate3d className="w-3.5 h-3.5" />
+            <span>{autoRotate ? 'Orbiting' : 'Paused'}</span>
+          </button>
+
+          <div className="w-px h-4 bg-slate-800 mx-1" />
+
+          {/* Camera Views */}
+          <button
+            onClick={() => setCameraPreset('iso')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded"
+            title="Isometric View"
+          >
+            Iso
+          </button>
+          <button
+            onClick={() => setCameraPreset('top')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded"
+            title="Top-down Ortho View"
+          >
+            Top
+          </button>
         </div>
 
-        {glbUrl && (
-          <a
-            href={glbUrl}
-            download="retroforge_level.glb"
-            className="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-lg shadow-sky-600/20 transition-all active:scale-[0.98]"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Export GLB</span>
-          </a>
-        )}
+        {/* Right Toolbar Controls */}
+        <div className="flex items-center space-x-2 pointer-events-auto">
+          <div className="bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 flex items-center space-x-1 text-xs shadow-xl">
+            <Sun className="w-3.5 h-3.5 text-amber-400 ml-1" />
+            <select
+              value={lightingPreset}
+              onChange={(e) => setLightingPreset(e.target.value as any)}
+              className="bg-transparent text-slate-300 text-xs focus:outline-none cursor-pointer pr-1"
+            >
+              <option value="studio" className="bg-slate-900">Studio Cyan</option>
+              <option value="night" className="bg-slate-900">Catacomb Violet</option>
+              <option value="retro" className="bg-slate-900">Warm Amber Torch</option>
+            </select>
+          </div>
+
+          {currentJob?.status === 'completed' && glbUrl ? (
+            <a
+              href={glbUrl}
+              download={`${activeProject?.name || 'retroforge'}_scene.glb`}
+              className="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-lg shadow-sky-600/20 transition-all active:scale-[0.98]"
+              title="Download verified binary GLB level scene"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Export GLB</span>
+            </a>
+          ) : (
+            <button
+              disabled
+              className="flex items-center space-x-1.5 bg-slate-900/90 backdrop-blur-md text-slate-500 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-medium cursor-not-allowed opacity-75 shadow-xl"
+              title="Generate a baseline or AI level first to build scene.glb"
+            >
+              <Download className="w-3.5 h-3.5 opacity-50" />
+              <span>Export GLB (Generate First)</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Main 3D WebGL Canvas Mount */}
@@ -315,11 +328,13 @@ export const Viewport3D: React.FC = () => {
       )}
 
       {/* Bottom Viewport Coordinate Footer */}
-      <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between text-[10px] text-slate-500 font-mono pointer-events-none">
-        <div className="bg-slate-950/80 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800">
-          Camera: Perspective [FOV: 45° | Target: (0, 0, 0)]
+      <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between text-[10px] text-slate-400 font-mono pointer-events-none">
+        <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
+          Provenance: <span className={currentJob?.status === 'completed' ? 'text-emerald-400 font-bold' : 'text-purple-400 font-bold'}>
+            {currentJob?.status === 'completed' ? 'Backend Generated Procedural GLB (scene.glb)' : 'In-Browser Demo Voxel Representation'}
+          </span>
         </div>
-        <div className="bg-slate-950/80 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800">
+        <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
           Level: 10x10 Chunks • 60 FPS
         </div>
       </div>

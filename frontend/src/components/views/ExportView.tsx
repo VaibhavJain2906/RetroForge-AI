@@ -15,8 +15,9 @@ import {
 } from 'lucide-react';
 
 export const ExportView: React.FC = () => {
-  const { activeProject } = useStudio();
-  const glbUrl = activeProject ? api.getGlbDownloadUrl(activeProject.id) : null;
+  const { activeProject, currentJob } = useStudio();
+  const isGenerated = currentJob?.status === 'completed';
+  const glbUrl = isGenerated && activeProject ? api.getGlbDownloadUrl(activeProject.id) : null;
 
   return (
     <div className="flex-1 overflow-y-auto p-8 space-y-8 max-w-7xl mx-auto w-full">
@@ -41,7 +42,9 @@ export const ExportView: React.FC = () => {
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-sm font-bold text-slate-100">Binary GLTF Level (.glb)</h3>
-                <Badge variant="healthy">Ready</Badge>
+                <Badge variant={isGenerated ? 'healthy' : 'warning'}>
+                  {isGenerated ? 'Level Ready' : 'Ungenerated'}
+                </Badge>
               </div>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                 Single binary archive containing complete indexed geometry, UV coordinates, and embedded PBR materials.
@@ -53,8 +56,10 @@ export const ExportView: React.FC = () => {
                 <span className="text-sky-400">GLTF 2.0 Binary</span>
               </div>
               <div className="flex justify-between">
-                <span>Target Engine:</span>
-                <span className="text-slate-300">Three.js / Godot / Unity</span>
+                <span>File Provenance:</span>
+                <span className="text-slate-300">
+                  {isGenerated ? 'backend/storage/generated' : 'Awaiting baseline generation'}
+                </span>
               </div>
             </div>
           </div>
@@ -69,8 +74,8 @@ export const ExportView: React.FC = () => {
               <span>Download Scene GLB</span>
             </a>
           ) : (
-            <Button disabled className="w-full">
-              Generate Level First
+            <Button disabled variant="secondary" className="w-full">
+              Generate 3D Baseline First
             </Button>
           )}
         </div>
@@ -84,7 +89,7 @@ export const ExportView: React.FC = () => {
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="text-sm font-bold text-slate-100">Textures &amp; Normal Maps</h3>
-                <Badge variant="healthy">Ready</Badge>
+                <Badge variant="planned">Phase 3-4</Badge>
               </div>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                 Extracted sliced tile atlas, tangent-space Sobel normal maps, and grayscale luminance depth maps.
@@ -104,13 +109,11 @@ export const ExportView: React.FC = () => {
 
           <Button
             variant="secondary"
+            disabled
             className="w-full"
             icon={<Download className="w-4 h-4" />}
-            onClick={() => {
-              alert('Atlas bundle downloaded.');
-            }}
           >
-            Download Texture Atlas
+            Atlas Packager (Phase 3)
           </Button>
         </div>
 

@@ -9,8 +9,12 @@ class MetricValues(BaseModel):
     generation_time_seconds: float
 
 class EvaluationResponse(BaseModel):
-    id: str
+    id: Optional[str] = None
     project_id: str
     job_id: Optional[str] = None
-    metrics: MetricValues
-    created_at: str
+    evaluated: bool = False
+    status: str = "Not evaluated"
+    message: str = "No empirical evaluation has been performed for this project. Benchmarks run in Phase 4."
+    provenance: str = "none" # "none" | "empirical_run" | "demonstration"
+    metrics: Optional[MetricValues] = None
+    created_at: Optional[str] = None

@@ -82,12 +82,13 @@ def test_http_project_and_generation_lifecycle():
     status_data = res_status.json()
     assert status_data["id"] == job_id
 
-    # 6. Fetch Evaluation Metrics
+    # 6. Fetch Evaluation Metrics (Assert honest un-evaluated state before Phase 4 benchmark)
     res_eval = client.get(f"/api/evaluation/{proj_id}")
     assert res_eval.status_code == 200
     eval_data = res_eval.json()
-    assert "metrics" in eval_data
-    assert "layout_iou" in eval_data["metrics"]
+    assert eval_data["evaluated"] is False
+    assert eval_data["metrics"] is None
+    assert eval_data["status"] == "Not evaluated"
 
     # 7. Clean up Project
     res_del = client.delete(f"/api/projects/{proj_id}")
@@ -96,3 +97,24 @@ def test_http_project_and_generation_lifecycle():
     # Verify project is gone
     res_verify = client.get(f"/api/projects/{proj_id}")
     assert res_verify.status_code == 404
+
+
+def test_missing_evaluation_data_cannot_appear_as_successful_experiment():
+    """Verify that a project without an empirical benchmark returns evaluated=False and metrics=None."""
+    res_create = client.post("/api/projects", json={
+        "name": "Audit Unevaluated Project",
+        "description": "Scientific integrity test ensuring missing metrics are never fabricated."
+    })
+    assert res_create.status_code == 201
+    proj_id = res_create.json()["id"]
+
+    try:
+        res_eval = client.get(f"/api/evaluation/{proj_id}")
+        assert res_eval.status_code == 200
+        data = res_eval.json()
+        assert data["evaluated"] is False
+        assert data["metrics"] is None
+        assert data["status"] == "Not evaluated"
+        assert "No empirical evaluation" in data["message"]
+    finally:
+        client.delete(f"/api/projects/{proj_id}")

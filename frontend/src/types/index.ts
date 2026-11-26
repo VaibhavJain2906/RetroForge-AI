@@ -104,11 +104,15 @@ export interface MetricValues {
 }
 
 export interface EvaluationRecord {
-  id: string;
+  id?: string | null;
   project_id: string;
   job_id?: string | null;
-  metrics: MetricValues;
-  created_at: string;
+  evaluated: boolean;
+  status: string;
+  message?: string;
+  provenance: string;
+  metrics: MetricValues | null;
+  created_at?: string | null;
 }
 
 export interface SystemHealth {
