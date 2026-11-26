@@ -5,6 +5,11 @@ class ProjectCreate(BaseModel):
     name: str = Field(..., min_length=1, max_length=100)
     description: Optional[str] = Field(default="", max_length=500)
 
+class ProjectUpdate(BaseModel):
+    name: Optional[str] = Field(None, min_length=1, max_length=100)
+    description: Optional[str] = Field(None, max_length=500)
+    metadata: Optional[Dict[str, Any]] = None
+
 class ProjectResponse(BaseModel):
     id: str
     name: str

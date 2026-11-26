@@ -19,11 +19,13 @@ import {
 import { TileInfo } from '../../types';
 
 export const AssetImporterView: React.FC = () => {
-  const { activeProject, activeTileset, setActiveTileset, setView } = useStudio();
+  const { activeProject, activeTileset, setActiveTileset, refreshActiveProject, setView } = useStudio();
   const { addToast } = useToast();
 
   const [tileWidth, setTileWidth] = useState<number>(16);
   const [tileHeight, setTileHeight] = useState<number>(16);
+  const [margin, setMargin] = useState<number>(0);
+  const [spacing, setSpacing] = useState<number>(0);
   const [isUploadingTileset, setIsUploadingTileset] = useState<boolean>(false);
   const [isUploadingMap, setIsUploadingMap] = useState<boolean>(false);
   const [selectedTile, setSelectedTile] = useState<TileInfo | null>(null);
@@ -46,11 +48,12 @@ export const AssetImporterView: React.FC = () => {
 
     try {
       setIsUploadingTileset(true);
-      const data = await api.uploadTileset(activeProject.id, file, tileWidth, tileHeight);
+      const data = await api.uploadTileset(activeProject.id, file, tileWidth, tileHeight, margin, spacing);
       setActiveTileset(data);
       if (data.tiles.length > 0) {
         setSelectedTile(data.tiles.find((t) => !t.is_empty) || data.tiles[0]);
       }
+      await refreshActiveProject();
       addToast({
         type: 'success',
         title: 'Tileset Sliced Successfully',
@@ -64,6 +67,7 @@ export const AssetImporterView: React.FC = () => {
       });
     } finally {
       setIsUploadingTileset(false);
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -73,12 +77,13 @@ export const AssetImporterView: React.FC = () => {
 
     try {
       setIsUploadingMap(true);
-      const format = file.name.endsWith('.json') ? 'tiled_json' : 'image_layout';
-      await api.uploadMap(activeProject.id, file, format);
+      const format = file.name.endsWith('.tmx') ? 'tmx' : file.name.endsWith('.json') ? 'tiled_json' : 'auto';
+      const res = await api.uploadMap(activeProject.id, file, format);
+      await refreshActiveProject();
       addToast({
         type: 'success',
         title: 'Map Layout Uploaded',
-        message: `Parsed grid map format: ${format}.`,
+        message: `Parsed finite orthogonal map (${res.width}x${res.height}, ${res.layers_count} layers).`,
       });
     } catch (err: any) {
       addToast({
@@ -88,6 +93,7 @@ export const AssetImporterView: React.FC = () => {
       });
     } finally {
       setIsUploadingMap(false);
+      if (e.target) e.target.value = '';
     }
   };
 
@@ -121,9 +127,10 @@ export const AssetImporterView: React.FC = () => {
       canvas.toBlob(async (blob) => {
         if (blob) {
           const file = new File([blob], 'demo_dungeon_tiles.png', { type: 'image/png' });
-          const data = await api.uploadTileset(activeProject.id, file, 16, 16);
+          const data = await api.uploadTileset(activeProject.id, file, 16, 16, 0, 0);
           setActiveTileset(data);
           if (data.tiles.length > 0) setSelectedTile(data.tiles[0]);
+          await refreshActiveProject();
           addToast({
             type: 'success',
             title: 'Sample Tiles Loaded',
@@ -175,24 +182,51 @@ export const AssetImporterView: React.FC = () => {
 
       {/* Grid Configuration Bar */}
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center space-x-3 text-xs">
-          <span className="font-semibold text-slate-300">Target Cell Pitch:</span>
-          {[8, 16, 24, 32, 64].map((size) => (
-            <button
-              key={size}
-              onClick={() => {
-                setTileWidth(size);
-                setTileHeight(size);
-              }}
-              className={`px-3 py-1 rounded-lg font-mono text-xs transition-all ${
-                tileWidth === size
-                  ? 'bg-sky-600 text-white font-bold shadow'
-                  : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
-              }`}
-            >
-              {size}x{size}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-4 text-xs">
+          <div className="flex items-center space-x-2">
+            <span className="font-semibold text-slate-300">Tile Pitch:</span>
+            {[8, 16, 24, 32, 64].map((size) => (
+              <button
+                key={size}
+                onClick={() => {
+                  setTileWidth(size);
+                  setTileHeight(size);
+                }}
+                className={`px-2.5 py-1 rounded-lg font-mono text-xs transition-all ${
+                  tileWidth === size
+                    ? 'bg-sky-600 text-white font-bold shadow'
+                    : 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800'
+                }`}
+              >
+                {size}x{size}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center space-x-3 pl-2 border-l border-slate-800 font-mono">
+            <label className="flex items-center space-x-1 text-slate-400">
+              <span className="text-[11px]">Margin:</span>
+              <input
+                type="number"
+                min="0"
+                max="64"
+                value={margin}
+                onChange={(e) => setMargin(Math.max(0, parseInt(e.target.value) || 0))}
+                className="w-12 bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 text-slate-200 text-center text-xs"
+              />
+            </label>
+            <label className="flex items-center space-x-1 text-slate-400">
+              <span className="text-[11px]">Spacing:</span>
+              <input
+                type="number"
+                min="0"
+                max="32"
+                value={spacing}
+                onChange={(e) => setSpacing(Math.max(0, parseInt(e.target.value) || 0))}
+                className="w-12 bg-slate-950 border border-slate-800 rounded px-1.5 py-0.5 text-slate-200 text-center text-xs"
+              />
+            </label>
+          </div>
         </div>
 
         <div className="text-xs text-slate-400 flex items-center space-x-2">

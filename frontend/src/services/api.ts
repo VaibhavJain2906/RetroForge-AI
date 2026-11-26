@@ -39,6 +39,19 @@ export const api = {
     return res.json();
   },
 
+  async updateProject(
+    projectId: string, 
+    data: { name?: string; description?: string; metadata?: Record<string, any> }
+  ): Promise<Project> {
+    const res = await fetch(`${API_BASE}/projects/${projectId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+    if (!res.ok) throw new Error(`Failed to update project (${res.status})`);
+    return res.json();
+  },
+
   async deleteProject(projectId: string): Promise<void> {
     const res = await fetch(`${API_BASE}/projects/${projectId}`, {
       method: 'DELETE',
@@ -52,12 +65,16 @@ export const api = {
     projectId: string, 
     file: File, 
     tileWidth: number = 16, 
-    tileHeight: number = 16
+    tileHeight: number = 16,
+    margin: number = 0,
+    spacing: number = 0
   ): Promise<TilesetData> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('tile_width', tileWidth.toString());
     formData.append('tile_height', tileHeight.toString());
+    formData.append('margin', margin.toString());
+    formData.append('spacing', spacing.toString());
 
     const res = await fetch(`${API_BASE}/tilesets/${projectId}/upload`, {
       method: 'POST',
@@ -70,11 +87,17 @@ export const api = {
     return res.json();
   },
 
+  async getTileset(projectId: string): Promise<TilesetData> {
+    const res = await fetch(`${API_BASE}/tilesets/${projectId}`);
+    if (!res.ok) throw new Error(`Tileset not found (${res.status})`);
+    return res.json();
+  },
+
   async uploadMap(
     projectId: string, 
     file: File, 
-    format: string = 'tiled_json'
-  ): Promise<MapData> {
+    format: string = 'auto'
+  ): Promise<any> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('format', format);
@@ -87,6 +110,12 @@ export const api = {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || `Map upload failed (${res.status})`);
     }
+    return res.json();
+  },
+
+  async getMap(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/maps/${projectId}`);
+    if (!res.ok) throw new Error(`Map not found (${res.status})`);
     return res.json();
   },
 

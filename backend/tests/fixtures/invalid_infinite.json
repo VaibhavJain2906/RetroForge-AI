@@ -1,0 +1,15 @@
+{
+  "width": 10,
+  "height": 10,
+  "tilewidth": 16,
+  "tileheight": 16,
+  "orientation": "orthogonal",
+  "infinite": true,
+  "layers": [
+    {
+      "name": "InfiniteLayer",
+      "type": "tilelayer",
+      "chunks": []
+    }
+  ]
+}

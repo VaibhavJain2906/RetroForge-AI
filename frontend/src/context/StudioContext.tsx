@@ -16,6 +16,7 @@ interface StudioContextType {
   currentJob: GenerationJob | null;
   isGenerating: boolean;
   refreshProjects: () => Promise<void>;
+  refreshActiveProject: () => Promise<void>;
   createProject: (name: string, description: string) => Promise<Project>;
   deleteProject: (id: string) => Promise<void>;
   runBaselineGeneration: (params: { extrusionScale: number; reliefStrength: number }) => Promise<void>;
@@ -65,6 +66,32 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       });
     refreshProjects();
   }, [addToast, refreshProjects]);
+
+  // Load project tileset automatically when active project changes
+  useEffect(() => {
+    if (!activeProject) {
+      setActiveTileset(null);
+      return;
+    }
+    if (activeProject.has_tileset) {
+      api.getTileset(activeProject.id)
+        .then((ts) => setActiveTileset(ts))
+        .catch(() => setActiveTileset(null));
+    } else {
+      setActiveTileset(null);
+    }
+  }, [activeProject?.id, activeProject?.has_tileset]);
+
+  const refreshActiveProject = useCallback(async () => {
+    if (!activeProject) return;
+    try {
+      const updated = await api.getProject(activeProject.id);
+      setActiveProject(updated);
+      setProjects((prev) => prev.map((p) => (p.id === updated.id ? updated : p)));
+    } catch {
+      // Silent error
+    }
+  }, [activeProject]);
 
   const createProject = async (name: string, description: string) => {
     const newProj = await api.createProject(name, description);
@@ -165,6 +192,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         currentJob,
         isGenerating,
         refreshProjects,
+        refreshActiveProject,
         createProject,
         deleteProject,
         runBaselineGeneration,

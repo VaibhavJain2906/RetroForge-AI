@@ -1,0 +1,17 @@
+{
+  "width": 10,
+  "height": 10,
+  "tilewidth": 32,
+  "tileheight": 16,
+  "orientation": "isometric",
+  "infinite": false,
+  "layers": [
+    {
+      "name": "IsoLayer",
+      "type": "tilelayer",
+      "width": 10,
+      "height": 10,
+      "data": [0]
+    }
+  ]
+}

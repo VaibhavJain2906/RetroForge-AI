@@ -18,5 +18,5 @@ def test_tile_slicer():
     # Check emptiness
     assert tiles[0]["is_empty"] is False
     assert tiles[3]["is_empty"] is True
-    # Check hashes exist
-    assert len(tiles[0]["hash"]) == 32
+    # Check hashes exist (SHA-256 hex string)
+    assert len(tiles[0]["hash"]) == 64
