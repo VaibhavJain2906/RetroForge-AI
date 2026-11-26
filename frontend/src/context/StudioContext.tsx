@@ -109,6 +109,29 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   }, [activeProject?.id, activeProject?.has_tileset]);
 
+  // Check AI enhanced scene existence when active project changes
+  useEffect(() => {
+    if (!activeProject) {
+      setHasAiScene(false);
+      setAiJob(null);
+      return;
+    }
+    api.getSceneComparison(activeProject.id)
+      .then((comp) => {
+        if (comp && comp.has_ai_enhanced) {
+          setHasAiScene(true);
+          if (comp.ai_job) {
+            setAiJob(comp.ai_job);
+          }
+        } else {
+          setHasAiScene(false);
+        }
+      })
+      .catch(() => {
+        setHasAiScene(false);
+      });
+  }, [activeProject?.id]);
+
   const refreshActiveProject = useCallback(async () => {
     if (!activeProject) return;
     try {

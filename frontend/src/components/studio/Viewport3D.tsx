@@ -1,6 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { useStudio } from '../../context/StudioContext';
 import { api } from '../../services/api';
 import { 
@@ -10,9 +11,10 @@ import {
   Sun, 
   Download, 
   RefreshCw,
-  CheckCircle2,
-  AlertCircle,
-  Sparkles
+  Sparkles,
+  Maximize2,
+  Lock,
+  Unlock
 } from 'lucide-react';
 
 export const Viewport3D: React.FC = () => {
@@ -32,7 +34,8 @@ export const Viewport3D: React.FC = () => {
   // Viewport visual states
   const [wireframe, setWireframe] = useState<boolean>(false);
   const [showGrid, setShowGrid] = useState<boolean>(true);
-  const [autoRotate, setAutoRotate] = useState<boolean>(true);
+  const [autoRotate, setAutoRotate] = useState<boolean>(false);
+  const [fixedCameraMode, setFixedCameraMode] = useState<boolean>(true);
   const [lightingPreset, setLightingPreset] = useState<'studio' | 'night' | 'retro'>('studio');
 
   // GLTF loading states
@@ -48,20 +51,57 @@ export const Viewport3D: React.FC = () => {
     scene: THREE.Scene;
     camera: THREE.PerspectiveCamera;
     renderer: THREE.WebGLRenderer;
+    controls: OrbitControls;
     gridHelper: THREE.GridHelper;
     rootGroup: THREE.Group;
     contentGroup: THREE.Group;
     demoGroup: THREE.Group;
     activeMaterials: THREE.Material[];
-    dirLight: THREE.DirectionalLight;
+    keyLight: THREE.DirectionalLight;
+    fillLight: THREE.DirectionalLight;
+    topLight: THREE.DirectionalLight;
     hemiLight: THREE.HemisphereLight;
     animId?: number;
   } | null>(null);
 
-  // Mouse drag orbit controls state
-  const isDraggingRef = useRef<boolean>(false);
-  const prevMouseRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  // Model bounding box framing ref for presets
+  const modelFramingRef = useRef<{
+    worldCenter: THREE.Vector3;
+    maxDim: number;
+    size: THREE.Vector3;
+  }>({
+    worldCenter: new THREE.Vector3(0, 1.2, 0),
+    maxDim: 12,
+    size: new THREE.Vector3(10, 2, 10)
+  });
 
+  // Track whether initial camera framing has been applied
+  const initialFramingAppliedRef = useRef<boolean>(false);
+
+  // Camera Presets handler
+  const applyCameraPreset = useCallback((preset: 'iso' | 'top' | 'front' | 'fit') => {
+    if (!threeRef.current) return;
+    const { camera, controls } = threeRef.current;
+    const { worldCenter, maxDim } = modelFramingRef.current;
+
+    controls.target.copy(worldCenter);
+
+    if (preset === 'iso' || preset === 'fit') {
+      const dist = maxDim * 1.5;
+      camera.position.set(worldCenter.x + dist * 0.75, worldCenter.y + dist * 0.65, worldCenter.z + dist * 0.75);
+    } else if (preset === 'top') {
+      const dist = maxDim * 1.7;
+      camera.position.set(worldCenter.x, worldCenter.y + dist, worldCenter.z + 0.001);
+    } else if (preset === 'front') {
+      const dist = maxDim * 1.6;
+      camera.position.set(worldCenter.x, worldCenter.y + maxDim * 0.35, worldCenter.z + dist);
+    }
+
+    camera.updateProjectionMatrix();
+    controls.update();
+  }, []);
+
+  // 1. Initialize Three.js Scene and Controls
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -69,41 +109,68 @@ export const Viewport3D: React.FC = () => {
     const width = container.clientWidth || 800;
     const height = container.clientHeight || 600;
 
-    // 1. Scene
+    // A. Scene
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x060913); // dark studio navy
 
-    // 2. Camera
+    // B. Camera
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
-    camera.position.set(12, 14, 16);
-    camera.lookAt(0, 0, 0);
+    camera.position.set(12, 12, 14);
 
-    // 3. Renderer
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    // C. Renderer with professional ACESFilmic Tone Mapping
+    const renderer = new THREE.WebGLRenderer({ 
+      antialias: true, 
+      alpha: true, 
+      powerPreference: 'high-performance' 
+    });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
     container.appendChild(renderer.domElement);
 
-    // 4. Lights
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x1e293b, 1.2);
-    hemiLight.position.set(0, 20, 0);
+    // D. OrbitControls (solves auto-rotate bug & enables smooth pan, zoom, orbit)
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.08;
+    controls.autoRotate = autoRotate;
+    controls.autoRotateSpeed = 1.8;
+    controls.minDistance = 2;
+    controls.maxDistance = 120;
+    controls.maxPolarAngle = Math.PI / 2 + 0.05; // Prevent camera from flipping under floor
+    controls.target.set(0, 1.2, 0);
+    controls.update();
+
+    // E. Balanced Three-Point Lighting Setup (reveals texture details without washing out colors)
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0x334155, 1.2);
+    hemiLight.position.set(0, 30, 0);
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0x38bdf8, 2.0); // subtle cyan tint
-    dirLight.position.set(10, 20, 10);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 1024;
-    dirLight.shadow.mapSize.height = 1024;
-    scene.add(dirLight);
+    const keyLight = new THREE.DirectionalLight(0xfff5eb, 1.8); // Warm key sunlight
+    keyLight.position.set(15, 25, 15);
+    keyLight.castShadow = true;
+    keyLight.shadow.mapSize.width = 2048;
+    keyLight.shadow.mapSize.height = 2048;
+    keyLight.shadow.bias = -0.0005;
+    scene.add(keyLight);
 
-    // 5. Ground Grid
+    const fillLight = new THREE.DirectionalLight(0xdbeafe, 1.0); // Soft cool fill light for shadow walls
+    fillLight.position.set(-15, 12, -15);
+    scene.add(fillLight);
+
+    const topLight = new THREE.DirectionalLight(0xffffff, 0.7); // Top detail accent
+    topLight.position.set(0, 20, 10);
+    scene.add(topLight);
+
+    // F. Ground Grid
     const gridHelper = new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b);
     gridHelper.position.y = -0.01;
     scene.add(gridHelper);
 
-    // 6. Groups: rootGroup rotates during autoRotate; holds contentGroup (for loaded GLB) or demoGroup
+    // G. Scene Groups
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
@@ -113,9 +180,8 @@ export const Viewport3D: React.FC = () => {
     const demoGroup = new THREE.Group();
     rootGroup.add(demoGroup);
 
+    // Default procedural demo geometry
     const demoMaterials: THREE.Material[] = [];
-
-    // Build default procedural retro level voxel geometry
     const boxGeo = new THREE.BoxGeometry(1, 1, 1);
     const gridSize = 10;
 
@@ -148,69 +214,55 @@ export const Viewport3D: React.FC = () => {
       scene,
       camera,
       renderer,
+      controls,
       gridHelper,
       rootGroup,
       contentGroup,
       demoGroup,
       activeMaterials: demoMaterials,
-      dirLight,
+      keyLight,
+      fillLight,
+      topLight,
       hemiLight,
     };
 
-    // 7. Interactive Mouse Orbiting
-    const domElem = renderer.domElement;
-    const handleMouseDown = (e: MouseEvent) => {
-      isDraggingRef.current = true;
-      prevMouseRef.current = { x: e.clientX, y: e.clientY };
-    };
-
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isDraggingRef.current || !threeRef.current) return;
-      const dx = e.clientX - prevMouseRef.current.x;
-      const dy = e.clientY - prevMouseRef.current.y;
-      prevMouseRef.current = { x: e.clientX, y: e.clientY };
-
-      threeRef.current.rootGroup.rotation.y += dx * 0.01;
-      const curX = threeRef.current.rootGroup.rotation.x + dy * 0.01;
-      threeRef.current.rootGroup.rotation.x = Math.max(-0.8, Math.min(0.8, curX));
-    };
-
-    const handleMouseUp = () => {
-      isDraggingRef.current = false;
-    };
-
-    const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
-      const zoomFactor = e.deltaY > 0 ? 1.1 : 0.9;
-      camera.position.multiplyScalar(zoomFactor);
-      // Clamp distance between 3 and 60
-      const dist = camera.position.length();
-      if (dist < 3) camera.position.setLength(3);
-      if (dist > 60) camera.position.setLength(60);
-      camera.updateProjectionMatrix();
-    };
-
-    domElem.addEventListener('mousedown', handleMouseDown);
-    domElem.addEventListener('wheel', handleWheel, { passive: false });
-    window.addEventListener('mousemove', handleMouseMove);
-    window.addEventListener('mouseup', handleMouseUp);
-
-    // 8. Animation Loop
-    let angle = 0;
+    // H. Dedicated Animation Loop with OrbitControls.update()
     const animate = () => {
       const animId = requestAnimationFrame(animate);
       if (threeRef.current) {
         threeRef.current.animId = animId;
-        if (autoRotate && !isDraggingRef.current) {
-          angle += 0.005;
-          threeRef.current.rootGroup.rotation.y = angle;
-        }
-        renderer.render(scene, camera);
+        threeRef.current.controls.update();
+        threeRef.current.renderer.render(threeRef.current.scene, threeRef.current.camera);
       }
     };
     animate();
 
-    // 9. Resize Handler
+    // I. Window Telemetry API for automated Playwright inspection
+    if (typeof window !== 'undefined') {
+      (window as any).__RETROFORGE_VIEWPORT__ = {
+        getCameraState: () => {
+          if (!threeRef.current) return null;
+          const { camera, controls } = threeRef.current;
+          return {
+            position: [camera.position.x, camera.position.y, camera.position.z],
+            target: [controls.target.x, controls.target.y, controls.target.z],
+            quaternion: [camera.quaternion.x, camera.quaternion.y, camera.quaternion.z, camera.quaternion.w],
+            matrix: camera.matrix.toArray(),
+            autoRotate: controls.autoRotate,
+            hasAiScene: hasAiScene,
+            loadedGlbUrl: loadedGlbUrl
+          };
+        },
+        setCameraPreset: (preset: 'iso' | 'top' | 'front' | 'fit') => {
+          applyCameraPreset(preset);
+        },
+        setAutoRotate: (val: boolean) => {
+          setAutoRotate(val);
+        }
+      };
+    }
+
+    // J. Window Resize Handler
     const handleResize = () => {
       if (!container || !threeRef.current) return;
       const w = container.clientWidth;
@@ -222,22 +274,40 @@ export const Viewport3D: React.FC = () => {
     window.addEventListener('resize', handleResize);
 
     return () => {
-      domElem.removeEventListener('mousedown', handleMouseDown);
-      domElem.removeEventListener('wheel', handleWheel);
-      window.removeEventListener('mousemove', handleMouseMove);
-      window.removeEventListener('mouseup', handleMouseUp);
       window.removeEventListener('resize', handleResize);
       if (threeRef.current?.animId) {
         cancelAnimationFrame(threeRef.current.animId);
       }
+      controls.dispose();
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
+      if (typeof window !== 'undefined') {
+        delete (window as any).__RETROFORGE_VIEWPORT__;
+      }
     };
   }, []);
 
-  // Real GLTF Scene Loader
+  // 2. Synchronize Auto-Rotate directly with OrbitControls
+  useEffect(() => {
+    if (threeRef.current?.controls) {
+      threeRef.current.controls.autoRotate = autoRotate;
+      if (!autoRotate) {
+        // Zero out any residual rotational momentum immediately so camera stops dead on Pause
+        const ctrl = threeRef.current.controls as any;
+        if (ctrl._sphericalDelta) {
+          ctrl._sphericalDelta.set(0, 0, 0);
+        }
+        if (ctrl._panOffset) {
+          ctrl._panOffset.set(0, 0, 0);
+        }
+        ctrl.update();
+      }
+    }
+  }, [autoRotate]);
+
+  // 3. Real GLTF Scene Loader with THREE.Box3 Centering & Ground Alignment
   const currentGlbUrl = activeProject
     ? (activeSceneMode === 'ai_enhanced' && hasAiScene
         ? api.getAiGlbDownloadUrl(activeProject.id)
@@ -266,7 +336,7 @@ export const Viewport3D: React.FC = () => {
       currentGlbUrl,
       (gltf) => {
         if (!threeRef.current) return;
-        const { contentGroup, demoGroup, camera } = threeRef.current;
+        const { contentGroup, demoGroup, controls } = threeRef.current;
 
         // Hide demo scene
         demoGroup.visible = false;
@@ -308,10 +378,12 @@ export const Viewport3D: React.FC = () => {
               const mats = Array.isArray(child.material) ? child.material : [child.material];
               mats.forEach((m: any) => {
                 m.wireframe = wireframe;
-                // Preserve crisp pixel art texture sampling
+                // Preserve crisp pixel art texture sampling on both mag and min filters
                 if (m.map) {
                   m.map.magFilter = THREE.NearestFilter;
                   m.map.minFilter = THREE.NearestFilter;
+                  m.map.generateMipmaps = false;
+                  m.map.colorSpace = THREE.SRGBColorSpace;
                   m.map.needsUpdate = true;
                 }
                 gltfMaterials.push(m);
@@ -324,23 +396,34 @@ export const Viewport3D: React.FC = () => {
         contentGroup.add(gltf.scene);
         contentGroup.visible = true;
 
-        // Compute bounding box and center camera
+        // TASK 2: THREE.Box3 actual loaded GLB bounds calculation
         const bbox = new THREE.Box3().setFromObject(gltf.scene);
         const center = new THREE.Vector3();
         const size = new THREE.Vector3();
         bbox.getCenter(center);
         bbox.getSize(size);
 
-        // Center model within rotation group
-        gltf.scene.position.set(-center.x, 0, -center.z);
+        // Center model horizontally and align base exactly to ground plane (y = 0)
+        gltf.scene.position.set(-center.x, -bbox.min.y, -center.z);
 
-        // Dynamically adjust camera based on model dimensions
-        const maxDim = Math.max(size.x, size.z, size.y, 4);
-        const fov = camera.fov * (Math.PI / 180);
-        const cameraDist = Math.abs(maxDim / (2 * Math.tan(fov / 2))) * 1.5;
-        camera.position.set(cameraDist * 0.75, cameraDist * 0.85, cameraDist * 0.95);
-        camera.lookAt(0, size.y * 0.4, 0);
-        camera.updateProjectionMatrix();
+        const worldCenter = new THREE.Vector3(0, size.y * 0.4, 0);
+        const maxDim = Math.max(size.x, size.y, size.z, 6);
+
+        modelFramingRef.current = {
+          worldCenter,
+          maxDim,
+          size
+        };
+
+        // TASK 6: Research Comparison (Preserve camera vantage point across Baseline vs AI toggle)
+        if (!initialFramingAppliedRef.current || !fixedCameraMode) {
+          applyCameraPreset('iso');
+          initialFramingAppliedRef.current = true;
+        } else {
+          // In fixed comparison mode, maintain current camera orientation & target
+          controls.target.copy(worldCenter);
+          controls.update();
+        }
 
         setLoadedGlbUrl(currentGlbUrl);
         setIsLoadingGlb(false);
@@ -354,7 +437,7 @@ export const Viewport3D: React.FC = () => {
 
         if (activeSceneMode === 'ai_enhanced') {
           setProvenanceLabel(
-            `AI-Enhanced GLB (scene_ai_enhanced.glb) • ${aiJob?.model_id || 'Stable Diffusion v1.5'} • Loaded via Three.js GLTFLoader`
+            `AI-Enhanced GLB (scene_ai_enhanced.glb) • ${aiJob?.model_id || 'runwayml/stable-diffusion-v1-5'} • Loaded via Three.js GLTFLoader`
           );
         } else {
           setProvenanceLabel('Backend Generated GLB (scene.glb) • Loaded via Three.js GLTFLoader');
@@ -368,9 +451,9 @@ export const Viewport3D: React.FC = () => {
         setProvenanceLabel('In-Browser Demonstration Scene (GLB loading fallback)');
       }
     );
-  }, [isModelReady, currentGlbUrl, activeSceneMode]);
+  }, [isModelReady, currentGlbUrl, activeSceneMode, applyCameraPreset, fixedCameraMode]);
 
-  // Sync Wireframe Toggle
+  // 4. Sync Wireframe Toggle
   useEffect(() => {
     if (!threeRef.current) return;
     threeRef.current.activeMaterials.forEach((mat: any) => {
@@ -378,44 +461,49 @@ export const Viewport3D: React.FC = () => {
     });
   }, [wireframe]);
 
-  // Sync Grid Toggle
+  // 5. Sync Grid Toggle
   useEffect(() => {
     if (!threeRef.current) return;
     threeRef.current.gridHelper.visible = showGrid;
   }, [showGrid]);
 
-  // Sync Lighting Preset
+  // 6. Sync Lighting Presets (TASK 3: Balanced lighting revealing texture details)
   useEffect(() => {
     if (!threeRef.current) return;
-    const { dirLight, hemiLight } = threeRef.current;
+    const { keyLight, fillLight, topLight, hemiLight, renderer } = threeRef.current;
+
     if (lightingPreset === 'studio') {
-      dirLight.color.setHex(0x38bdf8);
-      dirLight.intensity = 2.0;
+      keyLight.color.setHex(0xfff5eb);
+      keyLight.intensity = 1.8;
+      fillLight.color.setHex(0xdbeafe);
+      fillLight.intensity = 1.0;
+      topLight.intensity = 0.7;
       hemiLight.color.setHex(0xffffff);
+      hemiLight.groundColor.setHex(0x334155);
+      hemiLight.intensity = 1.2;
+      renderer.toneMappingExposure = 1.15;
     } else if (lightingPreset === 'night') {
-      dirLight.color.setHex(0xa855f7);
-      dirLight.intensity = 1.2;
-      hemiLight.color.setHex(0x0f172a);
+      keyLight.color.setHex(0xa855f7); // Deep catacomb violet
+      keyLight.intensity = 1.4;
+      fillLight.color.setHex(0x38bdf8); // Cyan fill
+      fillLight.intensity = 0.8;
+      topLight.intensity = 0.4;
+      hemiLight.color.setHex(0x1e1b4b);
+      hemiLight.groundColor.setHex(0x0f172a);
+      hemiLight.intensity = 0.9;
+      renderer.toneMappingExposure = 1.05;
     } else if (lightingPreset === 'retro') {
-      dirLight.color.setHex(0xf59e0b);
-      dirLight.intensity = 2.4;
-      hemiLight.color.setHex(0xfde68a);
+      keyLight.color.setHex(0xf59e0b); // Warm amber torchlight
+      keyLight.intensity = 2.0;
+      fillLight.color.setHex(0xf97316);
+      fillLight.intensity = 0.9;
+      topLight.intensity = 0.6;
+      hemiLight.color.setHex(0xfef3c7);
+      hemiLight.groundColor.setHex(0x451a03);
+      hemiLight.intensity = 1.3;
+      renderer.toneMappingExposure = 1.20;
     }
   }, [lightingPreset]);
-
-  // Camera Presets
-  const setCameraPreset = (preset: 'iso' | 'top' | 'front') => {
-    if (!threeRef.current) return;
-    const { camera } = threeRef.current;
-    if (preset === 'iso') {
-      camera.position.set(12, 14, 16);
-    } else if (preset === 'top') {
-      camera.position.set(0, 22, 0.01);
-    } else if (preset === 'front') {
-      camera.position.set(0, 6, 20);
-    }
-    camera.lookAt(0, 0, 0);
-  };
 
   return (
     <div className="relative flex-1 h-full bg-[#060913] flex flex-col overflow-hidden select-none">
@@ -454,9 +542,10 @@ export const Viewport3D: React.FC = () => {
 
           <div className="w-px h-4 bg-slate-800 mx-0.5" />
 
+          {/* Wireframe Shader Toggle */}
           <button
             onClick={() => setWireframe(!wireframe)}
-            className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
               wireframe ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
             }`}
             title="Toggle Wireframe Shader"
@@ -465,9 +554,10 @@ export const Viewport3D: React.FC = () => {
             <span>Wireframe</span>
           </button>
 
+          {/* Ground Grid Toggle */}
           <button
             onClick={() => setShowGrid(!showGrid)}
-            className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
               showGrid ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
             }`}
             title="Toggle Ground Plane Grid"
@@ -476,58 +566,86 @@ export const Viewport3D: React.FC = () => {
             <span>Grid</span>
           </button>
 
+          {/* Auto-Rotation Control (TASK 1: Pauses and Resumes OrbitControls immediately) */}
           <button
             onClick={() => setAutoRotate(!autoRotate)}
-            className={`px-2.5 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
               autoRotate ? 'bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30' : 'text-slate-400 hover:text-white'
             }`}
-            title="Toggle Orbit Auto-Rotation"
+            title={autoRotate ? 'Click to Pause Camera Auto-Rotation' : 'Click to Enable Camera Auto-Rotation'}
           >
             <Rotate3d className="w-3.5 h-3.5" />
             <span>{autoRotate ? 'Orbiting' : 'Paused'}</span>
           </button>
 
+          {/* TASK 6: Fixed Comparison Mode Toggle */}
+          <button
+            onClick={() => {
+              const next = !fixedCameraMode;
+              setFixedCameraMode(next);
+              if (next) setAutoRotate(false);
+            }}
+            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${
+              fixedCameraMode ? 'bg-amber-500/20 text-amber-400 font-semibold border border-amber-500/30' : 'text-slate-400 hover:text-white'
+            }`}
+            title="Lock camera position for reproducible baseline vs AI texture comparison"
+          >
+            {fixedCameraMode ? <Lock className="w-3.5 h-3.5 text-amber-400" /> : <Unlock className="w-3.5 h-3.5" />}
+            <span>{fixedCameraMode ? 'Fixed Compare' : 'Free Camera'}</span>
+          </button>
+
           <div className="w-px h-4 bg-slate-800 mx-1" />
 
-          {/* Camera Views */}
+          {/* TASK 2: Reliable Camera Presets */}
           <button
-            onClick={() => setCameraPreset('iso')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded"
+            onClick={() => applyCameraPreset('iso')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
             title="Isometric View"
           >
             Iso
           </button>
           <button
-            onClick={() => setCameraPreset('top')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded"
+            onClick={() => applyCameraPreset('top')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
             title="Top-down Ortho View"
           >
             Top
           </button>
           <button
-            onClick={() => setCameraPreset('front')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded"
+            onClick={() => applyCameraPreset('front')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
             title="Front Eye-level View"
           >
             Front
+          </button>
+          <button
+            onClick={() => applyCameraPreset('fit')}
+            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 flex items-center space-x-1"
+            title="Reset & Fit Scene to Bounding Box"
+          >
+            <Maximize2 className="w-3 h-3" />
+            <span>Fit</span>
           </button>
         </div>
 
         {/* Right Toolbar Controls */}
         <div className="flex items-center space-x-2 pointer-events-auto">
+          {/* Lighting Presets */}
           <div className="bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 flex items-center space-x-1 text-xs shadow-xl">
             <Sun className="w-3.5 h-3.5 text-amber-400 ml-1" />
             <select
               value={lightingPreset}
               onChange={(e) => setLightingPreset(e.target.value as any)}
               className="bg-transparent text-slate-300 text-xs focus:outline-none cursor-pointer pr-1"
+              title="Select lighting preset"
             >
-              <option value="studio" className="bg-slate-900">Studio Cyan</option>
+              <option value="studio" className="bg-slate-900">Studio Clean</option>
               <option value="night" className="bg-slate-900">Catacomb Violet</option>
-              <option value="retro" className="bg-slate-900">Warm Amber Torch</option>
+              <option value="retro" className="bg-slate-900">Torchlight Amber</option>
             </select>
           </div>
 
+          {/* Export GLB Action */}
           {currentGlbUrl ? (
             <a
               href={currentGlbUrl}
@@ -555,7 +673,7 @@ export const Viewport3D: React.FC = () => {
       <div 
         ref={mountRef} 
         className="w-full h-full relative cursor-grab active:cursor-grabbing" 
-        title="Click and drag to rotate view • Scroll to zoom"
+        title="Left Click + Drag: Orbit Camera • Right Click + Drag: Pan • Scroll: Zoom"
       />
 
       {/* Generation Overlay Spinner */}
