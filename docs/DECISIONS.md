@@ -5,7 +5,7 @@
 ## ADR-001: Dual-Engine Architecture (Deterministic CPU Baseline + GenAI Enhancer)
 - **Status:** Accepted
 - **Context:** The developer runs on a consumer laptop without an NVIDIA GPU. Deep generative diffusion models and 3D NeRF/SDF networks typically require 8GB–16GB+ VRAM.
-- **Decision:** Build a first-class, deterministic CPU baseline alongside an optional GenAI pipeline. The procedural baseline utilizes Pillow, NumPy, and computer vision algorithms (Sobel luminance gradients, bilateral filters, voxel extrusion) to guarantee instant, local, zero-cost 3D scene synthesis. GenAI enhancement runs optionally via local CUDA (if available) or remote Google Colab / Kaggle notebooks over a REST bridge.
+- **Decision:** Build a first-class, deterministic CPU baseline alongside an optional GenAI pipeline. The procedural baseline utilizes Pillow, NumPy, and computer vision algorithms (Sobel luminance gradients, bilateral filters, voxel extrusion) to guarantee instant, local, zero-cost 3D scene synthesis. GenAI enhancement runs optionally via local CUDA (if available) or remote Google Colab / Kaggle workers.
 - **Consequences:** The application is always usable and testable on any computer. Research benchmarks compare the baseline directly against GenAI outputs with rigorous scientific integrity.
 
 ---
@@ -26,20 +26,23 @@
 
 ---
 
-## ADR-004: Three.js with React Three Fiber (R3F) for 3D Viewport
-- **Status:** Accepted
-- **Context:** The frontend requires an interactive 3D viewport that fits seamlessly into the React component lifecycle and supports orbit navigation, material toggles, and real-time lighting adjustments.
-- **Decision:** Adopt Three.js with `@react-three/fiber` and `@react-three/drei`.
-- **Consequences:** Declarative 3D scene graph, reactive state synchronization with React, modular camera controls, and pre-built lighting environments.
+## ADR-004: Portable Job Bundle Workflow over Interactive REST Bridge
+- **Status:** Accepted (Replaces interactive REST bridge specification)
+- **Context:** An interactive REST bridge to Google Colab or Kaggle requires ephemeral reverse tunnels (ngrok, cloudflared), which frequently disconnect, time out, rotate public IPs, and introduce security vulnerabilities.
+- **Decision:** Replace the real-time REST bridge with an **asynchronous portable inference job bundle workflow**:
+  `Local Export (.rfjob.zip) -> Remote Execution -> Result Bundle (.zip) -> Local Cryptographic Validation & Import`.
+- **Consequences:** 
+  - Complete portability across Colab, Kaggle, vast.ai, or local GPU clusters.
+  - No active tunnel or constant internet connection required during generation.
+  - Manifest includes exact model IDs, seeds, hyperparameters, and cryptographic SHA-256 hashes, ensuring 100% reproducibility for academic publication.
 
 ---
 
-## ADR-005: Strict Scientific Evaluation Framework (No Fabricated Metrics)
+## ADR-005: Strict Scientific Evaluation Framework & Terminology
 - **Status:** Accepted
-- **Context:** The project targets academic research and submission. Metrics must represent actual mathematical calculations.
-- **Decision:** Implement concrete evaluation algorithms:
-  - Layout Preservation: Grid Intersection-over-Union (IoU) comparing 2D map matrix to 3D projected occupancy.
-  - Palette Integrity: CIEDE2000 color difference formula over extracted palettes.
-  - Structural Similarity: SSIM computed on rendered top-down orthogonal views versus original pixel art.
-  - Synthetic or placeholder numbers are strictly prohibited.
-- **Consequences:** Reliable, reproducible research findings suitable for academic publication.
+- **Context:** The project targets academic research. Misleading terminology (e.g. calling procedural output "ground truth" or calling Sobel luminance filters "true depth") degrades scientific validity.
+- **Decision:** 
+  1. Clearly distinguish four data levels: Original Input, Procedural Baseline (control reference), GenAI Enhanced Output, and Independently Validated Ground Truth.
+  2. Clearly distinguish Sobel gradient pseudo-depth (micro-relief) from deep monocular depth estimation (Depth Anything).
+  3. Prohibit synthetic metrics or placeholder evaluations.
+- **Consequences:** Reliable, reproducible research findings suitable for academic defense and publication.

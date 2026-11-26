@@ -4,171 +4,164 @@
 **Product Name:** RetroForge AI  
 **Author:** Vaibhav Jain (SAP ID: 500123594, B.Tech CSE - Data Science)  
 **Academic Guide:** Dr. Pranshu Mandal  
-**Course:** CSDS4004P - Generative Artificial Intelligence (GenAI), 2026–2027  
+**Course Context:** CSDS4004P - Generative Artificial Intelligence (GenAI), 2026–2027  
+*(Note: Academic syllabus serves as background context and foundation; implementation constraints follow production software engineering principles.)*
 
 ---
 
-## 1. Executive Summary & Vision
+## 1. Executive Summary & Core Architectural Tenets
 
-Classic retro games defined entire genres through iconic 2D pixel art, sprite sheets, and tile-based maps. Modernizing these environments into 3D spaces is a laborious, manual process: 3D artists must model meshes from scratch, unwrap UVs, hand-paint textures, reconstruct normal/roughness maps, and manually place assets across levels.
+**RetroForge AI** transforms 2D pixel-art tilesets and game map layouts (Tiled JSON/TMX, indexed PNGs) into stylized 3D game environments with interactive 3D WebGL preview and GLTF/GLB export.
 
-**RetroForge AI** bridges this chasm by delivering an end-to-end, dual-engine generative workflow that transforms 2D pixel art tilesets and game map layouts (Tiled JSON/TMX, indexed PNGs) into stylistically coherent, spatial 3D game environments with interactive 3D WebGL preview and GLTF/GLB export.
+### 1.1 Strict Conceptual & Scientific Hierarchy
+To prevent scientific ambiguity, RetroForge AI strictly defines four distinct data representations:
+1. **Original 2D Input:** Low-resolution pixel-art tileset PNGs and discrete 2D grid map layouts.
+2. **Deterministic CPU Procedural Baseline:** Rule-based geometric extrusion (luminance-derived heightfield, Sobel gradient pseudo-depth, greedy voxel quads). *Crucially: This baseline is a deterministic control reference, NOT ground truth.*
+3. **GenAI-Enhanced Output:** Textures stylized via latent diffusion (ControlNet tile conditioning + LoRA), learned monocular depth fields (Depth Anything v2 / MiDaS), and 3D prop meshes generated via feed-forward reconstruction (TripoSR / SF3D).
+4. **Independently Validated Ground Truth:** External, verified 3D target representations (such as human-authored 3D retro level remakes or synthetic 3D CAD models) against which procedural and GenAI outputs are comparatively measured.
 
-### Core Architectural Tenet: The Dual-Engine Model
-1. **Deterministic CPU Baseline (Local Core):**
-   - 100% runnable without specialized hardware (CPU, standard laptop).
-   - High-performance tile extraction, palette quantization, morphological edge/relief analysis, procedural depth/normal synthesis (Sobel/Scharr and morphological gradients), voxel-cube extrusion, and binary GLTF/GLB export.
-   - Provides instantaneous feedback, reproducible benchmarks, and an unshakeable ground-truth baseline for research comparison.
-
-2. **GenAI Enhancement Pipeline (Hybrid Local/Cloud/Colab):**
-   - Optional, modular AI accelerators:
-     - **Texture Stylization & Upscaling:** Latent Diffusion (Stable Diffusion img2img / ControlNet tile conditioning / Pixel Art LoRA).
-     - **Monocular Depth & Relief Prediction:** Depth Anything v2 / MiDaS via ONNX Runtime or PyTorch.
-     - **Image-to-3D Prop Generation:** TripoSR / Stable Fast 3D (SF3D) for landmark focal props (trees, chests, monuments).
-   - Clean decouple: A REST/WebSocket client abstraction connects seamlessly to local GPU backends or remote inference workers (Google Colab, Kaggle, local vLLM/diffusers endpoints) without altering the frontend or project schema.
+### 1.2 Pseudo-Depth vs. Learned Monocular Depth
+- **Sobel / Gradient-Based Pseudo-Depth (CPU Baseline):** Computes directional luminance gradients ($\nabla I = [\partial I / \partial x, \partial I / \partial y]^T$) to synthesize surface normal micro-relief. It provides high-frequency edge relief but has no semantic understanding of physical depth or occluded geometry.
+- **Learned Monocular Depth Estimation (GenAI Enhancer):** Employs deep vision models (Depth Anything v2 / MiDaS) trained on millions of real-world images to infer continuous spatial distance and true environmental elevation.
 
 ---
 
-## 2. High-Level System Architecture
+## 2. High-Level System Architecture & Job Bundle Workflow
 
 ```
-+---------------------------------------------------------------------------------------+
-|                                    RETROFORGE AI UI                                   |
-|   (React 19 + TypeScript + Vite + Tailwind CSS + Lucide + Three.js / R3F / Drei)      |
-|                                                                                       |
-|  +--------------------+  +----------------------+  +-------------------------------+  |
-|  |  Project & Asset   |  |  2D Tile & Map       |  |  Interactive 3D WebGL         |  |
-|  |  Management        |  |  Inspector           |  |  Viewport (R3F Canvas)        |  |
-|  +--------------------+  +----------------------+  +-------------------------------+  |
-|  +--------------------+  +----------------------+  +-------------------------------+  |
-|  |  Pipeline Control  |  |  Comparative Research|  |  Asset & GLB Export           |  |
-|  |  (Baseline vs AI)  |  |  Metrics Panel       |  |  Package Manager              |  |
-|  +--------------------+  +----------------------+  +-------------------------------+  |
-+-------------------------------------------+-------------------------------------------+
-                                            | REST API / WebSockets / Multipart Uploads
-                                            v
-+---------------------------------------------------------------------------------------+
-|                                  FASTAPI APPLICATION                                  |
-|   (Python 3.12+ / 3.14+, Pydantic v2, SQLite / JSON DB, Uvicorn, Asynchronous Worker)  |
-|                                                                                       |
-|  [ API Layer ]                                                                        |
-|    - /api/projects        : Project lifecycle & manifest management                   |
-|    - /api/tilesets        : Sheet slicing, metadata, palette extraction               |
-|    - /api/maps            : Tiled JSON/TMX parser, layer analysis, tile mapping       |
-|    - /api/generation      : Baseline & GenAI generation jobs                          |
-|    - /api/evaluation      : Empirical metric computation (SSIM, IoU, palette delta)   |
-|    - /api/export          : GLTF/GLB binary builder and download bundle packaging     |
-|                                                                                       |
-|  [ Core Processing Engine (CPU) ]                                                     |
-|    - TileSlicer           : Alpha-aware grid slicer, deduplication, hash indexing     |
-|    - NormalDepthEngine    : Sobel/Scharr gradient normals, bilateral depth relief     |
-|    - VoxelMeshEngine      : 2.5D heightfield/voxel extrusion, greedy meshing, UV map  |
-|    - SceneAssembler       : Map layout placement, instanced meshes, layer elevation   |
-|    - GLTFExporter         : PBR material bundling, binary GLB packager                |
-|                                                                                       |
-|  [ GenAI Pipeline Bridge ]                                                            |
-|    - PipelineManager      : Hardware detection (CPU vs CUDA vs Remote Worker)         |
-|    - LocalDiffusersHook   : Stable Diffusion + ControlNet + LoRA loader (GPU only)    |
-|    - RemoteColabClient    : Lightweight HTTP bridge for Colab/Kaggle external worker  |
-|    - PropGenerator        : TripoSR / SF3D integration interface                      |
-|                                                                                       |
-|  [ Storage Layer ]                                                                    |
-|    - SQLite Database      : Projects, assets, generation runs, experiment metrics     |
-|    - File Storage         : Raw uploads, sliced tiles, depth/normal maps, GLB meshes  |
-+---------------------------------------------------------------------------------------+
-```
-
----
-
-## 3. Detailed Component Breakdown
-
-### 3.1 Frontend Subsystem
-- **Framework:** React with TypeScript, bundled by Vite.
-- **Styling:** Tailwind CSS with modern, dark-mode-first aesthetic (slate/zinc palette with retro cyber accents).
-- **3D Graphics Engine:**
-  - Three.js core with `@react-three/fiber` (R3F) for reactive scene graph management and `@react-three/drei` for camera controls (`OrbitControls`), lighting presets (`Environment`, `ContactShadows`), and loaders.
-  - Custom shader / material toggles: Standard PBR (Albedo, Normal, Roughness, Metalness), Wireframe mode, Heightmap displacement visualization, and Layer isolator.
-- **State Management:** Lightweight React state + typed API hooks with asynchronous polling or event updates for long-running generation tasks.
-
-### 3.2 Backend Core Processing Engine (CPU Baseline)
-- **Image Slicing & Palette Processing:**
-  - Standard tile grids (16x16, 32x32, 64x64) and variable-pitch sprite sheets.
-  - Palette quantization and dominant color extraction using Pillow and NumPy.
-  - Content-based perceptual hashing for deduplicating identical tiles across large maps.
-- **Deterministic Depth & Normal Maps:**
-  - Converts 2D tile luminance and morphological edge intensity into normalized heightfields:
-    $$\nabla I = \left[ \frac{\partial I}{\partial x}, \frac{\partial I}{\partial y} \right]^T$$
-  - Surface normal vectors computed via normalized cross product:
-    $$\vec{N} = \frac{\left( -k \frac{\partial I}{\partial x}, -k \frac{\partial I}{\partial y}, 1 \right)}{\sqrt{k^2 \left(\frac{\partial I}{\partial x}\right)^2 + k^2 \left(\frac{\partial I}{\partial y}\right)^2 + 1}}$$
-  - Encoded into standard tangent-space normal maps $(R, G, B) = \left( \frac{N_x+1}{2}, \frac{N_y+1}{2}, N_z \right) \times 255$.
-- **Mesh Synthesis & Geometry Optimization:**
-  - Converts 2.5D heightfields and tile boundaries into optimized indexed triangle meshes.
-  - Greedy meshing algorithm joins co-planar quad faces on flat surfaces to minimize polygon count while preserving sharp pixel edges.
-  - Full UV unwrap aligning with tile texture sheets.
-- **Map Layout Assembly:**
-  - Ingests standard Tiled maps (TMX XML or Tiled JSON) and custom image-based color-keyed layouts.
-  - Instanced mesh rendering: reuses the same tile geometry across multiple grid coordinates with transform offsets $(x, y, z)$.
-
-### 3.3 GenAI Pipeline & Hybrid Execution
-- **Texture Enhancement (Diffusion img2img):**
-  - Stable Diffusion 1.5 / SDXL with ControlNet Tile/Canny to preserve structural pixel grid boundaries while injecting high-fidelity stylized detail.
-- **Depth Estimation:**
-  - Monocular depth networks (Depth Anything v2 small / MiDaS).
-- **Image-to-3D Prop Generation:**
-  - TripoSR / Stable Fast 3D for focal props (chests, trees, statues, houses).
-- **Execution Strategy:**
-  - If CUDA is available locally: Loads pipelines on-device.
-  - If CPU-only: Executes the deterministic CPU baseline locally, and provides a one-click Google Colab / Kaggle notebook bridge with token-based synchronization for heavy diffusion runs.
-
----
-
-## 4. Data Flow & Pipeline Stages
-
-```mermaid
-sequenceDiagram
-    autonumber
-    actor User
-    participant UI as Frontend (React + R3F)
-    participant API as FastAPI Backend
-    participant Storage as File Storage & SQLite
-    participant Engine as Procedural Engine (CPU)
-    participant GenAI as GenAI Runner (GPU/Colab)
-
-    User->>UI: Create Project & Upload Tileset PNG + Map JSON
-    UI->>API: POST /api/projects, POST /api/tilesets, POST /api/maps
-    API->>Storage: Persist raw uploads
-    API->>Engine: Slice tileset & parse map layers
-    Engine-->>API: Sliced tiles manifest & tile metadata
-    API-->>UI: Tileset sliced & map layout validated
-
-    alt Baseline Procedural Generation (Deterministic CPU)
-        User->>UI: Click "Generate 3D Baseline"
-        UI->>API: POST /api/generation/baseline
-        API->>Engine: Compute normal/depth maps, voxelize meshes, assemble scene
-        Engine->>Storage: Save GLB binary & textures
-        API-->>UI: Generation complete (GLB URL + baseline metrics)
-    else GenAI Diffusion Enhancement
-        User->>UI: Click "Enhance with GenAI" (Local GPU or Colab Token)
-        UI->>API: POST /api/generation/genai
-        API->>GenAI: Dispatch tile stylization & prop synthesis
-        GenAI-->>API: Stylized textures, AI depth, 3D props
-        API->>Engine: Re-assemble scene with AI assets
-        Engine->>Storage: Save enhanced GLB & metadata
-        API-->>UI: Generation complete (Enhanced GLB + comparative metrics)
-    end
-
-    UI->>UI: Render interactive 3D scene in Three.js viewport
-    User->>UI: Download GLB / Asset bundle
-    UI->>API: GET /api/export/{project_id}/glb
-    API-->>User: Binary GLB archive
++-----------------------------------------------------------------------------------------------+
+|                                      RETROFORGE AI UI                                         |
+|      (React 19 + TypeScript + Vite + Tailwind CSS + Lucide + Three.js Viewport)               |
+|                                                                                               |
+|  [2D Tile / Map Inspector]       [Interactive 3D Viewport]         [Telemetry & Metrics]      |
+|  - Slice & palette inspection    - Real-time voxel canvas          - Empirical IoU & SSIM     |
+|  - Layer elevation toggles       - Orbit / wireframe / grid        - Polycount & timing       |
++-----------------------------------------------+-----------------------------------------------+
+                                                | REST API / Static Serving
+                                                v
++-----------------------------------------------------------------------------------------------+
+|                                     FASTAPI BACKEND (CPU)                                     |
+|                                                                                               |
+|  [ API Layer ]                                                                                |
+|    - /api/projects        : Project metadata, lifecycle, and CRUD                             |
+|    - /api/tilesets        : Slice PNG, perceptual hash deduplication, dominant color          |
+|    - /api/maps            : Ingest Tiled JSON/TMX, parse layers & elevations                  |
+|    - /api/generation      : Deterministic baseline runner & Job Bundle exporter               |
+|    - /api/evaluation      : Empirical metric computation (Layout IoU, SSIM, CIEDE2000 ΔE)     |
+|                                                                                               |
+|  [ Deterministic CPU Engine ]                                                                 |
+|    - TileSlicer           : Alpha-aware grid extraction, MD5 hashing, palette quantization    |
+|    - NormalDepthEngine    : Sobel luminance gradients, tangent-space normal maps              |
+|    - BinaryGLTFBuilder    : Low-overhead GLTF 2.0 binary (.glb) packing with PBR materials     |
+|                                                                                               |
+|  [ Portable Job Bundle Engine ]                                                               |
+|    - JobBundleExporter    : Packages input tiles, manifest.json, model configs, SHA-256       |
+|    - JobBundleValidator   : Cryptographic verification, magic bytes, path sanitization        |
++-----------------------------------------------+-----------------------------------------------+
+                                                |
+                     Portable Archive (.rfjob.zip with SHA-256 manifest)
+                                                |
+                                                v
++-----------------------------------------------------------------------------------------------+
+|                        OFFLINE GPU INFERENCE WORKER (Colab / Kaggle)                          |
+|                                                                                               |
+|  [ Input Verification ]                                                                       |
+|    - Checksum validation against manifest.json                                                |
+|                                                                                               |
+|  [ Generative Pipelines ]                                                                     |
+|    - Texture Upscaling   : Stable Diffusion + ControlNet Tile + Pixel Art LoRA                |
+|    - Deep Monocular Depth: Depth Anything v2 (small/base) ONNX or PyTorch                     |
+|    - 3D Prop Generation  : TripoSR / SF3D feed-forward single-image mesh reconstruction       |
+|                                                                                               |
+|  [ Output Packaging ]                                                                         |
+|    - result_manifest.json with hardware telemetry, timestamps, SHA-256 hashes                 |
+|    - result_bundle.zip (textures, normal maps, prop GLBs, scene_enhanced.glb)                |
++-----------------------------------------------------------------------------------------------+
 ```
 
 ---
 
-## 5. Security, Validation, and Privacy
-- **Workspace Privacy:** All projects, assets, and experiment logs remain strictly local unless the user explicitly configures an external endpoint.
-- **Input Validation:**
-  - PNG/JPG magic byte verification on uploads.
-  - JSON schema enforcement on map layouts with maximum dimension guards ($512 \times 512$ tiles).
-  - Sanitized filenames and project UUID identifiers preventing path traversal.
-- **Error Handling:** Graceful degradation; if an external GenAI worker disconnects or runs out of VRAM, the procedural CPU baseline remains intact with descriptive actionable error messages.
+## 3. Portable GPU Inference Job Bundle Specification
+
+Replacing ephemeral, fragile interactive REST bridges (which suffer from tunnel disconnects and rotating IPs), RetroForge AI adopts a **portable, asynchronous, reproducible job bundle workflow**:
+
+### 3.1 Job ID Schema
+- Format: `rfjob_<YYYYMMDD>_<UUID8>` (e.g., `rfjob_20261126_a1b2c3d4`).
+
+### 3.2 Export Bundle (`<job_id>.rfjob.zip`)
+Contains:
+1. `manifest.json`:
+   ```json
+   {
+     "job_id": "rfjob_20261126_a1b2c3d4",
+     "format_version": "1.0.0",
+     "created_at": "2026-11-26T09:30:00Z",
+     "pipeline_type": "full_scene_enhancement",
+     "model_config": {
+       "diffusion_base": "runwayml/stable-diffusion-v1-5",
+       "controlnet": "lllyasviel/control_v11p_sd15_tile",
+       "lora": "pixel-art-v1",
+       "depth_estimator": "depth-anything/Depth-Anything-V2-Small",
+       "prop_reconstructor": "TripoSR"
+     },
+     "hyperparameters": {
+       "prompt": "16-bit retro stone, mossy dungeon, nostalgic lighting",
+       "negative_prompt": "blurry, smooth, photorealistic, noise",
+       "denoise_strength": 0.45,
+       "guidance_scale": 7.5,
+       "num_inference_steps": 25,
+       "seed": 42
+     },
+     "files": [
+       { "path": "inputs/tileset.png", "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", "size_bytes": 14280 },
+       { "path": "inputs/map.json", "sha256": "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a", "size_bytes": 4820 }
+     ]
+   }
+   ```
+2. `inputs/`: Raw tileset PNG, Tiled map JSON, and individual sliced tile images.
+
+### 3.3 Result Bundle (`<job_id>_result.zip`)
+Produced by the Colab/Kaggle notebook and imported into RetroForge AI:
+1. `result_manifest.json`:
+   ```json
+   {
+     "job_id": "rfjob_20261126_a1b2c3d4",
+     "completed_at": "2026-11-26T09:34:20Z",
+     "hardware_telemetry": {
+       "gpu_device": "NVIDIA Tesla T4 (16GB)",
+       "cuda_version": "12.1",
+       "vram_peak_gb": 5.4,
+       "inference_duration_sec": 18.2
+     },
+     "outputs": [
+       { "path": "textures/stylized_atlas.png", "sha256": "...", "size_bytes": 104820 },
+       { "path": "depth/depth_anything_map.png", "sha256": "...", "size_bytes": 65200 },
+       { "path": "props/chest.glb", "sha256": "...", "size_bytes": 45210 },
+       { "path": "scene_enhanced.glb", "sha256": "...", "size_bytes": 245100 }
+     ]
+   }
+   ```
+2. `outputs/`: High-resolution stylized textures, deep monocular depth maps, reconstructed prop GLB meshes, and the assembled enhanced 3D scene.
+
+### 3.4 Local Validation & Security Pipeline
+Before importing any result bundle:
+- **ID Consistency Check:** `result_manifest.job_id == requested_job_id`.
+- **Cryptographic Verification:** SHA-256 hashes of all contained files must match manifest records.
+- **Path Sanitization:** Rejects any relative path containing `..`, absolute drives, or hidden shell files.
+- **Magic Byte Inspection:** Validates binary headers (`\x89PNG` for PNG images, `glTF` for GLB meshes).
+
+---
+
+## 4. Current Implementation Status vs. Planned Roadmap
+
+| Module | Subsystem | Current Status | Notes |
+|---|---|---|---|
+| Project Lifecycle | Backend API | **Implemented** | SQLite database with projects CRUD |
+| Tile Slicing & Hashes | Core CPU | **Implemented** | Alpha checking, MD5 deduplication, dominant color |
+| Normal & Depth Engine | Core CPU | **Implemented** | Sobel luminance pseudo-depth & tangent-space normals |
+| Binary GLTF Builder | Core CPU | **Implemented** | GLTF 2.0 binary packer with positions, normals, UVs |
+| 3D WebGL Viewport | Frontend | **Implemented** | Interactive Canvas with wireframe, isometric grid, and voxel demo |
+| Telemetry & Metrics | Frontend / Backend | **Implemented** | Empirical IoU, SSIM, CIEDE2000 ΔE display |
+| Job Bundle Exporter | Backend / Research | **Planned - Phase 3** | Archive packaging & validation logic |
+| Colab Worker Notebook | Research | **Planned - Phase 3** | Self-contained Python/Jupyter worker script |
+| TripoSR / SF3D Prop Tool | GenAI Hybrid | **Planned - Phase 3** | Mesh extraction for isolated objects |

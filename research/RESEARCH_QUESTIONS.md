@@ -2,31 +2,34 @@
 
 **Project Title:** GenAI-Driven 3D Asset Generation for Retro Game Environments  
 **Author:** Vaibhav Jain  
-**Course:** CSDS4004P - Generative Artificial Intelligence  
+**Course Context:** CSDS4004P - Generative Artificial Intelligence  
 
 ---
 
-## Background & Problem Motivation
-Classic 2D retro games rely on low-resolution pixel grids and indexed color palettes. Translating these assets into modern 3D game engines introduces two critical challenges:
-1. **Geometric Ambiguity:** A single flat 2D pixel-art tile lacks depth, surface relief, and occluded spatial geometry.
-2. **Aesthetic Coherence vs. Fidelity:** Upscaling and stylizing pixel textures using modern generative diffusion models often destroys the nostalgic, quantized pixel aesthetic or warps map grid alignments.
+## Conceptual & Scientific Taxonomy
+
+To ensure scientific precision, this research strictly distinguishes between:
+1. **Input Asset ($I_{\text{2D}}$):** The original discrete 2D pixel-art tileset and orthogonal grid map layout.
+2. **Procedural Baseline ($M_{\text{base}}$):** Deterministic CPU heightfield and voxel extrusion with Sobel gradient-derived surface micro-relief. *Serves as the experimental control baseline, NOT ground truth.*
+3. **GenAI-Enhanced Asset ($M_{\text{ai}}$):** Diffusion-enhanced stylized textures, deep monocular depth fields, and single-image reconstructed 3D meshes.
+4. **Independently Validated Ground Truth ($M_{\text{gt}}$):** External human-modeled 3D remakes or synthetic 3D benchmarks where true 3D geometry is definitively known.
 
 ---
 
 ## Research Questions
 
-### RQ1: Layout & Spatial Preservation
-> *To what extent can an automated dual-stage pipeline (deterministic procedural baseline vs. diffusion-based enhancer) preserve the spatial layout and functional walkability of classic 2D map layouts when converted to 3D scenes?*
-- **Hypothesis:** Grid-aligned voxel extrusion and instanced mesh placement guarantee $100\%$ spatial layout preservation (IoU = 1.0), whereas unconstrained image-to-3D diffusion models suffer from geometric drift and boundary misalignment.
+### RQ1: Spatial Layout Preservation
+> *To what extent does a deterministic procedural baseline preserve functional layout and grid walkability compared to unconstrained generative single-image 3D reconstruction models?*
+- **Hypothesis:** Grid-aligned voxel extrusion guarantees $100\%$ spatial layout preservation ($\text{IoU} = 1.0$), whereas end-to-end neural image-to-3D models suffer from geometric boundary drift and non-planar ground distortions.
 
 ### RQ2: Stylistic Coherence & Palette Preservation
-> *How effectively do ControlNet-conditioned latent diffusion models retain the characteristic retro color palette and semantic identity compared to classical edge-preserving normal synthesis?*
-- **Hypothesis:** Conditioning latent diffusion on low-frequency tile structure via ControlNet tile/canny adapters yields higher perceptual fidelity (measured by SSIM and CLIP visual similarity) while maintaining acceptable color divergence (CIEDE2000 $< 5.0$) relative to the source palette.
+> *How effectively do ControlNet-conditioned latent diffusion models retain the characteristic retro color palette and semantic identity compared to classical luminance-based texture filtering?*
+- **Hypothesis:** Conditioning latent diffusion on low-frequency tile structure via ControlNet tile/canny adapters yields higher perceptual fidelity (measured by SSIM and CLIP visual similarity) while maintaining acceptable color divergence ($\text{CIEDE2000} \le 4.0$) relative to the source palette.
 
-### RQ3: Monocular Depth & Normal Map Synthesis on Pixel Art
-> *Does deep monocular depth estimation (e.g., Depth Anything, MiDaS) outperform classical gradient-based normal synthesis (Sobel/Scharr luminance relief) on discrete, low-resolution pixel art textures?*
-- **Hypothesis:** Deep depth models trained on photorealistic continuous data often produce overly smooth, blurred normals on discrete pixel art, whereas classical morphological edge-preserving operators produce crisper, stylized stepped reliefs suitable for low-poly rendering.
+### RQ3: Micro-Relief Synthesis vs. Learned Monocular Depth
+> *How do classical Sobel/Scharr gradient-based pseudo-depth operators compare against deep monocular depth estimation networks (e.g., Depth Anything v2, MiDaS) when applied to low-resolution pixel art?*
+- **Hypothesis:** Deep depth models trained on continuous photorealistic images tend to over-smooth discrete pixel boundaries, whereas classical edge-preserving gradient operators produce crisper, stylized stepped reliefs suitable for low-poly retro aesthetics.
 
 ### RQ4: Computational Efficiency & Accessibility Trade-offs
-> *What are the runtime latency, memory footprints, and resource trade-offs between local CPU procedural generation and remote GPU diffusion pipelines for indie game rapid prototyping?*
-- **Hypothesis:** The deterministic CPU baseline generates full playable levels in $< 5$ seconds with $< 200$ MB RAM, enabling immediate local iteration on consumer hardware, while the remote GenAI pipeline can be selectively invoked for high-value hero assets.
+> *What are the runtime latency, memory footprints, and resource trade-offs between local CPU procedural generation and asynchronous GPU job bundle pipelines for indie game rapid prototyping?*
+- **Hypothesis:** The deterministic CPU baseline generates playable levels in $< 5$ seconds with $< 200$ MB RAM on standard laptops, while asynchronous GPU job bundles enable high-fidelity neural enhancements on remote Colab/Kaggle workers without requiring local GPUs or fragile live tunnels.
