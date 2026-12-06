@@ -1,0 +1,893 @@
+{
+  "manifest_version": "1.0.0",
+  "stage": "08C",
+  "created_at": "2026-12-06T10:25:33.390917+00:00",
+  "research_question": "RQ3",
+  "total_verified_sources": 6,
+  "total_unavailable_sources": 2,
+  "total_learned_depth_configurations": 12,
+  "total_expected_forward_passes": 31,
+  "fixed_parameters": {
+    "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+    "target_inference_size": 518,
+    "normal_strength": 1.5,
+    "smoothing_radius": 0.5,
+    "depth_encoding": "uint16_16bit",
+    "depth_convention": "higher_is_nearer",
+    "transparent_bg_fill_rgb": [
+      128,
+      128,
+      128
+    ],
+    "depth_upsample_resample": "bicubic",
+    "skip_fully_transparent_tiles": true
+  },
+  "verified_sources": [
+    {
+      "source_id": "env_crypt_6x5__original",
+      "asset_id": "env_crypt_6x5",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "filename": "crypt_tileset_32x32.png",
+      "bundle_input_path": "inputs/original/crypt_tileset_32x32.png",
+      "input_sha256": "05b762343fad5c2e96bf67b25fa113aa25044fb04b6df4faa60677bc91ab2095",
+      "tile_width": 16,
+      "tile_height": 16,
+      "license": "MIT",
+      "provenance": "original_research_tileset",
+      "width": 32,
+      "height": 32,
+      "mode": "RGBA",
+      "grid_rows": 2,
+      "grid_cols": 2,
+      "total_tiles": 4,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 0,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source_id": "env_crypt_6x5__diffusion_s0.4_seed42",
+      "asset_id": "env_crypt_6x5",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_04",
+      "filename": "exp_s08b_04.png",
+      "bundle_input_path": "inputs/diffusion/exp_s08b_04_crypt_tileset_32x32.png",
+      "input_sha256": "7cf9ce837a2236945d85ca0454ceb0305c4c2f128c4d8a59fcbb9efb0b5df0cf",
+      "tile_width": 16,
+      "tile_height": 16,
+      "license": "MIT (derived via runwayml/stable-diffusion-v1-5)",
+      "provenance": "stage08b_genuine_colab_exp_s08b_04_strength0.4_seed42",
+      "width": 32,
+      "height": 32,
+      "mode": "RGBA",
+      "grid_rows": 2,
+      "grid_cols": 2,
+      "total_tiles": 4,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 0,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ]
+    },
+    {
+      "source_id": "env_stone_crypt_16x16__original",
+      "asset_id": "env_stone_crypt_16x16",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "filename": "stone_crypt_tileset_64x64.png",
+      "bundle_input_path": "inputs/original/stone_crypt_tileset_64x64.png",
+      "input_sha256": "81e51d4431cd671b8a232d13fdb5dab7b422a0c6f3ae6bd3d0f683fe639a98d8",
+      "tile_width": 16,
+      "tile_height": 16,
+      "license": "MIT",
+      "provenance": "original_research_tileset",
+      "width": 64,
+      "height": 64,
+      "mode": "RGBA",
+      "grid_rows": 4,
+      "grid_cols": 4,
+      "total_tiles": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 12,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ]
+    },
+    {
+      "source_id": "env_forest_village_24x24__original",
+      "asset_id": "env_forest_village_24x24",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "filename": "forest_village_tileset_64x64.png",
+      "bundle_input_path": "inputs/original/forest_village_tileset_64x64.png",
+      "input_sha256": "3d8c42c7762c40c31fcf249108dbf43c302e5650eb0b0d692c4989c0c4808812",
+      "tile_width": 16,
+      "tile_height": 16,
+      "license": "MIT",
+      "provenance": "original_research_tileset",
+      "width": 64,
+      "height": 64,
+      "mode": "RGBA",
+      "grid_rows": 4,
+      "grid_cols": 4,
+      "total_tiles": 16,
+      "non_empty_tile_count": 5,
+      "empty_tile_count": 11,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source_id": "env_forest_village_24x24__diffusion_s0.4_seed42",
+      "asset_id": "env_forest_village_24x24",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_22",
+      "filename": "exp_s08b_22.png",
+      "bundle_input_path": "inputs/diffusion/exp_s08b_22_forest_village_tileset_64x64.png",
+      "input_sha256": "aad3fd47ec60f7bf1fe2ffe3d75d9253d5290c9848479da8907d8c7f7a643ce0",
+      "tile_width": 16,
+      "tile_height": 16,
+      "license": "MIT (derived via runwayml/stable-diffusion-v1-5)",
+      "provenance": "stage08b_genuine_colab_exp_s08b_22_strength0.4_seed42",
+      "width": 64,
+      "height": 64,
+      "mode": "RGBA",
+      "grid_rows": 4,
+      "grid_cols": 4,
+      "total_tiles": 16,
+      "non_empty_tile_count": 5,
+      "empty_tile_count": 11,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ]
+    },
+    {
+      "source_id": "env_retro_ruins_16x16__original",
+      "asset_id": "env_retro_ruins_16x16",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "filename": "retro_ruins_tileset_64x64.png",
+      "bundle_input_path": "inputs/original/retro_ruins_tileset_64x64.png",
+      "input_sha256": "d5faa6ae935eb73feae2f5b827cec287bdd984194fed508fd7dfef756821e152",
+      "tile_width": 16,
+      "tile_height": 16,
+      "license": "MIT",
+      "provenance": "original_research_tileset",
+      "width": 64,
+      "height": 64,
+      "mode": "RGBA",
+      "grid_rows": 4,
+      "grid_cols": 4,
+      "total_tiles": 16,
+      "non_empty_tile_count": 3,
+      "empty_tile_count": 13,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ]
+    }
+  ],
+  "unavailable_sources": [
+    {
+      "source_id": "env_stone_crypt_16x16__diffusion_s0.4_seed42",
+      "asset_id": "env_stone_crypt_16x16",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_13",
+      "status": "unavailable",
+      "reason": "Stage 08B output classified as 'safety_filtered' (excluded; no silent substitution)."
+    },
+    {
+      "source_id": "env_retro_ruins_16x16__diffusion_s0.4_seed42",
+      "asset_id": "env_retro_ruins_16x16",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_31",
+      "status": "unavailable",
+      "reason": "Stage 08B output classified as 'safety_filtered' (excluded; no silent substitution)."
+    }
+  ],
+  "experiments": [
+    {
+      "experiment_id": "exp_s08c_01",
+      "source_id": "env_crypt_6x5__original",
+      "asset_id": "env_crypt_6x5",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "whole_atlas",
+      "expected_forward_passes": 1,
+      "normalization_method": "whole_atlas_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/crypt_tileset_32x32.png",
+      "input_sha256": "05b762343fad5c2e96bf67b25fa113aa25044fb04b6df4faa60677bc91ab2095",
+      "input_width": 32,
+      "input_height": 32,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 0,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_02",
+      "source_id": "env_crypt_6x5__original",
+      "asset_id": "env_crypt_6x5",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "individual_tile",
+      "expected_forward_passes": 4,
+      "normalization_method": "per_tile_independent_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/crypt_tileset_32x32.png",
+      "input_sha256": "05b762343fad5c2e96bf67b25fa113aa25044fb04b6df4faa60677bc91ab2095",
+      "input_width": 32,
+      "input_height": 32,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 0,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_03",
+      "source_id": "env_crypt_6x5__diffusion_s0.4_seed42",
+      "asset_id": "env_crypt_6x5",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_04",
+      "inference_strategy": "whole_atlas",
+      "expected_forward_passes": 1,
+      "normalization_method": "whole_atlas_minmax_affine_invariant",
+      "bundle_input_path": "inputs/diffusion/exp_s08b_04_crypt_tileset_32x32.png",
+      "input_sha256": "7cf9ce837a2236945d85ca0454ceb0305c4c2f128c4d8a59fcbb9efb0b5df0cf",
+      "input_width": 32,
+      "input_height": 32,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 0,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "provenance": "stage08b_genuine_colab_exp_s08b_04_strength0.4_seed42",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_04",
+      "source_id": "env_crypt_6x5__diffusion_s0.4_seed42",
+      "asset_id": "env_crypt_6x5",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_04",
+      "inference_strategy": "individual_tile",
+      "expected_forward_passes": 4,
+      "normalization_method": "per_tile_independent_minmax_affine_invariant",
+      "bundle_input_path": "inputs/diffusion/exp_s08b_04_crypt_tileset_32x32.png",
+      "input_sha256": "7cf9ce837a2236945d85ca0454ceb0305c4c2f128c4d8a59fcbb9efb0b5df0cf",
+      "input_width": 32,
+      "input_height": 32,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 0,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          1,
+          0
+        ],
+        [
+          1,
+          1
+        ]
+      ],
+      "provenance": "stage08b_genuine_colab_exp_s08b_04_strength0.4_seed42",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_05",
+      "source_id": "env_stone_crypt_16x16__original",
+      "asset_id": "env_stone_crypt_16x16",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "whole_atlas",
+      "expected_forward_passes": 1,
+      "normalization_method": "whole_atlas_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/stone_crypt_tileset_64x64.png",
+      "input_sha256": "81e51d4431cd671b8a232d13fdb5dab7b422a0c6f3ae6bd3d0f683fe639a98d8",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 12,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_06",
+      "source_id": "env_stone_crypt_16x16__original",
+      "asset_id": "env_stone_crypt_16x16",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "individual_tile",
+      "expected_forward_passes": 4,
+      "normalization_method": "per_tile_independent_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/stone_crypt_tileset_64x64.png",
+      "input_sha256": "81e51d4431cd671b8a232d13fdb5dab7b422a0c6f3ae6bd3d0f683fe639a98d8",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 4,
+      "empty_tile_count": 12,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_07",
+      "source_id": "env_forest_village_24x24__original",
+      "asset_id": "env_forest_village_24x24",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "whole_atlas",
+      "expected_forward_passes": 1,
+      "normalization_method": "whole_atlas_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/forest_village_tileset_64x64.png",
+      "input_sha256": "3d8c42c7762c40c31fcf249108dbf43c302e5650eb0b0d692c4989c0c4808812",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 5,
+      "empty_tile_count": 11,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_08",
+      "source_id": "env_forest_village_24x24__original",
+      "asset_id": "env_forest_village_24x24",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "individual_tile",
+      "expected_forward_passes": 5,
+      "normalization_method": "per_tile_independent_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/forest_village_tileset_64x64.png",
+      "input_sha256": "3d8c42c7762c40c31fcf249108dbf43c302e5650eb0b0d692c4989c0c4808812",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 5,
+      "empty_tile_count": 11,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_09",
+      "source_id": "env_forest_village_24x24__diffusion_s0.4_seed42",
+      "asset_id": "env_forest_village_24x24",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_22",
+      "inference_strategy": "whole_atlas",
+      "expected_forward_passes": 1,
+      "normalization_method": "whole_atlas_minmax_affine_invariant",
+      "bundle_input_path": "inputs/diffusion/exp_s08b_22_forest_village_tileset_64x64.png",
+      "input_sha256": "aad3fd47ec60f7bf1fe2ffe3d75d9253d5290c9848479da8907d8c7f7a643ce0",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 5,
+      "empty_tile_count": 11,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "provenance": "stage08b_genuine_colab_exp_s08b_22_strength0.4_seed42",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_10",
+      "source_id": "env_forest_village_24x24__diffusion_s0.4_seed42",
+      "asset_id": "env_forest_village_24x24",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_22",
+      "inference_strategy": "individual_tile",
+      "expected_forward_passes": 5,
+      "normalization_method": "per_tile_independent_minmax_affine_invariant",
+      "bundle_input_path": "inputs/diffusion/exp_s08b_22_forest_village_tileset_64x64.png",
+      "input_sha256": "aad3fd47ec60f7bf1fe2ffe3d75d9253d5290c9848479da8907d8c7f7a643ce0",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 5,
+      "empty_tile_count": 11,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ],
+        [
+          0,
+          3
+        ],
+        [
+          1,
+          0
+        ]
+      ],
+      "provenance": "stage08b_genuine_colab_exp_s08b_22_strength0.4_seed42",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_11",
+      "source_id": "env_retro_ruins_16x16__original",
+      "asset_id": "env_retro_ruins_16x16",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "whole_atlas",
+      "expected_forward_passes": 1,
+      "normalization_method": "whole_atlas_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/retro_ruins_tileset_64x64.png",
+      "input_sha256": "d5faa6ae935eb73feae2f5b827cec287bdd984194fed508fd7dfef756821e152",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 3,
+      "empty_tile_count": 13,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    },
+    {
+      "experiment_id": "exp_s08c_12",
+      "source_id": "env_retro_ruins_16x16__original",
+      "asset_id": "env_retro_ruins_16x16",
+      "source_type": "original",
+      "source_experiment_id": null,
+      "inference_strategy": "individual_tile",
+      "expected_forward_passes": 3,
+      "normalization_method": "per_tile_independent_minmax_affine_invariant",
+      "bundle_input_path": "inputs/original/retro_ruins_tileset_64x64.png",
+      "input_sha256": "d5faa6ae935eb73feae2f5b827cec287bdd984194fed508fd7dfef756821e152",
+      "input_width": 64,
+      "input_height": 64,
+      "tile_width": 16,
+      "tile_height": 16,
+      "non_empty_tile_count": 3,
+      "empty_tile_count": 13,
+      "non_empty_tile_coords": [
+        [
+          0,
+          0
+        ],
+        [
+          0,
+          1
+        ],
+        [
+          0,
+          2
+        ]
+      ],
+      "provenance": "original_research_tileset",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "target_inference_size": 518,
+      "normal_strength": 1.5,
+      "smoothing_radius": 0.5,
+      "depth_encoding": "uint16_16bit",
+      "depth_convention": "higher_is_nearer",
+      "transparent_bg_fill_rgb": [
+        128,
+        128,
+        128
+      ],
+      "depth_upsample_resample": "bicubic",
+      "skip_fully_transparent_tiles": true
+    }
+  ]
+}
