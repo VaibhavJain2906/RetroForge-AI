@@ -1,0 +1,126 @@
+{
+  "extrusion_connectivity_audit": [
+    {
+      "asset_id": "prop_treasure_chest",
+      "raw_vertices": 2392,
+      "raw_indexed_components": 598,
+      "welded_vertices_tol_1e_6": 600,
+      "welded_geometric_components": 1
+    },
+    {
+      "asset_id": "prop_stone_pillar",
+      "raw_vertices": 2536,
+      "raw_indexed_components": 634,
+      "welded_vertices_tol_1e_6": 636,
+      "welded_geometric_components": 1
+    },
+    {
+      "asset_id": "prop_pine_tree",
+      "raw_vertices": 3192,
+      "raw_indexed_components": 798,
+      "welded_vertices_tol_1e_6": 800,
+      "welded_geometric_components": 1
+    }
+  ],
+  "degenerate_face_audit": [
+    {
+      "experiment_id": "exp_s08d_01",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 0,
+      "area_le_1e_9": 11,
+      "scale_norm_area_le_1e_12": 0,
+      "min_area": 2.60078764080518e-11,
+      "bbox_diag": 1.342
+    },
+    {
+      "experiment_id": "exp_s08d_02",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 2,
+      "area_le_1e_9": 20,
+      "scale_norm_area_le_1e_12": 2,
+      "min_area": 1.5987211554602254e-13,
+      "bbox_diag": 1.59689
+    },
+    {
+      "experiment_id": "exp_s08d_03",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 0,
+      "area_le_1e_9": 19,
+      "scale_norm_area_le_1e_12": 0,
+      "min_area": 1.3402282755814454e-11,
+      "bbox_diag": 1.41251
+    },
+    {
+      "experiment_id": "exp_s08d_04",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 0,
+      "area_le_1e_9": 9,
+      "scale_norm_area_le_1e_12": 0,
+      "min_area": 1.6213602682668693e-10,
+      "bbox_diag": 1.08293
+    },
+    {
+      "experiment_id": "exp_s08d_05",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 1,
+      "area_le_1e_9": 7,
+      "scale_norm_area_le_1e_12": 1,
+      "min_area": 3.381207802893166e-13,
+      "bbox_diag": 1.1703
+    },
+    {
+      "experiment_id": "exp_s08d_06",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 0,
+      "area_le_1e_9": 4,
+      "scale_norm_area_le_1e_12": 0,
+      "min_area": 2.0318477803038526e-11,
+      "bbox_diag": 1.11155
+    },
+    {
+      "experiment_id": "exp_s08d_07",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 3,
+      "area_le_1e_9": 26,
+      "scale_norm_area_le_1e_12": 3,
+      "min_area": 3.552713678800501e-15,
+      "bbox_diag": 1.40114
+    },
+    {
+      "experiment_id": "exp_s08d_08",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 0,
+      "area_le_1e_9": 21,
+      "scale_norm_area_le_1e_12": 0,
+      "min_area": 1.3915982081946776e-11,
+      "bbox_diag": 1.39183
+    },
+    {
+      "experiment_id": "exp_s08d_09",
+      "exact_zero_area": 0,
+      "area_le_1e_12": 0,
+      "area_le_1e_9": 13,
+      "scale_norm_area_le_1e_12": 0,
+      "min_area": 1.1805628523375855e-11,
+      "bbox_diag": 1.36265
+    }
+  ],
+  "negative_ssim_audit": [
+    {
+      "asset_id": "prop_treasure_chest",
+      "ssim_zero_masked": -0.069909,
+      "orig_mean_luma": 78.549,
+      "render_mean_luma": 54.606,
+      "luma_covariance": -258.796,
+      "cause": "Dark/flat-shaded A_native render has negative luminance covariance with bright pixel-art sprite across the 256x256 crop."
+    },
+    {
+      "asset_id": "prop_stone_pillar",
+      "ssim_zero_masked": -0.008266,
+      "orig_mean_luma": 79.67,
+      "render_mean_luma": 65.299,
+      "luma_covariance": -63.026,
+      "cause": "Dark/flat-shaded A_native render has negative luminance covariance with bright pixel-art sprite across the 256x256 crop."
+    }
+  ]
+}

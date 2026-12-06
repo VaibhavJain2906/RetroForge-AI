@@ -1,0 +1,54 @@
+[
+  {
+    "variant": "A_original",
+    "unique_meshes": 4,
+    "instantiated_mesh_nodes": 5,
+    "shared_mesh_references_verified": true,
+    "unique_mesh_triangles": 211972,
+    "total_instantiated_triangles": 257080,
+    "material_count": 1,
+    "texture_count": 2,
+    "glb_size_bytes": 4259812,
+    "glb_sha256": "6e55e32ef08c4ac57257043f255383d7aedb233d4917ed579d36be25126dc92d",
+    "export_runtime_s": 0.00232
+  },
+  {
+    "variant": "C_lod_10000",
+    "unique_meshes": 4,
+    "instantiated_mesh_nodes": 5,
+    "shared_mesh_references_verified": true,
+    "unique_mesh_triangles": 30252,
+    "total_instantiated_triangles": 40252,
+    "material_count": 1,
+    "texture_count": 2,
+    "glb_size_bytes": 805796,
+    "glb_sha256": "1c7c82c10fa73efbb7b584e953426ebca509e8ce27b197cbb780071e28641e35",
+    "export_runtime_s": 0.000675
+  },
+  {
+    "variant": "D_lod_5000",
+    "unique_meshes": 4,
+    "instantiated_mesh_nodes": 5,
+    "shared_mesh_references_verified": true,
+    "unique_mesh_triangles": 15252,
+    "total_instantiated_triangles": 20252,
+    "material_count": 1,
+    "texture_count": 2,
+    "glb_size_bytes": 415792,
+    "glb_sha256": "d8f0042a841aad65f0606723b616f59d515f61d77b32533830797acff4029b7a",
+    "export_runtime_s": 0.000387
+  },
+  {
+    "variant": "E_lod_1000",
+    "unique_meshes": 4,
+    "instantiated_mesh_nodes": 5,
+    "shared_mesh_references_verified": true,
+    "unique_mesh_triangles": 3252,
+    "total_instantiated_triangles": 4252,
+    "material_count": 1,
+    "texture_count": 2,
+    "glb_size_bytes": 103756,
+    "glb_sha256": "6037dd792866f59b1e4c72324b553e0d487dbd1be7dec13d17c0f4fb042ffbd2",
+    "export_runtime_s": 0.000218
+  }
+]

@@ -107,6 +107,22 @@
       },
       "summary_json": "research/results/stage08d/stage08d_prop_metrics_summary.json",
       "stage08e_selection_json": "research/results/stage08d/stage08e_selection_candidates.json"
+    },
+    {
+      "experiment_id": "stage08e_mesh_optimization",
+      "stage": "08E",
+      "status": "completed",
+      "research_questions": ["RQ5"],
+      "counts": {
+        "source_meshes": 9,
+        "configurations": 45,
+        "measured_processing_runs": 180,
+        "controlled_renders": 225,
+        "scene_exports": 4
+      },
+      "configs_summary_json": "research/results/stage08e/stage08configs_summary.json",
+      "visual_summary_json": "research/results/stage08e/stage08e_visual_summary.json",
+      "scene_exports_json": "research/results/stage08e/stage08e_scene_exports.json"
     }
   ]
 }

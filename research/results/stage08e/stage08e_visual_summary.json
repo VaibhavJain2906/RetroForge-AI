@@ -1,0 +1,139 @@
+{
+  "grouped_by_variant": {
+    "A_original": {
+      "count": 9,
+      "mean_5view_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "mean_5view_ssim": {
+        "mean": 0.9964,
+        "median": 0.9963,
+        "std": 0.0012,
+        "min": 0.9949,
+        "max": 0.9982
+      },
+      "mean_5view_ciede2000": {
+        "mean": 1.1519,
+        "median": 1.2433,
+        "std": 0.2473,
+        "min": 0.7416,
+        "max": 1.4011
+      }
+    },
+    "B_render_ready": {
+      "count": 9,
+      "mean_5view_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "mean_5view_ssim": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "mean_5view_ciede2000": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "C_lod_10000": {
+      "count": 9,
+      "mean_5view_iou": {
+        "mean": 0.9934,
+        "median": 0.9942,
+        "std": 0.0056,
+        "min": 0.9794,
+        "max": 0.9983
+      },
+      "mean_5view_ssim": {
+        "mean": 0.9891,
+        "median": 0.9917,
+        "std": 0.008,
+        "min": 0.9722,
+        "max": 0.9968
+      },
+      "mean_5view_ciede2000": {
+        "mean": 1.6914,
+        "median": 1.5942,
+        "std": 0.4968,
+        "min": 1.1333,
+        "max": 2.4447
+      }
+    },
+    "D_lod_5000": {
+      "count": 9,
+      "mean_5view_iou": {
+        "mean": 0.9835,
+        "median": 0.9872,
+        "std": 0.0123,
+        "min": 0.96,
+        "max": 0.994
+      },
+      "mean_5view_ssim": {
+        "mean": 0.9788,
+        "median": 0.98,
+        "std": 0.0128,
+        "min": 0.9562,
+        "max": 0.9941
+      },
+      "mean_5view_ciede2000": {
+        "mean": 2.4158,
+        "median": 2.7174,
+        "std": 0.6279,
+        "min": 1.4277,
+        "max": 3.0081
+      }
+    },
+    "E_lod_1000": {
+      "count": 9,
+      "mean_5view_iou": {
+        "mean": 0.9695,
+        "median": 0.9751,
+        "std": 0.0217,
+        "min": 0.9232,
+        "max": 0.9902
+      },
+      "mean_5view_ssim": {
+        "mean": 0.9575,
+        "median": 0.9595,
+        "std": 0.0231,
+        "min": 0.913,
+        "max": 0.9834
+      },
+      "mean_5view_ciede2000": {
+        "mean": 3.9732,
+        "median": 4.3122,
+        "std": 1.1534,
+        "min": 2.2612,
+        "max": 5.875
+      }
+    }
+  },
+  "contact_sheets": [
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_01.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_02.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_03.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_04.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_05.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_06.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_07.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_08.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/contact_sheets/opt_contact_exp_s08d_09.png"
+  ],
+  "pareto_plots": [
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/figures/pareto_reduction_vs_surface_distance.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08e/figures/pareto_reduction_vs_visual_iou.png"
+  ]
+}

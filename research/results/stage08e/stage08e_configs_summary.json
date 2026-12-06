@@ -1,0 +1,285 @@
+{
+  "stage": "08E",
+  "environment": {
+    "timestamp_utc": "2026-12-06T11:01:48.509559+00:00",
+    "os": "macOS-26.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python_version": "3.10.9",
+    "git_revision": "063bffa",
+    "dependencies": {
+      "numpy": "2.2.6",
+      "PIL": "12.3.0",
+      "fastapi": "0.162.5",
+      "pydantic": "2.14.4",
+      "fast_simplification": "0.2.0"
+    }
+  },
+  "total_configurations": 45,
+  "total_measured_processing_runs": 180,
+  "grouped_by_variant": {
+    "A_original": {
+      "source_mesh_count": 9,
+      "triangle_reduction_pct": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "size_reduction_pct": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "norm_chamfer_mean": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "norm_p95_surface_dev": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "norm_hausdorff_approx": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "runtime_mean_s": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "B_render_ready": {
+      "source_mesh_count": 9,
+      "triangle_reduction_pct": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "size_reduction_pct": {
+        "mean": -29.9818,
+        "median": -29.9825,
+        "std": 0.0089,
+        "min": -29.993,
+        "max": -29.9609
+      },
+      "norm_chamfer_mean": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "norm_p95_surface_dev": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "norm_hausdorff_approx": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "runtime_mean_s": {
+        "mean": 0.006,
+        "median": 0.0053,
+        "std": 0.0039,
+        "min": 0.0028,
+        "max": 0.0159
+      }
+    },
+    "C_lod_10000": {
+      "source_mesh_count": 9,
+      "triangle_reduction_pct": {
+        "mean": 74.5944,
+        "median": 77.2748,
+        "std": 11.7233,
+        "min": 55.9627,
+        "max": 92.188
+      },
+      "size_reduction_pct": {
+        "mean": 66.8684,
+        "median": 70.3479,
+        "std": 15.2736,
+        "min": 42.6293,
+        "max": 89.804
+      },
+      "norm_chamfer_mean": {
+        "mean": 0.0001,
+        "median": 0.0002,
+        "std": 0.0,
+        "min": 0.0001,
+        "max": 0.0002
+      },
+      "norm_p95_surface_dev": {
+        "mean": 0.0005,
+        "median": 0.0005,
+        "std": 0.0002,
+        "min": 0.0003,
+        "max": 0.0008
+      },
+      "norm_hausdorff_approx": {
+        "mean": 0.0018,
+        "median": 0.0018,
+        "std": 0.0006,
+        "min": 0.001,
+        "max": 0.0029
+      },
+      "runtime_mean_s": {
+        "mean": 0.2653,
+        "median": 0.2343,
+        "std": 0.1725,
+        "min": 0.1148,
+        "max": 0.6945
+      }
+    },
+    "D_lod_5000": {
+      "source_mesh_count": 9,
+      "triangle_reduction_pct": {
+        "mean": 87.2972,
+        "median": 88.6374,
+        "std": 5.8617,
+        "min": 77.9813,
+        "max": 96.094
+      },
+      "size_reduction_pct": {
+        "mean": 83.3588,
+        "median": 85.1,
+        "std": 7.6741,
+        "min": 71.1903,
+        "max": 94.8797
+      },
+      "norm_chamfer_mean": {
+        "mean": 0.0003,
+        "median": 0.0003,
+        "std": 0.0001,
+        "min": 0.0002,
+        "max": 0.0004
+      },
+      "norm_p95_surface_dev": {
+        "mean": 0.0009,
+        "median": 0.001,
+        "std": 0.0002,
+        "min": 0.0006,
+        "max": 0.0013
+      },
+      "norm_hausdorff_approx": {
+        "mean": 0.0042,
+        "median": 0.004,
+        "std": 0.002,
+        "min": 0.002,
+        "max": 0.0087
+      },
+      "runtime_mean_s": {
+        "mean": 0.1406,
+        "median": 0.1248,
+        "std": 0.093,
+        "min": 0.0603,
+        "max": 0.3726
+      }
+    },
+    "E_lod_1000": {
+      "source_mesh_count": 9,
+      "triangle_reduction_pct": {
+        "mean": 97.4595,
+        "median": 97.7275,
+        "std": 1.1723,
+        "min": 95.5963,
+        "max": 99.2188
+      },
+      "size_reduction_pct": {
+        "mean": 96.556,
+        "median": 96.9185,
+        "std": 1.5894,
+        "min": 94.0402,
+        "max": 98.9408
+      },
+      "norm_chamfer_mean": {
+        "mean": 0.0008,
+        "median": 0.0008,
+        "std": 0.0001,
+        "min": 0.0007,
+        "max": 0.0011
+      },
+      "norm_p95_surface_dev": {
+        "mean": 0.0025,
+        "median": 0.0025,
+        "std": 0.0003,
+        "min": 0.0021,
+        "max": 0.0031
+      },
+      "norm_hausdorff_approx": {
+        "mean": 0.0156,
+        "median": 0.0095,
+        "std": 0.0144,
+        "min": 0.0063,
+        "max": 0.0499
+      },
+      "runtime_mean_s": {
+        "mean": 0.0411,
+        "median": 0.0357,
+        "std": 0.0279,
+        "min": 0.018,
+        "max": 0.1113
+      }
+    }
+  },
+  "derived_artifact_hashes": {
+    "exp_s08d_01__B_render_ready": "db533613050bfaccc06be8581c128e5281ec1bab68876ecd10f1fcfd79dd4052",
+    "exp_s08d_01__C_lod_10000": "430b62c8928fea44d4e003b220b34d18ce25ceb35f3ba49557437e00e8c70072",
+    "exp_s08d_01__D_lod_5000": "2ce112835607afa12fde0135d9d0f877404bfd877953abc53b657794748c8fc4",
+    "exp_s08d_01__E_lod_1000": "cb473b7f3b6f1c610b2c014095e6bf247975ca9a888c25d60365842cc33ea68b",
+    "exp_s08d_02__B_render_ready": "248f87c1f27a7801c64833fab4a8c918f2e9b9ed93290460ad889bc46722f81a",
+    "exp_s08d_02__C_lod_10000": "270eda9eddb6e5cae1544e96a4ec8fe57ab8b0d7407c5199a0677b790dc5c7e3",
+    "exp_s08d_02__D_lod_5000": "0d0eed7f23fa1ba92ba5031731d14f79432197d1d7fa32d0d8d2e999f3fe1687",
+    "exp_s08d_02__E_lod_1000": "8f60852ca83ce3502e3b6d27ee03492b1f743d9c539e499b4b56462970497ca4",
+    "exp_s08d_03__B_render_ready": "be36418bea11ef7ebadf0142b147e5ca13379675168dbd12593b30bb842bff90",
+    "exp_s08d_03__C_lod_10000": "bc2295bce06c3f9ae450f23ed3bdbf9f931adb6906f119d3b32fe988cdcb9045",
+    "exp_s08d_03__D_lod_5000": "266f62727525ee1afd44817fdd2c430c949c06770bef3e3cd4df522318407376",
+    "exp_s08d_03__E_lod_1000": "984932679c40b1afa35d8ea6b85c700986db801669a6548c678d9a6d197e1b2f",
+    "exp_s08d_04__B_render_ready": "2423d65819878683dfcffe18c6b01fe052b7b96f070cb0e83d9981d0c7567f27",
+    "exp_s08d_04__C_lod_10000": "817fcc17a69bef1ba53fb28aed0060d33409888d4aede2615e7a210bb3054004",
+    "exp_s08d_04__D_lod_5000": "f1b8339b1da6079b609dce665c07d7faa6c6f5101d6f542fad6114a29c82512c",
+    "exp_s08d_04__E_lod_1000": "3f365d8769a428a4706109ab265332bff2be2e436fe3828e52123474f773912e",
+    "exp_s08d_05__B_render_ready": "80c4983fbeead97e77ebe2dd1bd7d957ad8eeb8f1277fddebcc17bf919c72ba1",
+    "exp_s08d_05__C_lod_10000": "47e0118b87138886f0c459e852368927196fac109880698e82f6f8f52bdd6054",
+    "exp_s08d_05__D_lod_5000": "0543ba47044f09a83327e7a4aa57f49599bd1f65eecd10db9c84d19be61c98a2",
+    "exp_s08d_05__E_lod_1000": "a838f027c36c9327011385ec6164cec9f68e27be9bf090c163b0889f6213ad4c",
+    "exp_s08d_06__B_render_ready": "10799b6dc15f6eda97a4f127fd3fc6a8a15e6f19e01699275f89e4a0317b1b16",
+    "exp_s08d_06__C_lod_10000": "32b8e8f17c1c4276540e3a8846b7c816f51b9f5537dc58c251b163fd3ee2d7c2",
+    "exp_s08d_06__D_lod_5000": "a92ecf0a1b2ed1e995c0721646a980f910eab565f739b224fc69fc8b83b817ed",
+    "exp_s08d_06__E_lod_1000": "863d3a4a5469b726aa269fb8672af72d45e1b6882d38fb96769f236482b73c8b",
+    "exp_s08d_07__B_render_ready": "8bff09f1f3bfe763c41a4d7662f9e84dc0d4c4991a45a1dfb5b679a60cd623da",
+    "exp_s08d_07__C_lod_10000": "9d2df4a91abff061a4751137b92115a09a51700d3f5edddc32fdcda557132684",
+    "exp_s08d_07__D_lod_5000": "ed456a45b4f5be5311cff3f2ff91f14a4f19e790a88a7d177c4a45b468058093",
+    "exp_s08d_07__E_lod_1000": "9feb20ec3ca1764dfca403fc61e74debd4f3074087211a7b1292cfb04611f5bc",
+    "exp_s08d_08__B_render_ready": "d8ef7d7903816d4d819d1323d44b24e53058c855643a2c7b86a6f7f68d2533fa",
+    "exp_s08d_08__C_lod_10000": "e3ccd539b019c8ec974b9c25f2a6a3dc4cef63f71595240ec2a469aae8080f93",
+    "exp_s08d_08__D_lod_5000": "113b63d414cb81816fa14a886638cc6dab258ae378cd0050cf75274aac94618f",
+    "exp_s08d_08__E_lod_1000": "926c7a38f309150bdab45c8c9321609d4596e334d736b7b9ea13b6c0da02a283",
+    "exp_s08d_09__B_render_ready": "f3ab39b797958df248cdb706eab3f6231421d2a5eae93b090da81870d6dedfbf",
+    "exp_s08d_09__C_lod_10000": "2ee66cf9f207dce73a7700949e750b455174fa329060457ac700970f7049e324",
+    "exp_s08d_09__D_lod_5000": "3d20980b4d58cee217b2bd7ef914c532a2eac36b83718bcd93a3c88f7a606127",
+    "exp_s08d_09__E_lod_1000": "38d2c3a29ae438c8250b57a2fb1d391c06112a970be10addfa9cd2cad036eb3c"
+  }
+}
