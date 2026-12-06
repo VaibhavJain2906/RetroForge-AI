@@ -1,0 +1,64 @@
+{
+  "resolution": [
+    640,
+    640
+  ],
+  "fov_deg": 45,
+  "tone_mapping": "ACESFilmicToneMapping",
+  "exposure": 1.15,
+  "light_rigs": {
+    "key_left_iso": {
+      "camera": [
+        12.0,
+        10.0,
+        12.0
+      ],
+      "target": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "key_pos": [
+        -8.0,
+        9.0,
+        6.0
+      ],
+      "key_int": 2.0
+    },
+    "grazing_right_iso": {
+      "camera": [
+        12.0,
+        10.0,
+        12.0
+      ],
+      "target": [
+        0.0,
+        0.5,
+        0.0
+      ],
+      "key_pos": [
+        10.0,
+        3.0,
+        -6.0
+      ],
+      "key_int": 2.2
+    }
+  },
+  "methods": [
+    "A_no_normal",
+    "B_sobel_atlas_wide",
+    "C_sobel_tile_aware",
+    "D_whole_atlas_aw",
+    "E_whole_atlas_ta",
+    "F_indiv_tile_aw",
+    "G_indiv_tile_ta"
+  ],
+  "sources": [
+    "env_crypt_6x5__original",
+    "env_crypt_6x5__diffusion_s0.4_seed42",
+    "env_stone_crypt_16x16__original",
+    "env_forest_village_24x24__original",
+    "env_forest_village_24x24__diffusion_s0.4_seed42",
+    "env_retro_ruins_16x16__original"
+  ]
+}

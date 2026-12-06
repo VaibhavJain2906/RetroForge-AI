@@ -1,0 +1,12 @@
+{
+  "archive_filename": "stage08c_depth_results.zip",
+  "archive_sha256": "5f8fb48b1bb60d2996eb3d70796de3e2f7661168861889692902eb2e7877eeb2",
+  "unpacked_dir": "research/results/stage08c/original_run/unpacked",
+  "total_configurations": 12,
+  "total_forward_passes": 31,
+  "total_output_files": 60,
+  "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+  "model_commit_hash": null,
+  "hardware": "Tesla T4 (14.56 GB VRAM)",
+  "notes": "Immutable archive of the genuine Stage 08C Google Colab Depth Anything V2 batch benchmark. Do not modify or overwrite."
+}

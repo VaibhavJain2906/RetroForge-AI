@@ -65,6 +65,26 @@
       "status": "proposed_not_executed",
       "research_questions": ["RQ2"],
       "matrix_json": "research/results/stage08b/stage08b_v2_followup_matrix.json"
+    },
+    {
+      "experiment_id": "stage08c_depth_benchmark",
+      "stage": "08C",
+      "status": "completed",
+      "research_questions": ["RQ3"],
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "model_commit_hash": null,
+      "hardware": "Google Colab Tesla T4 (14.56 GB VRAM)",
+      "input_bundle": "research/bundles/stage08c_depth_experiments.zip",
+      "archived_result_zip": "research/results/stage08c/original_run/stage08c_depth_results.zip",
+      "archived_result_sha256": "5f8fb48b1bb60d2996eb3d70796de3e2f7661168861889692902eb2e7877eeb2",
+      "counts": {
+        "configurations_completed": 12,
+        "forward_passes": 31,
+        "output_files": 60,
+        "unavailable_diffusion_sources": 2
+      },
+      "summary_json": "research/results/stage08c/stage08c_depth_metrics_summary.json",
+      "boundary_and_norm_audit_json": "research/results/stage08c/stage08c_boundary_and_norm_audit.json"
     }
   ]
 }

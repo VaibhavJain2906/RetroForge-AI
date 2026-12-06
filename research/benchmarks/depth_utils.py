@@ -36,7 +36,7 @@ def safe_minmax_normalize(arr: np.ndarray) -> np.ndarray:
 def encode_depth_16bit(depth_norm: np.ndarray) -> Image.Image:
     """Encode normalized [0, 1] float32 depth to lossless 16-bit PNG ('I;16')."""
     u16 = np.round(np.clip(depth_norm, 0.0, 1.0) * 65535.0).astype(np.uint16)
-    return Image.fromarray(u16, mode="I;16")
+    return Image.fromarray(u16)
 
 
 def encode_normals_rgb8(normals_f32: np.ndarray) -> Image.Image:

@@ -1,0 +1,423 @@
+{
+  "stage": "08C",
+  "environment": {
+    "timestamp_utc": "2026-12-06T10:35:33.345802+00:00",
+    "os": "macOS-26.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python_version": "3.10.9",
+    "git_revision": "81ab869",
+    "dependencies": {
+      "numpy": "2.2.6",
+      "PIL": "12.3.0",
+      "fastapi": "0.162.5",
+      "pydantic": "2.14.4",
+      "fast_simplification": "0.2.0"
+    }
+  },
+  "hardware": {
+    "device": "cuda",
+    "gpu_model": "Tesla T4",
+    "vram_total_gb": 14.56,
+    "vram_free_gb": 14.13,
+    "cuda_capability": [
+      7,
+      5
+    ]
+  },
+  "dependencies": {
+    "python": "3.13.16",
+    "pytorch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "transformers": "5.26.0",
+    "torchvision": "0.29.2+cu132",
+    "pillow": "11.3.0",
+    "numpy": "2.4.6",
+    "scipy": "1.18.1"
+  },
+  "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+  "model_commit_hash": null,
+  "model_load_time_s": 4.5951,
+  "warmup_time_s": 3.3783,
+  "audit": {
+    "total_planned": 12,
+    "completed_verified": 12,
+    "failed_count": 0,
+    "failed_ids": [],
+    "missing_count": 0,
+    "missing_ids": [],
+    "duplicate_count": 0,
+    "duplicate_ids": []
+  },
+  "unavailable_sources": [
+    {
+      "source_id": "env_stone_crypt_16x16__diffusion_s0.4_seed42",
+      "asset_id": "env_stone_crypt_16x16",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_13",
+      "status": "unavailable",
+      "reason": "Stage 08B output classified as 'safety_filtered' (excluded; no silent substitution)."
+    },
+    {
+      "source_id": "env_retro_ruins_16x16__diffusion_s0.4_seed42",
+      "asset_id": "env_retro_ruins_16x16",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_31",
+      "status": "unavailable",
+      "reason": "Stage 08B output classified as 'safety_filtered' (excluded; no silent substitution)."
+    }
+  ],
+  "grouped_summary": {
+    "sobel_pseudo_relief__none__atlas_wide": {
+      "count": 6,
+      "within_tile_depth_std_mean": {
+        "mean": 0.1133,
+        "median": 0.1124,
+        "std": 0.0181,
+        "min": 0.0843,
+        "max": 0.1342
+      },
+      "tile_boundary_depth_l1": {
+        "mean": 0.132,
+        "median": 0.1513,
+        "std": 0.0548,
+        "min": 0.0633,
+        "max": 0.184
+      },
+      "tile_boundary_normal_deg": {
+        "mean": 6.9249,
+        "median": 8.2963,
+        "std": 2.6114,
+        "min": 3.4692,
+        "max": 9.1138
+      },
+      "normal_length_max_err": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "mean_surface_gradient_mag": {
+        "mean": 0.0914,
+        "median": 0.0936,
+        "std": 0.0143,
+        "min": 0.0691,
+        "max": 0.1084
+      },
+      "angular_diff_vs_sobel_mean_deg": null,
+      "edge_alignment_corr": {
+        "mean": 0.973,
+        "median": 1.0,
+        "std": 0.0544,
+        "min": 0.8641,
+        "max": 1.0
+      },
+      "inference_time_s": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "sobel_pseudo_relief__none__tile_aware": {
+      "count": 6,
+      "within_tile_depth_std_mean": {
+        "mean": 0.1133,
+        "median": 0.1124,
+        "std": 0.0181,
+        "min": 0.0843,
+        "max": 0.1342
+      },
+      "tile_boundary_depth_l1": {
+        "mean": 0.132,
+        "median": 0.1513,
+        "std": 0.0548,
+        "min": 0.0633,
+        "max": 0.184
+      },
+      "tile_boundary_normal_deg": {
+        "mean": 7.2103,
+        "median": 7.6695,
+        "std": 3.2807,
+        "min": 3.2866,
+        "max": 10.618
+      },
+      "normal_length_max_err": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "mean_surface_gradient_mag": {
+        "mean": 0.0914,
+        "median": 0.0936,
+        "std": 0.0143,
+        "min": 0.0691,
+        "max": 0.1084
+      },
+      "angular_diff_vs_sobel_mean_deg": null,
+      "edge_alignment_corr": {
+        "mean": 0.973,
+        "median": 1.0,
+        "std": 0.0544,
+        "min": 0.8641,
+        "max": 1.0
+      },
+      "inference_time_s": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      }
+    },
+    "depth_anything_v2__whole_atlas__atlas_wide": {
+      "count": 6,
+      "within_tile_depth_std_mean": {
+        "mean": 0.0921,
+        "median": 0.0841,
+        "std": 0.033,
+        "min": 0.049,
+        "max": 0.1354
+      },
+      "tile_boundary_depth_l1": {
+        "mean": 0.0327,
+        "median": 0.0101,
+        "std": 0.037,
+        "min": 0.0069,
+        "max": 0.083
+      },
+      "tile_boundary_normal_deg": {
+        "mean": 1.0432,
+        "median": 0.8107,
+        "std": 0.7998,
+        "min": 0.2609,
+        "max": 2.2767
+      },
+      "normal_length_max_err": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "mean_surface_gradient_mag": {
+        "mean": 0.0341,
+        "median": 0.0341,
+        "std": 0.0063,
+        "min": 0.0256,
+        "max": 0.0448
+      },
+      "angular_diff_vs_sobel_mean_deg": {
+        "mean": 5.9241,
+        "median": 5.9249,
+        "std": 0.8349,
+        "min": 4.8016,
+        "max": 6.905
+      },
+      "edge_alignment_corr": {
+        "mean": 0.3644,
+        "median": 0.3432,
+        "std": 0.1793,
+        "min": 0.1415,
+        "max": 0.6218
+      },
+      "inference_time_s": {
+        "mean": 0.0466,
+        "median": 0.0412,
+        "std": 0.0135,
+        "min": 0.0367,
+        "max": 0.072
+      }
+    },
+    "depth_anything_v2__whole_atlas__tile_aware": {
+      "count": 6,
+      "within_tile_depth_std_mean": {
+        "mean": 0.0921,
+        "median": 0.0841,
+        "std": 0.033,
+        "min": 0.049,
+        "max": 0.1354
+      },
+      "tile_boundary_depth_l1": {
+        "mean": 0.0327,
+        "median": 0.0101,
+        "std": 0.037,
+        "min": 0.0069,
+        "max": 0.083
+      },
+      "tile_boundary_normal_deg": {
+        "mean": 1.6398,
+        "median": 0.7305,
+        "std": 1.6349,
+        "min": 0.4051,
+        "max": 4.223
+      },
+      "normal_length_max_err": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "mean_surface_gradient_mag": {
+        "mean": 0.0341,
+        "median": 0.0341,
+        "std": 0.0063,
+        "min": 0.0256,
+        "max": 0.0448
+      },
+      "angular_diff_vs_sobel_mean_deg": {
+        "mean": 4.1809,
+        "median": 4.1902,
+        "std": 0.7336,
+        "min": 3.2736,
+        "max": 5.0495
+      },
+      "edge_alignment_corr": {
+        "mean": 0.3644,
+        "median": 0.3432,
+        "std": 0.1793,
+        "min": 0.1415,
+        "max": 0.6218
+      },
+      "inference_time_s": {
+        "mean": 0.0466,
+        "median": 0.0412,
+        "std": 0.0135,
+        "min": 0.0367,
+        "max": 0.072
+      }
+    },
+    "depth_anything_v2__individual_tile__atlas_wide": {
+      "count": 6,
+      "within_tile_depth_std_mean": {
+        "mean": 0.252,
+        "median": 0.2562,
+        "std": 0.011,
+        "min": 0.2345,
+        "max": 0.2631
+      },
+      "tile_boundary_depth_l1": {
+        "mean": 0.1938,
+        "median": 0.195,
+        "std": 0.044,
+        "min": 0.1192,
+        "max": 0.2517
+      },
+      "tile_boundary_normal_deg": {
+        "mean": 5.8332,
+        "median": 5.5566,
+        "std": 1.3617,
+        "min": 4.5169,
+        "max": 8.0995
+      },
+      "normal_length_max_err": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "mean_surface_gradient_mag": {
+        "mean": 0.1093,
+        "median": 0.1092,
+        "std": 0.0141,
+        "min": 0.0892,
+        "max": 0.127
+      },
+      "angular_diff_vs_sobel_mean_deg": {
+        "mean": 9.6214,
+        "median": 9.7118,
+        "std": 1.0167,
+        "min": 8.2338,
+        "max": 11.1591
+      },
+      "edge_alignment_corr": {
+        "mean": 0.3565,
+        "median": 0.3508,
+        "std": 0.1559,
+        "min": 0.1688,
+        "max": 0.623
+      },
+      "inference_time_s": {
+        "mean": 0.21,
+        "median": 0.2113,
+        "std": 0.0463,
+        "min": 0.1317,
+        "max": 0.2586
+      }
+    },
+    "depth_anything_v2__individual_tile__tile_aware": {
+      "count": 6,
+      "within_tile_depth_std_mean": {
+        "mean": 0.252,
+        "median": 0.2562,
+        "std": 0.011,
+        "min": 0.2345,
+        "max": 0.2631
+      },
+      "tile_boundary_depth_l1": {
+        "mean": 0.1938,
+        "median": 0.195,
+        "std": 0.044,
+        "min": 0.1192,
+        "max": 0.2517
+      },
+      "tile_boundary_normal_deg": {
+        "mean": 9.4645,
+        "median": 8.2542,
+        "std": 2.2398,
+        "min": 7.688,
+        "max": 13.1163
+      },
+      "normal_length_max_err": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "mean_surface_gradient_mag": {
+        "mean": 0.1093,
+        "median": 0.1092,
+        "std": 0.0141,
+        "min": 0.0892,
+        "max": 0.127
+      },
+      "angular_diff_vs_sobel_mean_deg": {
+        "mean": 8.6929,
+        "median": 8.6785,
+        "std": 1.1313,
+        "min": 6.7669,
+        "max": 10.1604
+      },
+      "edge_alignment_corr": {
+        "mean": 0.3565,
+        "median": 0.3508,
+        "std": 0.1559,
+        "min": 0.1688,
+        "max": 0.623
+      },
+      "inference_time_s": {
+        "mean": 0.21,
+        "median": 0.2113,
+        "std": 0.0463,
+        "min": 0.1317,
+        "max": 0.2586
+      }
+    }
+  },
+  "contact_sheets": [
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/contact_sheets/depth_contact_env_crypt_6x5__original.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/contact_sheets/depth_contact_env_crypt_6x5__diffusion_s0.4_seed42.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/contact_sheets/depth_contact_env_stone_crypt_16x16__original.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/contact_sheets/depth_contact_env_forest_village_24x24__original.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/contact_sheets/depth_contact_env_forest_village_24x24__diffusion_s0.4_seed42.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/contact_sheets/depth_contact_env_retro_ruins_16x16__original.png"
+  ],
+  "render_3d_hook": "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08c/renders_3d/stage08c_3d_render_hook.json"
+}

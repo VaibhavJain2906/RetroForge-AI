@@ -1,0 +1,67 @@
+{
+  "stage": "08C",
+  "purpose": "controlled_3d_normal_comparison",
+  "methods": [
+    "no_normal_map",
+    "sobel_pseudo_relief",
+    "whole_atlas_learned_depth",
+    "individual_tile_learned_depth"
+  ],
+  "controlled_render_settings": {
+    "resolution": [
+      640,
+      640
+    ],
+    "fov_deg": 45,
+    "tone_mapping": "ACESFilmicToneMapping",
+    "exposure": 1.15,
+    "lights": [
+      {
+        "name": "key_left",
+        "position": [
+          -5,
+          7,
+          5
+        ],
+        "intensity": 1.8
+      },
+      {
+        "name": "key_right",
+        "position": [
+          5,
+          7,
+          -5
+        ],
+        "intensity": 1.8
+      },
+      {
+        "name": "grazing_low",
+        "position": [
+          8,
+          2,
+          4
+        ],
+        "intensity": 1.6
+      }
+    ]
+  },
+  "verified_run_count": 12,
+  "unavailable_sources": [
+    {
+      "source_id": "env_stone_crypt_16x16__diffusion_s0.4_seed42",
+      "asset_id": "env_stone_crypt_16x16",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_13",
+      "status": "unavailable",
+      "reason": "Stage 08B output classified as 'safety_filtered' (excluded; no silent substitution)."
+    },
+    {
+      "source_id": "env_retro_ruins_16x16__diffusion_s0.4_seed42",
+      "asset_id": "env_retro_ruins_16x16",
+      "source_type": "diffusion_enhanced",
+      "source_experiment_id": "exp_s08b_31",
+      "status": "unavailable",
+      "reason": "Stage 08B output classified as 'safety_filtered' (excluded; no silent substitution)."
+    }
+  ]
+}
