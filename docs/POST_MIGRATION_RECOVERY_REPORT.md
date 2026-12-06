@@ -19,7 +19,7 @@
 | **Python** | Python 3.10.9 (`/Library/Frameworks/Python.framework/Versions/3.10/bin/python3`) |
 | **Node.js & npm** | Node.js `v24.13.1`, npm `11.8.0` |
 | **Git** | `git version 2.50.1 (Apple Git-155)` |
-| **Project Root** | `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI` |
+| **Project Root** | `<REPO_ROOT>` |
 
 **Local GPU Inference Assessment:** The new host is an Apple M3 MacBook Air without CUDA and with only 5.1 GiB of free disk space. Local Stable Diffusion / Depth Anything V2 GPU execution is **not recommended** on this machine; **continue using Google Colab (Tesla T4)** via the portable `.rfjob.zip` / `.rfdjob.zip` job-bundle workflow.
 
@@ -27,7 +27,7 @@
 
 ## 2. Repository Location and Git Status
 
-- **Repository Root:** `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI` (`.git` intact)
+- **Repository Root:** `<REPO_ROOT>` (`.git` intact)
 - **Current Branch:** `master`
 - **Remotes:** None configured (`git remote -v` returned empty)
 - **Uncommitted Changes:** 2 tracked files had CRLF/LF line-ending differences only (`git diff --ignore-cr-at-eol --stat` returned empty):
@@ -48,7 +48,7 @@
 
 ## 4. Recovered Directory Structure
 
-Top-level directories in `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI`:
+Top-level directories in `<REPO_ROOT>`:
 - `backend/` (`app/`, `tests/`, `storage/`, `requirements.txt`, `requirements-gpu.txt`, `pyproject.toml`, `.venv/`, `.venv_mac/`)
 - `frontend/` (`src/`, `public/`, `dist/`, `node_modules/`, `package.json`, `package-lock.json`, `vite.config.ts`, `tsconfig.json`)
 - `notebooks/` (`retroforge_diffusion_worker.ipynb`, `retroforge_depth_worker.ipynb`, `result_bundle_rfjob_ebf23c1e.zip`, `sample_stage05.rfjob.zip`)
@@ -84,7 +84,7 @@ Top-level directories in `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI`:
 - **SQLite Database:** `backend/storage/retroforge.db` (196 KB)
 - **Integrity Check:** `PRAGMA integrity_check` returned `ok`.
 - **Table Counts:** `projects`: 10 rows | `tilesets`: 13 rows | `maps`: 8 rows | `generation_jobs`: 19 rows | `evaluations`: 0 rows.
-- **Path Migration Repair:** All 13 `tilesets` rows and 8 `maps` rows originally stored Windows absolute paths (`D:\Gen Ai\RetroForge-AI\...`). After creating a full backup at `backend/storage/retroforge.db.bak_windows_migration`, all 13 tileset paths and 8 map paths were updated to `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/...` and verified to exist on disk (`13/13` and `8/8`).
+- **Path Migration Repair:** All 13 `tilesets` rows and 8 `maps` rows originally stored Windows absolute paths (`D:\Gen Ai\RetroForge-AI\...`). After creating a full backup at `backend/storage/retroforge.db.bak_windows_migration`, all 13 tileset paths and 8 map paths were updated to relative/POSIX workspace paths and verified to exist on disk (`13/13` and `8/8`).
 - **Recoverable Projects:** All 10 projects are recoverable, including `proj_c75d3c5b` (`Stage 05 Diffusion Studio`), which retains its baseline `scene.glb` (17,096 B), AI-enhanced `scene_ai_enhanced.glb` (20,320 B), learned-depth `scene_learned_depth.glb` (19,424 B), depth preview/16-bit/normal PNGs, and job manifests.
 
 ---
@@ -152,20 +152,14 @@ Top-level directories in `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI`:
 ## 13. Actual Screenshots
 
 Captured from live `http://localhost:3000/` during this audit:
-- [01_dashboard.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/01_dashboard.png)
-- [02_studio_baseline.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/02_studio_baseline.png)
-- [03_studio_ai_diffusion.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/03_studio_ai_diffusion.png)
-- [04_studio_learned_depth.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/04_studio_learned_depth.png)
-- [05_fixed_compare.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/05_fixed_compare.png)
-- [06_evaluation.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/06_evaluation.png)
-- [07_export.png](file:///Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/screenshots/07_export.png)
+- `01_dashboard.png` .. `07_export.png` (captured during post-migration verification)
 
 ---
 
 ## 14. Repairs Performed
 
 1. Created non-destructive SQLite backup: `backend/storage/retroforge.db.bak_windows_migration`.
-2. Migrated `filepath` column in `retroforge.db` from `D:\Gen Ai\RetroForge-AI\...` to `/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/...` across 13/13 `tilesets` and 8/8 `maps`.
+2. Migrated `filepath` column in `retroforge.db` from `D:\Gen Ai\RetroForge-AI\...` to POSIX workspace paths across 13/13 `tilesets` and 8/8 `maps`.
 3. Created fresh macOS CPU virtual environment `backend/.venv_mac` (leaving original Windows `backend/.venv` untouched) and installed `backend/requirements.txt` + `playwright`.
 4. Restored macOS `darwin-arm64` frontend dependencies via `npm --prefix frontend ci`.
 

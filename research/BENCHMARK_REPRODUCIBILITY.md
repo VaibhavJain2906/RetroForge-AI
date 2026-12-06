@@ -5,15 +5,15 @@ All Stage 08A CPU benchmarks run deterministically from the repository root with
 
 ```bash
 # RQ1: Procedural Geometry Efficiency (3 warm-up + 10 measured runs per mode across 4 environments)
-"/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/backend/.venv_mac/bin/python" \
+"python3" \
   "RetroForge-AI/research/benchmarks/run_procedural_benchmark.py"
 
 # RQ5: Preliminary TripoSR Chest Simplification (1 warm-up + 5 measured runs per variant, N=5000, seed=42)
-"/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/backend/.venv_mac/bin/python" \
+"python3" \
   "RetroForge-AI/research/benchmarks/run_mesh_opt_benchmark.py"
 
 # Controlled 4-View Renders (requires backend on :8000 and frontend on :3000)
-"/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/backend/.venv_mac/bin/python" \
+"python3" \
   "RetroForge-AI/research/benchmarks/controlled_render.py"
 ```
 

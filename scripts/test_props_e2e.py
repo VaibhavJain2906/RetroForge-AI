@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "backend"))
 from app.core.gltf_exporter import BinaryGLTFBuilder
 from app.core.mesh_validator import GLBMeshValidator
 
-OUT_DIR = Path("/Users/ambrish/.gemini/antigravity/brain/1772d96d-dc4a-4328-abcd-824458875302/scratch/stage06b_screenshots")
+OUT_DIR = Path("/tmp/retroforge_stage06b_screenshots")
 OUT_DIR.mkdir(parents=True, exist_ok=True)
 CHROME_PATH = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 API = "http://127.0.0.1:8000/api"
