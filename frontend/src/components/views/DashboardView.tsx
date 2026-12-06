@@ -1,284 +1,419 @@
-import React from 'react';
+import React, { useMemo, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
+import { useToast } from '../../context/ToastContext';
+import { api } from '../../services/api';
+import { Project } from '../../types';
 import { Button } from '../common/Button';
-import { Badge } from '../common/Badge';
-import { 
-  FolderPlus, 
-  Layers, 
-  Box, 
-  Calendar, 
-  ArrowRight, 
-  Trash2, 
-  Cpu, 
-  Activity, 
-  FileCode2, 
-  Sparkles,
-  MapPin,
-  ShieldAlert
+import { Modal } from '../common/Modal';
+import { EmptyState } from '../common/EmptyState';
+import { StatusIndicator, StatusTone } from '../common/StatusIndicator';
+import {
+  FolderPlus,
+  DownloadCloud,
+  Search,
+  Trash2,
+  ArrowRight,
+  FolderOpen,
+  Grid3X3,
 } from 'lucide-react';
 
 interface DashboardViewProps {
   onOpenCreateProject: () => void;
 }
 
+type SortKey = 'updated' | 'name' | 'status';
+
+const SAMPLE_ENVIRONMENTS = [
+  {
+    id: 'demo_stone_crypt',
+    name: 'Demo: Stone Crypt',
+    dimensions: '16×16 tiles',
+    summary: 'Procedural dungeon walls, flagstone floor, and stone relief baseline.',
+  },
+  {
+    id: 'demo_forest_village',
+    name: 'Demo: Forest Village',
+    dimensions: '16×16 tiles',
+    summary: 'Multi-tile terrain with foliage, paths, and village structures.',
+  },
+  {
+    id: 'demo_retro_ruins',
+    name: 'Demo: Retro Ruins',
+    dimensions: '16×16 tiles',
+    summary: 'Weathered masonry tileset and multi-layer elevation layout.',
+  },
+];
+
+function isDemoProject(proj: Project): boolean {
+  return proj.id.startsWith('demo_') || proj.name.startsWith('Demo:') || Boolean(proj.metadata?.is_demo);
+}
+
+function getProjectStatus(proj: Project): { tone: StatusTone; label: string } {
+  if (proj.status === 'error') return { tone: 'error', label: 'Error' };
+  if (proj.status === 'processing') return { tone: 'processing', label: 'Processing' };
+  if (proj.status === 'completed') return { tone: 'success', label: 'Terrain ready' };
+  if (proj.has_tileset && proj.has_map) return { tone: 'success', label: 'Assets ready' };
+  if (proj.has_tileset || proj.has_map) return { tone: 'warning', label: 'Partial assets' };
+  return { tone: 'neutral', label: 'Empty' };
+}
+
+function formatDimensions(proj: Project): string {
+  const md = proj.metadata || {};
+  if (md.map_width && md.map_height) return `${md.map_width}×${md.map_height} tiles`;
+  if (md.tile_width && md.tile_height) return `${md.tile_width}×${md.tile_height} px`;
+  return proj.has_map ? 'Map loaded' : 'No map';
+}
+
+const ProjectGridThumb: React.FC<{ project: Project }> = ({ project }) => {
+  // Deterministic 4x4 restrained tile-grid representation derived from project assets/status
+  const activeCells = project.has_tileset && project.has_map ? 12 : project.has_tileset ? 8 : project.has_map ? 6 : 0;
+  return (
+    <div
+      className="w-12 h-12 rounded border border-[#323633] bg-[#171918] p-1 grid grid-cols-4 gap-0.5 flex-shrink-0"
+      aria-hidden="true"
+    >
+      {Array.from({ length: 16 }).map((_, idx) => {
+        const filled = idx < activeCells;
+        const accent = filled && (idx === 5 || idx === 6 || idx === 9);
+        return (
+          <span
+            key={idx}
+            className={
+              accent
+                ? 'rounded-[1px] bg-[#D6A76A]/80'
+                : filled
+                ? 'rounded-[1px] bg-[#789580]/65'
+                : 'rounded-[1px] bg-[#232624]'
+            }
+          />
+        );
+      })}
+    </div>
+  );
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({ onOpenCreateProject }) => {
-  const { projects, activeProject, setActiveProject, setView, deleteProject, health, isLoadingProjects } = useStudio();
+  const {
+    projects,
+    activeProject,
+    setActiveProject,
+    setView,
+    deleteProject,
+    refreshProjects,
+    isLoadingProjects,
+  } = useStudio();
+  const { addToast } = useToast();
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<SortKey>('updated');
+  const [isDemoModalOpen, setIsDemoModalOpen] = useState(false);
+  const [isImportingDemos, setIsImportingDemos] = useState(false);
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const filteredProjects = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const list = projects.filter(
+      (p) =>
+        !q ||
+        p.name.toLowerCase().includes(q) ||
+        p.id.toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q)
+    );
+    return [...list].sort((a, b) => {
+      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      if (sortBy === 'status') return (a.status || '').localeCompare(b.status || '');
+      return new Date(b.updated_at || b.created_at).getTime() - new Date(a.updated_at || a.created_at).getTime();
+    });
+  }, [projects, searchQuery, sortBy]);
+
+  const handleImportDemos = async () => {
+    try {
+      setIsImportingDemos(true);
+      const res = await api.importDemoProjects();
+      await refreshProjects();
+      setIsDemoModalOpen(false);
+      const count = Array.isArray(res?.imported) ? res.imported.length : 3;
+      addToast({
+        type: 'success',
+        title: 'Sample projects ready',
+        message: `Verified ${count} sample environments (Stone Crypt, Forest Village, Retro Ruins).`,
+      });
+    } catch (err: any) {
+      addToast({
+        type: 'error',
+        title: 'Sample import failed',
+        message: err?.message || 'Could not import sample projects.',
+      });
+    } finally {
+      setIsImportingDemos(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!projectToDelete) return;
+    try {
+      setIsDeleting(true);
+      await deleteProject(projectToDelete.id);
+      setProjectToDelete(null);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
+
+  const openInStudio = (proj: Project) => {
+    setActiveProject(proj);
+    setView(proj.has_tileset || proj.has_map ? 'studio' : 'importer');
+  };
 
   return (
-    <div className="flex-1 overflow-y-auto p-8 space-y-8 max-w-7xl mx-auto w-full">
-      {/* Hero Welcome & Quick Stats */}
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+    <div className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 max-w-6xl mx-auto w-full space-y-6">
+      {/* Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-[#323633]">
         <div>
-          <div className="flex items-center space-x-2">
-            <h1 className="text-2xl font-black tracking-tight text-white">
-              Studio Dashboard
-            </h1>
-            <span className="text-xs px-2 py-0.5 rounded-full bg-sky-950 text-sky-400 border border-sky-800/80 font-mono">
-              Stage 02
-            </span>
-          </div>
-          <p className="text-xs text-slate-400 mt-1">
-            Transform classic 2D retro tilesets and game layouts into stylized 3D environments.
+          <h1 className="text-2xl font-semibold tracking-tight text-[#E9E6DF]">Projects</h1>
+          <p className="text-[13px] text-[#A8A49B] mt-1">
+            Open an existing level workspace, create a new project, or import verified sample environments.
           </p>
         </div>
 
-        <div className="flex items-center space-x-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="secondary"
+            onClick={() => setIsDemoModalOpen(true)}
+            icon={<DownloadCloud className="w-4 h-4" />}
+          >
+            Import sample project
+          </Button>
           <Button
             variant="primary"
             onClick={onOpenCreateProject}
             icon={<FolderPlus className="w-4 h-4" />}
           >
-            Create New Project
+            New project
           </Button>
         </div>
       </div>
 
-      {/* Metrics Banner */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <span className="text-xs text-slate-400 font-medium">Total Workspaces</span>
-            <div className="text-2xl font-black text-white font-mono mt-0.5">
-              {projects.length}
-            </div>
-            <span className="text-[10px] text-slate-500">Persistent SQLite registry</span>
-          </div>
-          <div className="w-10 h-10 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-            <Layers className="w-5 h-5" />
-          </div>
+      {/* Search & Sort Toolbar */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md">
+          <label htmlFor="project-search" className="sr-only">
+            Search projects
+          </label>
+          <Search
+            className="w-4 h-4 text-[#A8A49B] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+          <input
+            id="project-search"
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search projects by name or ID..."
+            className="w-full h-9 pl-9 pr-3 rounded bg-[#232624] border border-[#323633] text-[13px] text-[#E9E6DF] placeholder-[#848078] focus:border-[#D6A76A] focus:outline-none"
+          />
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <span className="text-xs text-slate-400 font-medium">Engine Mode</span>
-            <div className="text-2xl font-black text-emerald-400 font-mono mt-0.5">
-              {health?.hardware?.device ? health.hardware.device.toUpperCase() : 'CPU LOCAL'}
-            </div>
-            <span className="text-[10px] text-slate-500">Deterministic Procedural</span>
-          </div>
-          <div className="w-10 h-10 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-            <Cpu className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <span className="text-xs text-slate-400 font-medium">Export Standard</span>
-            <div className="text-2xl font-black text-purple-400 font-mono mt-0.5">
-              GLB 2.0
-            </div>
-            <span className="text-[10px] text-slate-500">PBR Materials Embedded</span>
-          </div>
-          <div className="w-10 h-10 rounded-lg bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-            <Box className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 flex items-center justify-between shadow-sm">
-          <div>
-            <span className="text-xs text-slate-400 font-medium">Backend Health</span>
-            <div className="text-2xl font-black text-sky-400 font-mono mt-0.5">
-              {health?.status === 'healthy' ? 'CONNECTED' : 'STANDBY'}
-            </div>
-            <span className="text-[10px] text-slate-500">FastAPI 0.143 + Python 3.14</span>
-          </div>
-          <div className="w-10 h-10 rounded-lg bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-400">
-            <Activity className="w-5 h-5" />
-          </div>
+        <div className="flex items-center gap-2">
+          <label htmlFor="project-sort" className="text-xs text-[#A8A49B]">
+            Sort by
+          </label>
+          <select
+            id="project-sort"
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as SortKey)}
+            className="h-9 px-2.5 rounded bg-[#232624] border border-[#323633] text-[13px] text-[#E9E6DF] focus:border-[#D6A76A] focus:outline-none cursor-pointer"
+          >
+            <option value="updated">Last modified</option>
+            <option value="name">Name (A–Z)</option>
+            <option value="status">Status</option>
+          </select>
         </div>
       </div>
 
-      {/* Recent Projects Section */}
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-200 tracking-tight flex items-center space-x-2">
-            <span>Recent Level Projects</span>
-            <span className="text-xs text-slate-500 font-mono">({projects.length})</span>
-          </h2>
+      {/* Project Library List */}
+      {isLoadingProjects ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3" aria-busy="true" aria-label="Loading projects">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="h-28 rounded bg-[#232624] border border-[#323633] animate-pulse" />
+          ))}
         </div>
+      ) : filteredProjects.length === 0 ? (
+        <EmptyState
+          icon={<Grid3X3 className="w-5 h-5" />}
+          title={searchQuery ? 'No matching projects' : 'No projects in library'}
+          description={
+            searchQuery
+              ? `No projects match "${searchQuery}". Clear your search or create a new project.`
+              : 'Create a project to upload your own 2D tileset and Tiled map, or import the verified sample environments.'
+          }
+          action={
+            searchQuery ? (
+              <Button variant="secondary" onClick={() => setSearchQuery('')}>
+                Clear search
+              </Button>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" onClick={() => setIsDemoModalOpen(true)}>
+                  Import sample project
+                </Button>
+                <Button variant="primary" onClick={onOpenCreateProject}>
+                  New project
+                </Button>
+              </div>
+            )
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {filteredProjects.map((proj) => {
+            const isSelected = activeProject?.id === proj.id;
+            const status = getProjectStatus(proj);
+            const demo = isDemoProject(proj);
+            const modified = proj.updated_at || proj.created_at;
 
-        {isLoadingProjects ? (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-40 rounded-xl bg-slate-900/50 border border-slate-800 animate-pulse p-4" />
-            ))}
-          </div>
-        ) : projects.length === 0 ? (
-          /* Empty State */
-          <div className="rounded-2xl border-2 border-dashed border-slate-800 bg-slate-950/40 p-12 text-center flex flex-col items-center justify-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500 shadow-inner">
-              <Box className="w-7 h-7" />
-            </div>
-            <div className="max-w-sm space-y-1">
-              <h3 className="text-sm font-semibold text-slate-200">No projects found in local registry</h3>
-              <p className="text-xs text-slate-400 leading-relaxed">
-                Initialize your first retro level project to import a 2D tileset and generate stylized 3D voxel geometry.
-              </p>
-            </div>
-            <Button variant="primary" onClick={onOpenCreateProject} icon={<FolderPlus className="w-4 h-4" />}>
-              Create First Project
-            </Button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {projects.map((proj) => {
-              const isSelected = activeProject?.id === proj.id;
-              return (
-                <div
-                  key={proj.id}
-                  onClick={() => setActiveProject(proj)}
-                  className={`group relative bg-slate-900/90 rounded-xl border p-5 transition-all cursor-pointer flex flex-col justify-between space-y-4 hover:shadow-lg ${
-                    isSelected
-                      ? 'border-sky-500/60 shadow-sky-500/10 ring-1 ring-sky-500/40'
-                      : 'border-slate-800/80 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between">
-                      <Badge variant={proj.has_tileset ? 'healthy' : 'neutral'}>
-                        {proj.has_tileset ? 'Tileset Sliced' : 'Needs Assets'}
-                      </Badge>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          if (confirm(`Delete project "${proj.name}"?`)) {
-                            deleteProject(proj.id);
-                          }
-                        }}
-                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-500 hover:text-rose-400 transition-all rounded hover:bg-slate-800"
-                        title="Delete project"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+            return (
+              <article
+                key={proj.id}
+                className={`rounded border p-4 bg-[#232624] flex flex-col justify-between gap-3 transition-colors ${
+                  isSelected ? 'border-[#D6A76A]' : 'border-[#323633] hover:border-[#4A504C]'
+                }`}
+              >
+                <div className="flex items-start gap-3 min-w-0">
+                  <ProjectGridThumb project={proj} />
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <h2
+                          className="text-[15px] font-semibold text-[#E9E6DF] truncate"
+                          title={proj.name}
+                        >
+                          {proj.name}
+                        </h2>
+                        {demo && (
+                          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-sm bg-[#171918] border border-[#4A504C] text-[#D6A76A] flex-shrink-0">
+                            Sample
+                          </span>
+                        )}
+                      </div>
+                      <StatusIndicator tone={status.tone} label={status.label} compact />
                     </div>
 
-                    <h3 className="text-sm font-bold text-slate-100 group-hover:text-sky-300 transition-colors truncate">
-                      {proj.name}
-                    </h3>
-
-                    <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                      {proj.description || 'No description provided. Click to open studio.'}
+                    <p className="text-xs text-[#A8A49B] mt-1 line-clamp-2">
+                      {proj.description || 'No description provided.'}
                     </p>
                   </div>
+                </div>
 
-                  <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between text-[11px] text-slate-500 font-mono">
-                    <div className="flex items-center space-x-1.5">
-                      <Calendar className="w-3 h-3 text-slate-600" />
-                      <span>{new Date(proj.created_at).toLocaleDateString()}</span>
-                    </div>
+                {/* Metadata & Actions */}
+                <div className="pt-2.5 border-t border-[#323633] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[#A8A49B] min-w-0">
+                    <span title={proj.id}>{proj.id}</span>
+                    <span>· {formatDimensions(proj)}</span>
+                    <span>
+                      · {proj.has_tileset ? 'Tileset' : 'No tileset'} / {proj.has_map ? 'Map' : 'No map'}
+                    </span>
+                    {modified && (
+                      <span>· {new Date(modified).toLocaleDateString()}</span>
+                    )}
+                  </div>
 
-                    <div className="flex items-center space-x-2">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setActiveProject(proj);
-                          setView('studio');
-                        }}
-                        className="text-sky-400 hover:text-sky-300 flex items-center space-x-1 font-semibold transition-colors"
-                      >
-                        <span>Open Studio</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-                    </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setProjectToDelete(proj)}
+                      aria-label={`Delete project ${proj.name}`}
+                      title={`Delete ${proj.name}`}
+                      className="p-1.5 min-w-[32px] min-h-[32px] rounded border border-transparent text-[#A8A49B] hover:text-[#E07A70] hover:bg-[#171918] hover:border-[#323633] flex items-center justify-center transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+
+                    <Button
+                      variant={isSelected ? 'primary' : 'secondary'}
+                      size="sm"
+                      onClick={() => openInStudio(proj)}
+                      icon={proj.has_tileset ? <ArrowRight className="w-3.5 h-3.5" /> : <FolderOpen className="w-3.5 h-3.5" />}
+                    >
+                      {proj.has_tileset ? 'Open studio' : 'Import assets'}
+                    </Button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
-      {/* Quick Launch Template Cards */}
-      <div className="space-y-4 pt-4 border-t border-slate-800">
-        <h2 className="text-sm font-bold text-slate-200 tracking-tight">
-          Preset Architecture Benchmarks
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-mono font-bold text-sky-400 bg-sky-950/80 px-2 py-0.5 rounded border border-sky-800/80">
-                16x16 GRID
-              </span>
-              <h3 className="text-xs font-bold text-slate-200">Dungeon Crawler Core</h3>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                Optimized for stone masonry walls, flagstone floors, doors, and dungeon chests with 2.5D height extrusion.
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                onOpenCreateProject();
-              }}
-              icon={<ArrowRight className="w-3 h-3" />}
-            >
-              Start Archetype
+      {/* Sample Project Import Dialog */}
+      <Modal
+        isOpen={isDemoModalOpen}
+        onClose={() => setIsDemoModalOpen(false)}
+        title="Import sample projects"
+        description="Idempotently imports three verified procedural environments with real tilesets and Tiled maps."
+        maxWidth="md"
+      >
+        <div className="space-y-4">
+          <div className="divide-y divide-[#323633] border border-[#323633] rounded bg-[#171918]">
+            {SAMPLE_ENVIRONMENTS.map((sample) => (
+              <div key={sample.id} className="p-3 flex items-start justify-between gap-3">
+                <div>
+                  <div className="text-[13px] font-semibold text-[#E9E6DF]">{sample.name}</div>
+                  <p className="text-xs text-[#A8A49B] mt-0.5">{sample.summary}</p>
+                </div>
+                <span className="font-mono text-[11px] text-[#D6A76A] bg-[#232624] border border-[#323633] px-1.5 py-0.5 rounded-sm flex-shrink-0">
+                  {sample.dimensions}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <p className="text-xs text-[#A8A49B]">
+            Sample environments use deterministic CPU procedural terrain and Sobel normals by default and will not duplicate existing demo records.
+          </p>
+
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#323633]">
+            <Button variant="ghost" onClick={() => setIsDemoModalOpen(false)} disabled={isImportingDemos}>
+              Cancel
             </Button>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-mono font-bold text-purple-400 bg-purple-950/80 px-2 py-0.5 rounded border border-purple-800/80">
-                32x32 GRID
-              </span>
-              <h3 className="text-xs font-bold text-slate-200">Overworld Terrain RPG</h3>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                Multi-layer elevation parsing for grass, cliffs, water channels, trees, and village rooftops.
-              </p>
-            </div>
             <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                onOpenCreateProject();
-              }}
-              icon={<ArrowRight className="w-3 h-3" />}
+              variant="primary"
+              onClick={handleImportDemos}
+              isLoading={isImportingDemos}
+              icon={<DownloadCloud className="w-4 h-4" />}
             >
-              Start Archetype
-            </Button>
-          </div>
-
-          <div className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex flex-col justify-between space-y-3">
-            <div className="space-y-1.5">
-              <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-800/80">
-                RESEARCH
-              </span>
-              <h3 className="text-xs font-bold text-slate-200">Empirical Ground Truth</h3>
-              <p className="text-[11px] text-slate-400 leading-snug">
-                Comparative benchmark comparing deterministic CPU Sobel normal relief against deep learned models.
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setView('evaluation')}
-              icon={<ArrowRight className="w-3 h-3" />}
-            >
-              Open Evaluation
+              Import sample environments
             </Button>
           </div>
         </div>
-      </div>
+      </Modal>
+
+      {/* Delete Confirmation Dialog */}
+      <Modal
+        isOpen={Boolean(projectToDelete)}
+        onClose={() => setProjectToDelete(null)}
+        title="Delete project"
+        description="This permanently removes the project record and its generated files from local storage."
+        maxWidth="sm"
+      >
+        {projectToDelete && (
+          <div className="space-y-4">
+            <p className="text-[13px] text-[#E9E6DF]">
+              Delete <strong className="font-semibold">{projectToDelete.name}</strong>{' '}
+              <span className="font-mono text-xs text-[#A8A49B]">({projectToDelete.id})</span>?
+            </p>
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#323633]">
+              <Button variant="ghost" onClick={() => setProjectToDelete(null)} disabled={isDeleting}>
+                Cancel
+              </Button>
+              <Button variant="danger" onClick={handleConfirmDelete} isLoading={isDeleting}>
+                Delete project
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 };

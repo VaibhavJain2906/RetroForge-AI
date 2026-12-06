@@ -1,7 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="6" fill="#0f172a"/>
-  <rect x="4" y="4" width="10" height="10" fill="#38bdf8"/>
-  <rect x="18" y="4" width="10" height="10" fill="#a855f7"/>
-  <rect x="4" y="18" width="10" height="10" fill="#10b981"/>
-  <polygon points="18,28 28,18 28,28" fill="#f59e0b"/>
+  <rect width="32" height="32" rx="4" fill="#171918" />
+  <rect x="2.5" y="2.5" width="27" height="27" rx="3" stroke="#323633" stroke-width="1" />
+  <!-- Isometric tile-extruded cube -->
+  <polygon points="16,6 25,11 16,16 7,11" fill="#D6A76A" />
+  <polygon points="7,11 16,16 16,26 7,21" fill="#789580" />
+  <polygon points="25,11 16,16 16,26 25,21" fill="#2C302D" stroke="#D6A76A" stroke-width="1" />
+  <!-- Pixel grid crosshairs on top face -->
+  <line x1="11.5" y1="8.5" x2="20.5" y2="13.5" stroke="#171918" stroke-width="1" stroke-opacity="0.55" />
+  <line x1="20.5" y1="8.5" x2="11.5" y2="13.5" stroke="#171918" stroke-width="1" stroke-opacity="0.55" />
 </svg>

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 interface SliderProps {
   label: string;
@@ -23,16 +23,20 @@ export const Slider: React.FC<SliderProps> = ({
   description,
   disabled = false,
 }) => {
+  const inputId = useId();
   return (
-    <div className={`space-y-1.5 ${disabled ? 'opacity-50 pointer-events-none' : ''}`}>
-      <div className="flex items-center justify-between text-xs">
-        <label className="text-slate-300 font-medium">{label}</label>
-        <span className="font-mono text-sky-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800 text-[11px]">
+    <div className={`space-y-1.5 ${disabled ? 'opacity-45 pointer-events-none' : ''}`}>
+      <div className="flex items-center justify-between text-xs gap-2">
+        <label htmlFor={inputId} className="text-[#E9E6DF] font-medium">
+          {label}
+        </label>
+        <span className="font-mono tabular-nums text-[#D6A76A] bg-[#171918] px-1.5 py-0.5 rounded border border-[#323633] text-xs">
           {value.toFixed(step < 1 ? (step <= 0.01 ? 2 : 1) : 0)}
           {unit}
         </span>
       </div>
       <input
+        id={inputId}
         type="range"
         min={min}
         max={max}
@@ -40,9 +44,9 @@ export const Slider: React.FC<SliderProps> = ({
         value={value}
         onChange={(e) => onChange(parseFloat(e.target.value))}
         disabled={disabled}
-        className="w-full accent-sky-500 bg-slate-800 h-1.5 rounded-lg appearance-none cursor-pointer focus:outline-none"
+        className="w-full accent-[#D6A76A] bg-[#323633] h-1.5 rounded-sm appearance-none cursor-pointer"
       />
-      {description && <p className="text-[10px] text-slate-500 leading-tight">{description}</p>}
+      {description && <p className="text-[11px] text-[#A8A49B] leading-snug">{description}</p>}
     </div>
   );
 };

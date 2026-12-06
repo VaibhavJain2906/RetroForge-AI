@@ -6,16 +6,28 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['"IBM Plex Sans"', '-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'Roboto', 'sans-serif'],
+        mono: ['"IBM Plex Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+      },
       colors: {
-        retro: {
-          dark: '#0f172a',
-          card: '#1e293b',
-          accent: '#38bdf8',
-          neon: '#a855f7',
-          success: '#10b981',
-          warning: '#f59e0b'
-        }
-      }
+        atelier: {
+          canvas: '#171918',
+          surface: '#232624',
+          elevated: '#2C302D',
+          hover: '#313633',
+          border: '#323633',
+          borderStrong: '#4A504C',
+          text: '#E9E6DF',
+          muted: '#A8A49B',
+          dim: '#848078',
+          accent: '#D6A76A',
+          accentHover: '#E0B57D',
+          success: '#789580',
+          warning: '#D9A05B',
+          error: '#E07A70',
+        },
+      },
     },
   },
   plugins: [],

@@ -8,43 +8,50 @@ export const ToastContainer: React.FC = () => {
   if (toasts.length === 0) return null;
 
   return (
-    <div className="fixed bottom-6 right-6 z-50 flex flex-col space-y-2 pointer-events-none">
+    <div
+      className="fixed bottom-10 right-4 z-50 flex flex-col gap-2 pointer-events-none"
+      aria-live="polite"
+      aria-relevant="additions"
+    >
       {toasts.map((toast) => {
         let Icon = Info;
-        let borderClass = 'border-sky-500/40 bg-slate-900/95 text-sky-200';
-        let iconClass = 'text-sky-400';
+        let accentBorder = 'border-l-[#D6A76A]';
+        let iconClass = 'text-[#D6A76A]';
 
         if (toast.type === 'success') {
           Icon = CheckCircle2;
-          borderClass = 'border-emerald-500/40 bg-slate-900/95 text-emerald-200';
-          iconClass = 'text-emerald-400';
+          accentBorder = 'border-l-[#789580]';
+          iconClass = 'text-[#789580]';
         } else if (toast.type === 'error') {
           Icon = AlertCircle;
-          borderClass = 'border-rose-500/40 bg-slate-900/95 text-rose-200';
-          iconClass = 'text-rose-400';
+          accentBorder = 'border-l-[#E07A70]';
+          iconClass = 'text-[#E07A70]';
         } else if (toast.type === 'warning') {
           Icon = AlertTriangle;
-          borderClass = 'border-amber-500/40 bg-slate-900/95 text-amber-200';
-          iconClass = 'text-amber-400';
+          accentBorder = 'border-l-[#D9A05B]';
+          iconClass = 'text-[#D9A05B]';
         }
 
         return (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex items-start space-x-3 p-3.5 rounded-xl border shadow-xl backdrop-blur-md max-w-sm transition-all duration-200 ${borderClass}`}
+            role={toast.type === 'error' ? 'alert' : 'status'}
+            className={`pointer-events-auto flex items-start gap-2.5 p-3 rounded border border-[#323633] border-l-4 ${accentBorder} bg-[#232624] shadow-xl max-w-sm`}
           >
-            <Icon className={`w-5 h-5 flex-shrink-0 mt-0.5 ${iconClass}`} />
-            <div className="flex-1 pr-1">
-              <h4 className="text-xs font-semibold text-slate-100">{toast.title}</h4>
+            <Icon className={`w-4 h-4 flex-shrink-0 mt-0.5 ${iconClass}`} aria-hidden="true" />
+            <div className="flex-1 min-w-0">
+              <h4 className="text-[13px] font-semibold text-[#E9E6DF]">{toast.title}</h4>
               {toast.message && (
-                <p className="text-[11px] text-slate-300 mt-0.5 leading-snug">{toast.message}</p>
+                <p className="text-xs text-[#A8A49B] mt-0.5 leading-snug break-words">{toast.message}</p>
               )}
             </div>
             <button
+              type="button"
               onClick={() => removeToast(toast.id)}
-              className="text-slate-400 hover:text-white transition-colors"
+              aria-label={`Dismiss ${toast.title}`}
+              className="p-1 rounded text-[#A8A49B] hover:text-[#E9E6DF] hover:bg-[#2C302D] transition-colors flex-shrink-0"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3.5 h-3.5" aria-hidden="true" />
             </button>
           </div>
         );

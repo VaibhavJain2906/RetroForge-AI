@@ -289,19 +289,23 @@ export const Viewport3D: React.FC = () => {
       };
     }
 
-    // J. Window Resize Handler
+    // J. Window & Container Resize Handler
     const handleResize = () => {
       if (!container || !threeRef.current) return;
       const w = container.clientWidth;
       const h = container.clientHeight;
+      if (w <= 0 || h <= 0) return;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
     window.addEventListener('resize', handleResize);
+    const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
+    resizeObserver?.observe(container);
 
     return () => {
       window.removeEventListener('resize', handleResize);
+      resizeObserver?.disconnect();
       if (threeRef.current?.animId) {
         cancelAnimationFrame(threeRef.current.animId);
       }
@@ -690,11 +694,11 @@ export const Viewport3D: React.FC = () => {
   }, [lightingPreset]);
 
   return (
-    <div className="relative flex-1 h-full bg-[#060913] flex flex-col overflow-hidden select-none">
+    <div className="relative flex-1 h-full bg-[#171918] flex flex-col overflow-hidden select-none">
       {/* Top Floating Viewport Unified Toolbar (Non-overlapping Flex Container) */}
-      <div className="absolute top-4 left-4 right-4 z-20 flex items-center justify-between pointer-events-none">
+      <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
         {/* Left Toolbar Controls */}
-        <div className="flex items-center space-x-1.5 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-xs shadow-xl pointer-events-auto">
+        <div className="flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded border border-slate-800 text-xs shadow-xl pointer-events-auto">
           {/* Mode Switcher: Baseline vs AI-Enhanced */}
           <div className="flex items-center space-x-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800/80 mr-1">
             <button
@@ -826,6 +830,7 @@ export const Viewport3D: React.FC = () => {
           <div className="bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 flex items-center space-x-1 text-xs shadow-xl">
             <Sun className="w-3.5 h-3.5 text-amber-400 ml-1" />
             <select
+              aria-label="Lighting preset"
               value={lightingPreset}
               onChange={(e) => setLightingPreset(e.target.value as any)}
               className="bg-transparent text-slate-300 text-xs focus:outline-none cursor-pointer pr-1"

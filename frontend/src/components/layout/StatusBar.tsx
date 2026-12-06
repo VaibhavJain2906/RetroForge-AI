@@ -1,42 +1,57 @@
 import React from 'react';
 import { useStudio } from '../../context/StudioContext';
-import { Terminal, ShieldCheck, Box, HardDrive, Wifi } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, History, Loader2 } from 'lucide-react';
 
-export const StatusBar: React.FC = () => {
+interface StatusBarProps {
+  onOpenJobHistory: () => void;
+}
+
+export const StatusBar: React.FC<StatusBarProps> = ({ onOpenJobHistory }) => {
   const { activeProject, health, isGenerating, currentJob } = useStudio();
+  const isHealthy = health?.status === 'healthy';
+  const device = health?.hardware?.device ? health.hardware.device.toUpperCase() : null;
 
   return (
-    <footer className="h-7 border-t border-slate-800/80 bg-slate-950 px-4 flex items-center justify-between text-[11px] font-mono text-slate-400 select-none z-20">
-      <div className="flex items-center space-x-4">
-        <div className="flex items-center space-x-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span className="text-slate-300">RetroForge Engine: Ready</span>
+    <footer className="h-7 border-t border-[#323633] bg-[#232624] px-3 sm:px-4 flex items-center justify-between text-xs font-mono text-[#A8A49B] select-none z-20 flex-shrink-0 gap-3">
+      {/* Left: Backend connection & current job */}
+      <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          {isHealthy ? (
+            <CheckCircle2 className="w-3.5 h-3.5 text-[#789580]" aria-hidden="true" />
+          ) : (
+            <AlertTriangle className="w-3.5 h-3.5 text-[#D9A05B]" aria-hidden="true" />
+          )}
+          <span className={isHealthy ? 'text-[#E9E6DF]' : 'text-[#D9A05B]'}>
+            {isHealthy ? `Backend connected${device ? ` (${device})` : ''}` : 'Backend offline'}
+          </span>
         </div>
 
         {isGenerating && (
-          <div className="flex items-center space-x-1.5 text-amber-400 animate-pulse">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            <span>Job: {currentJob?.stage || 'Synthesizing Geometry...'}</span>
+          <div className="flex items-center gap-1.5 text-[#D6A76A] min-w-0">
+            <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" aria-hidden="true" />
+            <span className="truncate">{currentJob?.stage || 'Generating terrain...'}</span>
           </div>
         )}
-
-        <div className="hidden md:flex items-center space-x-1 text-slate-500">
-          <span>Active Project:</span>
-          <span className="text-slate-300">{activeProject ? activeProject.name : 'None'}</span>
-        </div>
       </div>
 
-      <div className="flex items-center space-x-4 text-slate-500">
-        <div className="hidden sm:flex items-center space-x-1">
-          <Box className="w-3 h-3 text-sky-400" />
-          <span>WebGL 2.0 (Three.js 0.187)</span>
-        </div>
-
-        <div className="flex items-center space-x-1">
-          <ShieldCheck className="w-3 h-3 text-emerald-400" />
-          <span>Deterministic Local Core</span>
-        </div>
+      {/* Center: Active project */}
+      <div className="hidden sm:flex items-center gap-1.5 min-w-0">
+        <span className="text-[#848078]">Project:</span>
+        <span className="text-[#E9E6DF] truncate max-w-[240px]">
+          {activeProject ? activeProject.name : 'None'}
+        </span>
       </div>
+
+      {/* Right: Job history drawer trigger */}
+      <button
+        type="button"
+        onClick={onOpenJobHistory}
+        aria-label="Open job history"
+        className="flex items-center gap-1.5 px-2 py-0.5 rounded hover:bg-[#2C302D] text-[#E9E6DF] transition-colors flex-shrink-0"
+      >
+        <History className="w-3.5 h-3.5 text-[#D6A76A]" aria-hidden="true" />
+        <span>Job history</span>
+      </button>
     </footer>
   );
 };

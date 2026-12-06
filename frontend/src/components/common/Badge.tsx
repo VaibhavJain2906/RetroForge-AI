@@ -7,19 +7,19 @@ interface BadgeProps {
 }
 
 export const Badge: React.FC<BadgeProps> = ({ variant = 'neutral', children, size = 'sm' }) => {
-  const sizeStyles = size === 'sm' ? 'text-[10px] px-2 py-0.5' : 'text-xs px-2.5 py-1';
+  const sizeStyles = size === 'sm' ? 'text-[11px] px-1.5 py-0.5' : 'text-xs px-2 py-0.5';
 
   const variantStyles = {
-    healthy: 'bg-emerald-950/80 text-emerald-400 border border-emerald-800/80',
-    implemented: 'bg-sky-950/80 text-sky-400 border border-sky-800/80',
-    planned: 'bg-purple-950/80 text-purple-400 border border-purple-800/80',
-    processing: 'bg-amber-950/80 text-amber-400 border border-amber-800/80 animate-pulse',
-    warning: 'bg-rose-950/80 text-rose-400 border border-rose-800/80',
-    neutral: 'bg-slate-800 text-slate-300 border border-slate-700',
+    healthy: 'bg-[#789580]/15 text-[#98B4A0] border border-[#789580]/40',
+    implemented: 'bg-[#D6A76A]/15 text-[#D6A76A] border border-[#D6A76A]/40',
+    planned: 'bg-[#2C302D] text-[#A8A49B] border border-[#4A504C]',
+    processing: 'bg-[#D9A05B]/15 text-[#D9A05B] border border-[#D9A05B]/40',
+    warning: 'bg-[#E07A70]/15 text-[#E07A70] border border-[#E07A70]/40',
+    neutral: 'bg-[#2C302D] text-[#A8A49B] border border-[#323633]',
   };
 
   return (
-    <span className={`inline-flex items-center font-mono font-medium rounded-full ${sizeStyles} ${variantStyles[variant]}`}>
+    <span className={`inline-flex items-center gap-1 font-mono font-medium rounded-sm ${sizeStyles} ${variantStyles[variant]}`}>
       {children}
     </span>
   );

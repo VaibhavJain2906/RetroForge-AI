@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Modal } from '../common/Modal';
 import { Button } from '../common/Button';
+import { ErrorBanner } from '../common/ErrorBanner';
 import { useStudio } from '../../context/StudioContext';
-import { Shield, Sparkles, MapPin, Grid, Layers } from 'lucide-react';
 
 interface CreateProjectModalProps {
   isOpen: boolean;
@@ -13,45 +13,46 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
   const { createProject, setView } = useStudio();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [preset, setPreset] = useState<'dungeon' | 'overworld' | 'platformer'>('dungeon');
-  const [tileSize, setTileSize] = useState<number>(16);
+  const [touched, setTouched] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const presets = [
-    {
-      id: 'dungeon',
-      title: '16x16 Dungeon Crawler',
-      desc: 'Stone masonry, flagstone floors, doors, torches, and dungeon chests.',
-      icon: <Shield className="w-4 h-4 text-sky-400" />,
-      defaultTileSize: 16,
-    },
-    {
-      id: 'overworld',
-      title: '32x32 Overworld RPG',
-      desc: 'Lush grass, dirt paths, water cliffs, vegetation, and village roofs.',
-      icon: <MapPin className="w-4 h-4 text-purple-400" />,
-      defaultTileSize: 32,
-    },
-    {
-      id: 'platformer',
-      title: '8x8 Arcade Micro-Retro',
-      desc: 'High-contrast arcade platforms, hazard spikes, and modular staircases.',
-      icon: <Grid className="w-4 h-4 text-emerald-400" />,
-      defaultTileSize: 8,
-    },
-  ];
+  const nameId = useId();
+  const descId = useId();
+  const nameErrorId = useId();
+
+  useEffect(() => {
+    if (isOpen) {
+      setName('');
+      setDescription('');
+      setTouched(false);
+      setSubmitError(null);
+    }
+  }, [isOpen]);
+
+  const trimmedName = name.trim();
+  const validationError =
+    touched && trimmedName.length === 0
+      ? 'Project name is required.'
+      : trimmedName.length > 100
+      ? 'Project name must be 100 characters or fewer.'
+      : null;
+
+  const isValid = trimmedName.length > 0 && trimmedName.length <= 100;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    setTouched(true);
+    setSubmitError(null);
+    if (!isValid || isSubmitting) return;
 
     try {
       setIsSubmitting(true);
-      await createProject(name.trim(), description.trim());
+      await createProject(trimmedName, description.trim());
       onClose();
       setView('importer');
-    } catch {
-      // Handled by StudioContext toast
+    } catch (err: any) {
+      setSubmitError(err?.message || 'Failed to create project.');
     } finally {
       setIsSubmitting(false);
     }
@@ -61,79 +62,57 @@ export const CreateProjectModal: React.FC<CreateProjectModalProps> = ({ isOpen, 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Create New RetroForge Project"
-      description="Initialize a 3D level workspace with preset dimensional rules."
+      title="New project"
+      description="Create a workspace for a 2D tileset, map layout, and 3D reconstruction."
+      maxWidth="sm"
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1.5">
-            Project Name <span className="text-rose-400">*</span>
+      <form onSubmit={handleSubmit} noValidate className="space-y-4">
+        {submitError && <ErrorBanner title="Creation failed" message={submitError} />}
+
+        <div className="space-y-1.5">
+          <label htmlFor={nameId} className="block text-[13px] font-medium text-[#E9E6DF]">
+            Project name <span className="text-[#E07A70]" aria-hidden="true">*</span>
           </label>
           <input
+            id={nameId}
             type="text"
             required
-            placeholder="e.g., Catacomb Level 01"
+            maxLength={101}
+            placeholder="e.g. Stone Crypt Level 01"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg px-3.5 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors"
+            onBlur={() => setTouched(true)}
+            aria-invalid={Boolean(validationError)}
+            aria-describedby={validationError ? nameErrorId : undefined}
+            className="w-full bg-[#171918] border border-[#4A504C] rounded px-3 py-2 text-[13px] text-[#E9E6DF] placeholder-[#848078] focus:border-[#D6A76A] focus:outline-none"
           />
+          {validationError && (
+            <p id={nameErrorId} role="alert" className="text-xs text-[#E07A70]">
+              {validationError}
+            </p>
+          )}
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-1.5">
-            Description (Optional)
+        <div className="space-y-1.5">
+          <label htmlFor={descId} className="block text-[13px] font-medium text-[#E9E6DF]">
+            Description <span className="text-xs text-[#A8A49B] font-normal">(optional)</span>
           </label>
           <textarea
-            rows={2}
-            placeholder="Brief notes on level style and target visual aesthetic..."
+            id={descId}
+            rows={3}
+            placeholder="Notes on tileset source, map dimensions, or reconstruction goals..."
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className="w-full bg-slate-950 border border-slate-800 rounded-lg p-3 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-sky-500 transition-colors resize-none"
+            className="w-full bg-[#171918] border border-[#4A504C] rounded px-3 py-2 text-[13px] text-[#E9E6DF] placeholder-[#848078] focus:border-[#D6A76A] focus:outline-none resize-none"
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-medium text-slate-300 mb-2">
-            Environment Archetype Preset
-          </label>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-            {presets.map((p) => {
-              const isSelected = preset === p.id;
-              return (
-                <div
-                  key={p.id}
-                  onClick={() => {
-                    setPreset(p.id as any);
-                    setTileSize(p.defaultTileSize);
-                  }}
-                  className={`p-3 rounded-xl border cursor-pointer transition-all ${
-                    isSelected
-                      ? 'bg-sky-500/10 border-sky-500/50 shadow-md'
-                      : 'bg-slate-950/60 border-slate-800/80 hover:border-slate-700'
-                  }`}
-                >
-                  <div className="flex items-center space-x-2 mb-1.5">
-                    {p.icon}
-                    <span className="text-xs font-semibold text-slate-200">{p.title}</span>
-                  </div>
-                  <p className="text-[10px] text-slate-400 leading-snug">{p.desc}</p>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between p-3 rounded-lg bg-slate-950 border border-slate-800/80 text-xs text-slate-400">
-          <span>Grid Cell Dimension:</span>
-          <span className="font-mono text-sky-400 font-bold">{tileSize}x{tileSize} px</span>
-        </div>
-
-        <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-800">
-          <Button type="button" variant="ghost" onClick={onClose}>
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[#323633]">
+          <Button type="button" variant="ghost" onClick={onClose} disabled={isSubmitting}>
             Cancel
           </Button>
-          <Button type="submit" variant="primary" isLoading={isSubmitting}>
-            Create Project & Import Assets
+          <Button type="submit" variant="primary" disabled={!isValid || isSubmitting} isLoading={isSubmitting}>
+            Create project
           </Button>
         </div>
       </form>
