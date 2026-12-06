@@ -77,10 +77,16 @@ models/
 *.ckpt
 *.onnx
 
-# Operating System & IDE
+# Operating System, Backups, Bundles & Temporary Extraction
 .DS_Store
 Thumbs.db
 desktop.ini
 .vscode/
 .idea/
 *.swp
+*.log
+*.bak
+*.bundle
+backups/
+research/results/**/_extracted_results/
+research/results/**/_extracted_pilot_results/

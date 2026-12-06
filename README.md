@@ -82,9 +82,13 @@ cd backend
 python -m pytest
 ```
 
-### 3. Frontend Setup & Startup
-Ensure Node.js 18+ is installed.
-```powershell
+### 3. Quick Local Startup (Backend + Frontend)
+From the repository root on macOS/Linux:
+```bash
+./scripts/start_dev.sh
+```
+Or start the frontend manually (Node.js 18+):
+```bash
 cd frontend
 npm install
 npm run dev
@@ -93,7 +97,31 @@ Open `http://localhost:3000` in your web browser.
 
 ---
 
-## Core Verification Evidence
-- **Backend Health Check:** Verified responding with status `healthy` and hardware runtime mode.
-- **Backend Unit Tests:** 6 passing unit tests verifying tile slicing, normal/depth generation, binary GLB header serialization, and project database CRUD.
-- **Scientific Integrity:** Strictly empirical calculations for IoU, SSIM, and CIEDE2000 color distance. No fake placeholders or mock substitutions presented as real AI results.
+## Project Status (Stages 01–09 Completed)
+- **Completed Stages (01–09):** Core procedural 2D-to-3D world builder, Tiled JSON/TMX & PNG/GLB 2.0 pipelines, GPU research benchmarking across RQ1–RQ5 (Stages 08A–08F), and Stage 09 engineering/testing/deployment readiness.
+- **Pending Stages:** Stage 10 (UI/UX overhaul) and Stage 11 (research paper) have not been started.
+- **Supported Input / Export Formats:**
+  - **2D Maps & Tilesets:** Tiled JSON (`.json`, `.tmj`), Tiled XML (`.tmx`), and PNG tileset/sprite sheets.
+  - **3D Exports:** Binary glTF 2.0 (`.glb`) with embedded PBR materials/textures or vertex colors.
+  - **Colab Job Packages:** `.rfjob.zip` bundles for optional remote GPU execution.
+
+## Execution Modes & Scientific Integrity
+- **Local CPU Execution:** Runs procedural extrusion, Sobel pseudo-relief normal/depth estimation, mesh decimation, and glTF 2.0 export without requiring a local GPU or downloading large pretrained checkpoints.
+- **Optional Remote GPU Workers (Google Colab):** Genuine AI inference benchmarks (Stable Diffusion v1.5 + ControlNet, Depth Anything V2 Small, and TripoSR) are executed via Colab notebooks and verified research bundles rather than local GPU inference.
+- **Strict Provenance Distinction:**
+  - *Procedural:* Deterministic CPU-generated geometry, Sobel normals, and heightfields.
+  - *Genuine AI:* Verified outputs from recorded Google Colab GPU runs archived under `research/results/`.
+  - *Synthetic Test Fixtures:* Deterministic test fixtures used strictly for automated unit and integration testing.
+- **Known Limitations:**
+  - Stable Diffusion v1.5 safety checker filtered 9/16 pilot outputs on dark/crypt tile prompts (preserved transparently in `research/results/`).
+  - Single-view TripoSR reconstructions do not guarantee accurate back-surface geometry for unseen surfaces.
+  - Stage 10 UI/UX polish is pending.
+
+## Third-Party Models & Asset Licenses
+- **Pretrained Models (Optional Colab Notebooks):** Stable Diffusion v1.5 (CreativeML Open RAIL-M), ControlNet (Apache-2.0), Depth Anything V2 Small (Apache-2.0), and TripoSR (MIT).
+- **Sample Assets:** Redistributable research sprites and tilesets documented with per-asset provenance and licenses in `research/DATASET_MANIFEST.json`.
+- *Note:* No whole-repository license has been assigned in this archive.
+
+## Verification & Disaster Recovery
+- **Backend & Frontend Verification:** Tested via `pytest` in `backend/` and `npm run build` (`tsc` + `vite build`) in `frontend/`.
+- **Backup & Recovery:** See [docs/BACKUP_AND_RECOVERY.md](docs/BACKUP_AND_RECOVERY.md) for backup creation (`scripts/create_backup.py`), Git bundle recovery, and the Future Public Release Checklist.

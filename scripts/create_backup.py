@@ -47,13 +47,13 @@ def create_backup(out_dir: Path) -> dict:
             zf.write(db_bak, arcname="database/retroforge.db")
             manifest_entries.append({"arcname": "database/retroforge.db", "sha256": sha256_file(db_bak)})
 
-        for folder in ["backend/app", "backend/tests", "frontend/src", "docs", "notebooks", "sample_assets", "research/synthesis", "research/EXPERIMENT_REGISTRY.json"]:
+        for folder in ["backend/app", "backend/tests", "backend/storage/uploads", "backend/storage/generated", "backend/storage/projects", "frontend/src", "docs", "notebooks", "sample_assets", "research/synthesis", "research/results", "research/bundles", "research/EXPERIMENT_REGISTRY.json"]:
             target = REPO_ROOT / folder
             if not target.exists():
                 continue
             files = [target] if target.is_file() else [p for p in target.rglob("*") if p.is_file()]
             for f in files:
-                if any(part in EXCLUDE_PARTS for part in f.parts):
+                if any(part in EXCLUDE_PARTS or part.startswith("_extracted") for part in f.parts):
                     continue
                 rel = str(f.relative_to(REPO_ROOT))
                 zf.write(f, arcname=rel)
@@ -70,5 +70,9 @@ def create_backup(out_dir: Path) -> dict:
 
 
 if __name__ == "__main__":
-    info = create_backup(REPO_ROOT / "backups")
+    import argparse
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out-dir", type=Path, default=Path.home() / "RetroForge_Backups")
+    args = parser.parse_args()
+    info = create_backup(args.out_dir)
     print(json.dumps(info, indent=2))
