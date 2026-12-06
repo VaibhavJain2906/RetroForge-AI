@@ -1,0 +1,19 @@
+{
+  "selection_rule": "Include all 9 valid TripoSR meshes for Stage 08E CPU simplification if runtime permits; representative single-mesh-per-asset fallback selects B_nearest_4x (lowest degenerate_faces tie-breaker).",
+  "all_valid_experiment_ids": [
+    "exp_s08d_01",
+    "exp_s08d_02",
+    "exp_s08d_03",
+    "exp_s08d_04",
+    "exp_s08d_05",
+    "exp_s08d_06",
+    "exp_s08d_07",
+    "exp_s08d_08",
+    "exp_s08d_09"
+  ],
+  "selected_by_asset": {
+    "prop_treasure_chest": "exp_s08d_02",
+    "prop_stone_pillar": "exp_s08d_05",
+    "prop_pine_tree": "exp_s08d_08"
+  }
+}

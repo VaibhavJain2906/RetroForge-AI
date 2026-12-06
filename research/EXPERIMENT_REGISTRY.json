@@ -85,6 +85,28 @@
       },
       "summary_json": "research/results/stage08c/stage08c_depth_metrics_summary.json",
       "boundary_and_norm_audit_json": "research/results/stage08c/stage08c_boundary_and_norm_audit.json"
+    },
+    {
+      "experiment_id": "stage08d_prop_benchmark",
+      "stage": "08D",
+      "status": "completed",
+      "research_questions": ["RQ4"],
+      "model_id": "stabilityai/TripoSR",
+      "model_commit_hash": null,
+      "triposr_repo_commit": "107cefdc244c39106fa830359024f6a2f1c78871",
+      "mc_backend": "PyMCubes",
+      "hardware": "Google Colab Tesla T4 (14.56 GB VRAM)",
+      "input_bundle": "research/bundles/stage08d_prop_experiments.zip",
+      "archived_result_zip": "research/results/stage08d/original_run/stage08d_prop_results.zip",
+      "archived_result_sha256": "b112b56f38dfac71631a7815dfbc9c4b5e74b8eb0564a06020b8c6093ea361c3",
+      "counts": {
+        "triposr_completed": 9,
+        "baselines_generated": 6,
+        "controlled_renders": 75,
+        "failed": 0
+      },
+      "summary_json": "research/results/stage08d/stage08d_prop_metrics_summary.json",
+      "stage08e_selection_json": "research/results/stage08d/stage08e_selection_candidates.json"
     }
   ]
 }

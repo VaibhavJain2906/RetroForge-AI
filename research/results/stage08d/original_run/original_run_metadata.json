@@ -1,0 +1,13 @@
+{
+  "archive_filename": "stage08d_prop_results.zip",
+  "archive_sha256": "b112b56f38dfac71631a7815dfbc9c4b5e74b8eb0564a06020b8c6093ea361c3",
+  "unpacked_dir": "research/results/stage08d/original_run/unpacked",
+  "total_experiments": 9,
+  "completed_experiments": 9,
+  "model_id": "stabilityai/TripoSR",
+  "model_commit_hash": null,
+  "triposr_repo_commit": "107cefdc244c39106fa830359024f6a2f1c78871",
+  "mc_backend": "PyMCubes",
+  "hardware": "Tesla T4 (14.56 GB VRAM)",
+  "notes": "Immutable archive of the genuine Stage 08D Google Colab TripoSR 9-run benchmark. Do not modify or overwrite."
+}

@@ -125,7 +125,7 @@ async def _render_glbs_playwright(
           import * as THREE from '/node_modules/.vite/deps/three.js';
           import { GLTFLoader } from '/node_modules/.vite/deps/three_examples_jsm_loaders_GLTFLoader__js.js';
           const scene = new THREE.Scene();
-          const camera = new THREE.OrthographicCamera(-0.85, 0.85, 1.35, -0.35, 0.05, 50);
+          const camera = new THREE.OrthographicCamera(-0.7, 0.7, 0.7, -0.7, 0.05, 50);
           const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
           renderer.setSize(512, 512);
           renderer.setClearColor(0x000000, 0);
@@ -300,9 +300,10 @@ def analyze_stage08d_bundle(
             sheet.save(out_cs, format="PNG")
             contact_sheets.append(str(out_cs))
 
-    # Stage 08E pre-registered selection rule (without post-hoc cherry-picking)
+    # Stage 08E pre-registered selection rule (preserve all 9 valid meshes; fallback to B_nearest_4x)
     stage08e_candidates = {
-        "selection_rule": "Deterministic pre-registered rule: select valid B_nearest_4x mesh per asset (lowest degenerate_faces tie-breaker) for Stage 08E LOD optimization.",
+        "selection_rule": "Include all 9 valid TripoSR meshes for Stage 08E CPU simplification if runtime permits; representative single-mesh-per-asset fallback selects B_nearest_4x (lowest degenerate_faces tie-breaker).",
+        "all_valid_experiment_ids": [r["experiment_id"] for r in raw_rows if r["method"].startswith("TripoSR_") and r["valid"]],
         "selected_by_asset": {},
     }
     for aid in assets_by_id:

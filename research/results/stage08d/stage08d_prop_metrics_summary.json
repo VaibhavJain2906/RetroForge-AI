@@ -1,0 +1,80 @@
+{
+  "stage": "08D",
+  "environment": {
+    "timestamp_utc": "2026-12-06T10:57:25.270056+00:00",
+    "os": "macOS-26.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python_version": "3.10.9",
+    "git_revision": "82ca919",
+    "dependencies": {
+      "numpy": "2.2.6",
+      "PIL": "12.3.0",
+      "fastapi": "0.162.5",
+      "pydantic": "2.14.4",
+      "fast_simplification": "0.2.0"
+    }
+  },
+  "hardware": {
+    "device": "cuda",
+    "gpu_model": "Tesla T4",
+    "vram_total_gb": 14.56,
+    "vram_free_gb": 12.13,
+    "cuda_capability": [
+      7,
+      5
+    ]
+  },
+  "dependencies": {
+    "python": "3.13.16",
+    "pytorch": "2.14.1+cu130",
+    "cuda": "13.0",
+    "transformers": "4.51.3",
+    "huggingface_hub": "0.36.2",
+    "trimesh": "5.2.2",
+    "pillow": "11.3.0",
+    "numpy": "2.4.6",
+    "scipy": "1.16.3",
+    "mc_backend": "PyMCubes"
+  },
+  "model_id": "stabilityai/TripoSR",
+  "model_commit_hash": null,
+  "triposr_repo_commit": "107cefdc244c39106fa830359024f6a2f1c78871",
+  "mc_backend": "PyMCubes",
+  "model_load_time_s": 37.309,
+  "warmup_time_s": 1.482,
+  "audit": {
+    "total_planned": 9,
+    "completed_verified": 9,
+    "failed_count": 0,
+    "failed_ids": [],
+    "missing_count": 0,
+    "missing_ids": [],
+    "duplicate_count": 0,
+    "duplicate_ids": []
+  },
+  "contact_sheets": [
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08d/contact_sheets/prop_contact_prop_treasure_chest.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08d/contact_sheets/prop_contact_prop_stone_pillar.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08d/contact_sheets/prop_contact_prop_pine_tree.png"
+  ],
+  "stage08e_selection_candidates": {
+    "selection_rule": "Include all 9 valid TripoSR meshes for Stage 08E CPU simplification if runtime permits; representative single-mesh-per-asset fallback selects B_nearest_4x (lowest degenerate_faces tie-breaker).",
+    "all_valid_experiment_ids": [
+      "exp_s08d_01",
+      "exp_s08d_02",
+      "exp_s08d_03",
+      "exp_s08d_04",
+      "exp_s08d_05",
+      "exp_s08d_06",
+      "exp_s08d_07",
+      "exp_s08d_08",
+      "exp_s08d_09"
+    ],
+    "selected_by_asset": {
+      "prop_treasure_chest": "exp_s08d_02",
+      "prop_stone_pillar": "exp_s08d_05",
+      "prop_pine_tree": "exp_s08d_08"
+    }
+  }
+}
