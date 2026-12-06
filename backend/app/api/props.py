@@ -374,6 +374,14 @@ def export_prop_bundle(project_id: str, prop_id: str, req: ExportPropBundleReque
     img = Image.open(row["source_image_path"])
     img.load()
     prep_cfg = json.loads(row["preprocessing_json"] or "{}")
+    if hasattr(req, "preprocessing_mode") and getattr(req, "preprocessing_mode"):
+        prep_cfg["preprocessing_mode"] = getattr(req, "preprocessing_mode")
+    elif "preprocessing_mode" not in prep_cfg:
+        prep_cfg["preprocessing_mode"] = "B_nearest_4x"
+    prep_cfg["input_dimensions"] = [img.width, img.height]
+    prep_cfg["input_sha256"] = row["source_image_sha256"]
+    prep_cfg.setdefault("foreground_ratio", 0.85)
+    prep_cfg["model_id"] = req.model_id
 
     job_id, zip_bytes = prop_provider.prepare_job(
         project_id=project_id,
@@ -568,14 +576,113 @@ def list_prop_variants(project_id: str, prop_id: str):
     return variants
 
 
+@router.post("/{project_id}/{prop_id}/generate-baseline")
+def generate_prop_baseline(project_id: str, prop_id: str, payload: Dict[str, Any]):
+    """
+    Synchronously generates a deterministic procedural prop mesh (`billboard` or `extrusion`)
+    on CPU without requiring Colab GPU inference. Clearly records procedural provenance.
+    """
+    from app.core.prop_baselines import build_billboard_prop_glb, build_extrusion_prop_glb
+
+    method = str(payload.get("method", "extrusion")).lower()
+    if method not in ("billboard", "extrusion"):
+        raise HTTPException(status_code=400, detail="Unsupported baseline method. Use 'billboard' or 'extrusion'.")
+    extrusion_depth = float(payload.get("extrusion_depth", 0.25))
+    if not (0.02 <= extrusion_depth <= 2.0):
+        raise HTTPException(status_code=400, detail="extrusion_depth must be between 0.02 and 2.0.")
+
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop asset not found")
+
+    src_path = resolve_storage_path(row["source_image_path"])
+    if not src_path.exists():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop source image missing on disk")
+
+    with Image.open(src_path) as im:
+        rgba = im.convert("RGBA")
+
+    if method == "billboard":
+        glb_bytes, bstats = build_billboard_prop_glb(rgba)
+    else:
+        glb_bytes, bstats = build_extrusion_prop_glb(rgba, extrusion_depth=extrusion_depth)
+
+    mesh_stats = GLBMeshValidator.validate(glb_bytes)
+    prop_dir = settings.STORAGE_DIR / "projects" / project_id / "props" / prop_id
+    prop_dir.mkdir(parents=True, exist_ok=True)
+    mesh_path = prop_dir / "prop.glb"
+    mesh_path.write_bytes(glb_bytes)
+
+    job_id = f"baseprop_{uuid.uuid4().hex[:8]}"
+    provenance = bstats["provenance"]
+    stats_payload = {
+        "triangles": mesh_stats.triangle_count,
+        "vertices": mesh_stats.vertex_count,
+        "file_size_bytes": mesh_stats.file_size_bytes,
+        "has_vertex_colors": mesh_stats.has_vertex_colors,
+        "runtime_s": bstats["runtime_s"],
+        "method": method,
+        "provenance": provenance,
+    }
+    conn.execute(
+        """
+        UPDATE props
+        SET model_id = ?, job_id = ?, mesh_path = ?, geometry_stats_json = ?,
+            provenance = ?, availability_status = 'completed'
+        WHERE id = ? AND project_id = ?
+        """,
+        (
+            f"procedural_{method}",
+            job_id,
+            to_storage_relative(mesh_path),
+            json.dumps(stats_payload),
+            provenance,
+            prop_id,
+            project_id,
+        ),
+    )
+    conn.execute(
+        """
+        INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json, result_json, completed_at)
+        VALUES (?, ?, ?, 'completed', 1.0, 'finished', ?, ?, CURRENT_TIMESTAMP)
+        """,
+        (
+            job_id,
+            project_id,
+            f"prop_{method}",
+            json.dumps({"prop_id": prop_id, "method": method, "extrusion_depth": extrusion_depth}),
+            json.dumps(stats_payload),
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "success": True,
+        "prop_id": prop_id,
+        "job_id": job_id,
+        "method": method,
+        "provenance": provenance,
+        "mesh_url": f"/api/props/{project_id}/{prop_id}/mesh",
+        **stats_payload,
+    }
+
+
 @router.post("/{project_id}/{prop_id}/optimize")
 def optimize_prop_mesh(project_id: str, prop_id: str, payload: Dict[str, Any]):
     """
     Generates a derived render-ready (with vertex normals) or QEM-simplified variant
-    without modifying the immutable original prop.glb.
+    without modifying the immutable original prop.glb. Supports both fixed triangle budgets
+    and relative reduction percentages (`reduction_pct`: 50, 75, 90, 95).
     """
     variant_name = str(payload.get("variant_name", "lod_5000"))
-    target_triangles = int(payload.get("target_triangles", 5000))
+    reduction_pct = payload.get("reduction_pct")
+    preset = payload.get("preset")  # optional: high_detail, balanced, lightweight
 
     conn = get_db()
     prop = conn.execute("SELECT * FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)).fetchone()
@@ -589,10 +696,30 @@ def optimize_prop_mesh(project_id: str, prop_id: str, payload: Dict[str, Any]):
         raise HTTPException(status_code=404, detail="Original prop GLB file missing on disk")
 
     orig_bytes = orig_path.read_bytes()
+    orig_stats = GLBMeshValidator.validate(orig_bytes)
+    if reduction_pct is not None:
+        pct = float(reduction_pct)
+        if not (1.0 <= pct <= 99.0):
+            conn.close()
+            raise HTTPException(status_code=400, detail="reduction_pct must be between 1 and 99.")
+        target_triangles = max(12, int(round(orig_stats.triangle_count * (1.0 - pct / 100.0))))
+        if variant_name == "lod_5000":
+            variant_name = f"pct_{int(round(pct))}"
+    else:
+        target_triangles = int(payload.get("target_triangles", 5000))
+
     if variant_name == "render_ready":
         out_bytes, meta = derive_render_ready_glb(orig_bytes)
     else:
         out_bytes, meta = simplify_prop_glb(orig_bytes, target_triangles)
+        meta["topology_warning"] = (
+            "QEM simplification may alter connected components or break watertightness on thin/concave features. "
+            "Presets are empirical heuristics derived from Stage 08E (3 sample props), not universal guarantees."
+        )
+    if preset:
+        meta["heuristic_preset"] = str(preset)
+    if reduction_pct is not None:
+        meta["requested_reduction_pct"] = float(reduction_pct)
 
     var_dir = settings.STORAGE_DIR / "projects" / project_id / "props" / prop_id / "variants"
     var_dir.mkdir(parents=True, exist_ok=True)

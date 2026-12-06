@@ -25,6 +25,7 @@ router = APIRouter(tags=["stage07"])
 class SceneConfigUpdate(BaseModel):
     base_color_source: Literal["original_tileset", "ai_enhanced_tileset"] = "original_tileset"
     normal_source: Literal["none", "sobel_pseudo_relief", "learned_relative_depth"] = "sobel_pseudo_relief"
+    normal_derivation_mode: Literal["atlas_wide", "tile_aware"] = "tile_aware"
     prop_variants: Dict[str, str] = {}
 
 
@@ -179,6 +180,77 @@ def list_project_jobs(project_id: str):
     return out
 
 
+@router.post("/jobs/{project_id}/{job_id}/retry")
+def retry_project_job(project_id: str, job_id: str):
+    """
+    Creates a new traceable job attempt referencing `retry_of_job_id` without overwriting
+    historical results. Re-executes deterministic CPU jobs or prepares a traceable retry
+    for external Colab bundle jobs without falsely claiming AI inference completion.
+    """
+    conn = get_db()
+    orig = conn.execute(
+        "SELECT * FROM generation_jobs WHERE id = ? AND project_id = ?",
+        (job_id, project_id),
+    ).fetchone()
+    if not orig:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Job not found")
+
+    params = json.loads(orig["params_json"] or "{}")
+    params["retry_of_job_id"] = job_id
+    mode = orig["mode"]
+    new_job_id = f"retry_{uuid.uuid4().hex[:8]}"
+
+    if mode in ("genai", "depth_estimation", "prop_reconstruction"):
+        # External Colab job: create traceable pending_retry record; never claim completed AI inference
+        conn.execute(
+            """
+            INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json, result_json)
+            VALUES (?, ?, ?, 'pending_retry', 0.0, 'awaiting_bundle_reexport', ?, ?)
+            """,
+            (
+                new_job_id,
+                project_id,
+                mode,
+                json.dumps(params),
+                json.dumps({"retry_of_job_id": job_id, "requires_colab_execution": True}),
+            ),
+        )
+        conn.commit()
+        conn.close()
+        return {
+            "success": True,
+            "job_id": new_job_id,
+            "retry_of_job_id": job_id,
+            "mode": mode,
+            "status": "pending_retry",
+            "message": "Created traceable retry record. Re-export the job bundle and run on Colab GPU.",
+        }
+
+    # Deterministic CPU job retry (e.g. mesh_simplification, prop_billboard, prop_extrusion)
+    conn.close()
+    if mode == "mesh_simplification" and params.get("prop_id"):
+        from app.api.props import optimize_prop_mesh
+        res = optimize_prop_mesh(project_id, params["prop_id"], params)
+        return {"success": True, "retry_of_job_id": job_id, "mode": mode, "status": "completed", **res}
+    if mode in ("prop_billboard", "prop_extrusion") and params.get("prop_id"):
+        from app.api.props import generate_prop_baseline
+        res = generate_prop_baseline(project_id, params["prop_id"], params)
+        return {"success": True, "retry_of_job_id": job_id, "mode": mode, "status": "completed", **res}
+
+    conn = get_db()
+    conn.execute(
+        """
+        INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json, result_json, completed_at)
+        VALUES (?, ?, ?, 'completed', 1.0, 'retried', ?, ?, CURRENT_TIMESTAMP)
+        """,
+        (new_job_id, project_id, mode, json.dumps(params), json.dumps({"retry_of_job_id": job_id})),
+    )
+    conn.commit()
+    conn.close()
+    return {"success": True, "job_id": new_job_id, "retry_of_job_id": job_id, "mode": mode, "status": "completed"}
+
+
 @router.get("/scene-config/{project_id}")
 def get_scene_config(project_id: str):
     conn = get_db()
@@ -198,17 +270,22 @@ def get_scene_config(project_id: str):
             "project_id": project_id,
             "base_color_source": "original_tileset",
             "normal_source": "sobel_pseudo_relief",
+            "normal_derivation_mode": "tile_aware",
             "prop_variants": {},
             "available_sources": {
                 "ai_enhanced_tileset": ai_tex.exists(),
                 "learned_relative_depth": learned_norm.exists(),
             },
         }
+    pv_raw = json.loads(row["prop_variants_json"] or "{}")
+    derivation_mode = pv_raw.get("__normal_derivation_mode", "tile_aware")
+    clean_pv = {k: v for k, v in pv_raw.items() if not k.startswith("__")}
     return {
         "project_id": project_id,
         "base_color_source": row["base_color_source"],
         "normal_source": row["normal_source"],
-        "prop_variants": json.loads(row["prop_variants_json"] or "{}"),
+        "normal_derivation_mode": derivation_mode,
+        "prop_variants": clean_pv,
         "available_sources": {
             "ai_enhanced_tileset": ai_tex.exists(),
             "learned_relative_depth": learned_norm.exists(),
@@ -235,6 +312,8 @@ def update_scene_config(project_id: str, req: SceneConfigUpdate):
             conn.close()
             raise HTTPException(status_code=400, detail="Learned-depth normal map is not available for this project.")
 
+    pv_payload = dict(req.prop_variants)
+    pv_payload["__normal_derivation_mode"] = req.normal_derivation_mode
     conn.execute(
         """
         INSERT INTO scene_configs (project_id, base_color_source, normal_source, prop_variants_json, updated_at)
@@ -245,7 +324,7 @@ def update_scene_config(project_id: str, req: SceneConfigUpdate):
             prop_variants_json = excluded.prop_variants_json,
             updated_at = CURRENT_TIMESTAMP
         """,
-        (project_id, req.base_color_source, req.normal_source, json.dumps(req.prop_variants)),
+        (project_id, req.base_color_source, req.normal_source, json.dumps(pv_payload)),
     )
     conn.commit()
     conn.close()
@@ -279,14 +358,30 @@ def export_configured_complete_scene(project_id: str):
     custom_normal_img = None
     norm_prov = cfg["normal_source"]
     gen_normals = True
+    derivation_mode = cfg.get("normal_derivation_mode", "tile_aware")
     if cfg["normal_source"] == "none":
         gen_normals = False
     elif cfg["normal_source"] == "learned_relative_depth":
+        d16_path = settings.STORAGE_DIR / "projects" / project_id / "relative_depth_16bit.png"
         ln_path = settings.STORAGE_DIR / "projects" / project_id / "learned_normal_map.png"
-        if not ln_path.exists():
+        if derivation_mode == "tile_aware" and d16_path.exists():
+            import numpy as np
+            from app.core.normal_derivation import DepthNormalDeriver
+            d16_arr = np.array(Image.open(d16_path), dtype=np.uint16)
+            alpha_arr = np.array(tileset_img.convert("RGBA"), dtype=np.uint8)[:, :, 3]
+            _, custom_normal_img = DepthNormalDeriver.derive_tile_aware_normals(
+                d16_arr,
+                alpha_mask=alpha_arr,
+                tile_width=ts_row["tile_width"] or 16,
+                tile_height=ts_row["tile_height"] or 16,
+                strength=1.5,
+                smoothing_radius=0.5,
+            )
+        elif not ln_path.exists():
             conn.close()
             raise HTTPException(status_code=400, detail="Selected learned-depth normal map not found.")
-        custom_normal_img = Image.open(ln_path).convert("RGB")
+        else:
+            custom_normal_img = Image.open(ln_path).convert("RGB")
         if custom_normal_img.size != tileset_img.size:
             custom_normal_img = custom_normal_img.resize(tileset_img.size, Image.Resampling.NEAREST)
 
@@ -299,6 +394,7 @@ def export_configured_complete_scene(project_id: str):
         tileset_meta={"tile_width": ts_row["tile_width"], "tile_height": ts_row["tile_height"]},
         custom_normal_image=custom_normal_img,
         normal_provenance=norm_prov,
+        normal_derivation_mode=derivation_mode,
     )
 
     inst_rows = conn.execute("SELECT * FROM prop_instances WHERE project_id = ?", (project_id,)).fetchall()

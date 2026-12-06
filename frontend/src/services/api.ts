@@ -461,17 +461,70 @@ export const api = {
     return res.json();
   },
 
-  async optimizePropMesh(projectId: string, propId: string, variantName: string, targetTriangles: number): Promise<any> {
+  async optimizePropMesh(
+    projectId: string,
+    propId: string,
+    variantName: string,
+    targetTriangles: number,
+    reductionPct?: number,
+    preset?: string
+  ): Promise<any> {
+    const body: Record<string, any> = { variant_name: variantName, target_triangles: targetTriangles };
+    if (reductionPct !== undefined) body.reduction_pct = reductionPct;
+    if (preset) body.preset = preset;
     const res = await fetch(`${API_BASE}/props/${projectId}/${propId}/optimize`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ variant_name: variantName, target_triangles: targetTriangles }),
+      body: JSON.stringify(body),
     });
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
       throw new Error(err.detail || `Mesh optimization failed (${res.status})`);
     }
     return res.json();
+  },
+
+  async generatePropBaseline(
+    projectId: string,
+    propId: string,
+    method: 'billboard' | 'extrusion',
+    extrusionDepth = 0.25
+  ): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}/generate-baseline`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ method, extrusion_depth: extrusionDepth }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Baseline generation failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async retryJob(projectId: string, jobId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/jobs/${projectId}/${jobId}/retry`, { method: 'POST' });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Job retry failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async importDemoProjects(): Promise<any> {
+    const res = await fetch(`${API_BASE}/projects/demos/import`, { method: 'POST' });
+    if (!res.ok) throw new Error(`Failed to import demo projects (${res.status})`);
+    return res.json();
+  },
+
+  async getResearchSynthesis(): Promise<any> {
+    const res = await fetch(`${API_BASE}/evaluation/research/synthesis`);
+    if (!res.ok) throw new Error(`Failed to fetch research synthesis (${res.status})`);
+    return res.json();
+  },
+
+  getResearchSynthesisExportUrl(format: 'csv' | 'json'): string {
+    return `${API_BASE}/evaluation/research/export/${format}`;
   },
 
   async checkPropCollisions(projectId: string): Promise<any> {

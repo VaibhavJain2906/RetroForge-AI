@@ -136,6 +136,35 @@ async def import_results_bundle(
     res_manifest = import_data["result_manifest"]
     ai_tileset_img = import_data["ai_tileset_image"]
 
+    # Stage 09 Task 3: Detect safety-filtered black replacement outputs without overwriting valid textures
+    import numpy as np
+    rgb_max = int(np.array(ai_tileset_img.convert("RGB"), dtype=np.uint8).max())
+    flagged_in_manifest = bool(
+        res_manifest.parameters.get("safety_filter_triggered")
+        or res_manifest.parameters.get("nsfw_content_detected")
+        or res_manifest.status == "safety_filtered"
+    )
+    if flagged_in_manifest or rgb_max == 0:
+        err_msg = (
+            "Diffusion output was flagged by the Stable Diffusion safety checker (black replacement image). "
+            "Original project tileset and existing textures have been preserved."
+        )
+        conn.execute(
+            """
+            INSERT OR REPLACE INTO generation_jobs (id, project_id, mode, status, progress, stage, result_json, error_message, completed_at)
+            VALUES (?, ?, 'genai', 'safety_filtered', 1.0, 'safety_filtered', ?, ?, CURRENT_TIMESTAMP)
+            """,
+            (
+                res_manifest.job_id,
+                project_id,
+                json.dumps({"job_id": res_manifest.job_id, "output_usable": False, "rgb_max": rgb_max}),
+                err_msg,
+            ),
+        )
+        conn.commit()
+        conn.close()
+        raise HTTPException(status_code=422, detail=err_msg)
+
     # 1. Retrieve or synthesize normalized map
     if map_row and map_row["layers_json"]:
         normalized_map = NormalizedMap.model_validate_json(map_row["layers_json"])

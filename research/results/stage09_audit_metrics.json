@@ -1,0 +1,20 @@
+{
+  "cpu": {
+    "procedural_atlas_wide_ms": 7.222,
+    "procedural_tile_aware_ms": 1.794,
+    "procedural_has_normal_map": true,
+    "billboard_ms": 0.119,
+    "extrusion_ms": 1.685,
+    "backend_peak_rss_mb": 53.84
+  },
+  "browser": {
+    "page_errors": [],
+    "has_stage08f_synthesis_ui": true,
+    "browser_fps_30frames": 62,
+    "browser_js_heap_mb": 20,
+    "screenshots": [
+      "docs/screenshots/stage09_dashboard.png",
+      "docs/screenshots/stage09_evaluation.png"
+    ]
+  }
+}

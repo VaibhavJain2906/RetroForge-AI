@@ -24,6 +24,11 @@ export const EvaluationView: React.FC = () => {
   const [evaluation, setEvaluation] = useState<EvaluationRecord | null>(null);
   const [showDemoMetrics, setShowDemoMetrics] = useState<boolean>(false);
   const [experiments, setExperiments] = useState<any[]>([]);
+  const [synthesis, setSynthesis] = useState<any | null>(null);
+
+  useEffect(() => {
+    api.getResearchSynthesis().then(setSynthesis).catch(() => setSynthesis(null));
+  }, []);
 
   useEffect(() => {
     if (activeProject) {
@@ -78,6 +83,75 @@ export const EvaluationView: React.FC = () => {
           <Badge variant="planned">Test Pipeline: GenAI Bundle</Badge>
         </div>
       </div>
+
+      {/* Stage 08F Consolidated Research Synthesis (RQ1-RQ5) */}
+      {synthesis && (
+        <div className="space-y-4 p-5 rounded-xl bg-slate-900/80 border border-slate-800">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-bold text-white flex items-center space-x-2">
+                <BarChart3 className="w-4 h-4 text-emerald-400" />
+                <span>Stage 08F Empirical Research Synthesis (RQ1–RQ5)</span>
+              </h2>
+              <p className="text-[11px] text-slate-400 mt-0.5">{synthesis.sample_note}</p>
+            </div>
+            <div className="flex items-center space-x-2">
+              <a
+                href={api.getResearchSynthesisExportUrl('csv')}
+                className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700"
+              >
+                Export Master CSV
+              </a>
+              <a
+                href={api.getResearchSynthesisExportUrl('json')}
+                className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200 border border-slate-700"
+              >
+                Export Master JSON
+              </a>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div className="font-bold text-emerald-400">RQ1: Procedural Culling (n=4 envs)</div>
+              <p className="text-slate-300 mt-1 text-[11px]">
+                Hidden-face culling reduces triangle count by 57.14%–72.79% with 0.0 geometric surface deviation and near-exact silhouette preservation.
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div className="font-bold text-amber-400">RQ2: Diffusion Retexturing (36 + 16 runs)</div>
+              <p className="text-slate-300 mt-1 text-[11px]">
+                Original: {synthesis.rq2_diffusion_original?.audit?.completed_unflagged_count}/36 unflagged ({synthesis.rq2_diffusion_original?.audit?.safety_filtered_count} safety-filtered).
+                Pilot: {synthesis.rq2_diffusion_pilot?.audit?.completed_unflagged_count}/16 unflagged ({synthesis.rq2_diffusion_pilot?.audit?.safety_filtered_count} filtered).
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div className="font-bold text-sky-400">RQ3: Learned Depth & Normals (n=6)</div>
+              <p className="text-slate-300 mt-1 text-[11px]">
+                Tile-aware normal derivation shows boundary angular differences of {synthesis.rq3_depth?.boundary_summary?.whole_atlas?.boundary_mean_deg}° (whole-atlas) and {synthesis.rq3_depth?.boundary_summary?.individual_tile?.boundary_mean_deg}° (individual-tile) vs {synthesis.rq3_depth?.boundary_summary?.whole_atlas?.interior_mean_deg}°–{synthesis.rq3_depth?.boundary_summary?.individual_tile?.interior_mean_deg}° interior.
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div className="font-bold text-purple-400">RQ4: 3D Prop Reconstruction (n=3 props)</div>
+              <p className="text-slate-300 mt-1 text-[11px]">
+                Nearest 4x TripoSR improves front IoU on chest (0.970) and pillar (0.866) vs native; concave tree remains fragmented (0.370). Billboards &amp; extrusions preserve 2D silhouettes (0.970–0.999 IoU).
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div className="font-bold text-rose-400">RQ5: Mesh Optimization (n=9 meshes)</div>
+              <p className="text-slate-300 mt-1 text-[11px]">
+                5K LOD achieves 87.30% tri reduction, 83.36% size reduction, 0.000300 norm Chamfer, 0.9835 IoU (6/9 pass all 3 individual 5K criteria).
+              </p>
+            </div>
+            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
+              <div className="font-bold text-teal-400">Complete Scene Exports (4 variants)</div>
+              <p className="text-slate-300 mt-1 text-[11px]">
+                5K LOD reduces complete scene GLB size by 90.2% (4.06 MB → 406 KB) with verified shared mesh instancing.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Honest Status Banner */}
       {!evaluation?.evaluated && (

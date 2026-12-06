@@ -89,7 +89,8 @@ class ProceduralSceneBuilder:
         tileset_meta: Optional[Dict[str, Any]] = None,
         custom_normal_image: Optional[Image.Image] = None,
         normal_provenance: str = "sobel_pseudo_relief",
-        normal_scale: float = 1.0
+        normal_scale: float = 1.0,
+        normal_derivation_mode: str = "atlas_wide",
     ) -> Tuple[bytes, Dict[str, Any]]:
         """
         Synthesizes a complete 3D Binary GLTF scene from a normalized map.
@@ -126,8 +127,22 @@ class ProceduralSceneBuilder:
                 custom_normal_image.save(nm_buf, format="PNG")
                 normal_bytes = nm_buf.getvalue()
             elif params.generate_normals:
-                normal_engine = NormalDepthEngine(strength=params.relief_strength)
-                normal_img = normal_engine.generate_normals(tileset_image)
+                if normal_derivation_mode == "tile_aware":
+                    from app.core.normal_derivation import DepthNormalDeriver
+                    import numpy as np
+                    rgba_np = np.array(tileset_image.convert("RGBA"), dtype=np.uint8)
+                    lum = (0.299 * rgba_np[:, :, 0] + 0.587 * rgba_np[:, :, 1] + 0.114 * rgba_np[:, :, 2]) / 255.0
+                    _, normal_img = DepthNormalDeriver.derive_tile_aware_normals(
+                        lum.astype(np.float32),
+                        alpha_mask=rgba_np[:, :, 3],
+                        tile_width=tile_w,
+                        tile_height=tile_h,
+                        strength=params.relief_strength,
+                        smoothing_radius=0.5,
+                    )
+                else:
+                    normal_engine = NormalDepthEngine(strength=params.relief_strength)
+                    normal_img = normal_engine.generate_normals(tileset_image)
                 nm_buf = io.BytesIO()
                 normal_img.save(nm_buf, format="PNG")
                 normal_bytes = nm_buf.getvalue()

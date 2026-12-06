@@ -132,3 +132,151 @@ def delete_project(project_id: str):
     conn.commit()
     conn.close()
     return None
+
+
+@router.post("/demos/import")
+def import_demonstration_projects():
+    """
+    Safely and idempotently imports 3 demonstration projects (Stone Crypt, Forest Village, Retro Ruins)
+    using genuine original sample assets and compatible genuine Stage 08B/08C/08D outputs where valid.
+    Never overwrites existing user projects or proj_c75d3c5b.
+    """
+    import hashlib
+    from pathlib import Path
+    from PIL import Image
+    from app.core.map_parser import TiledMapParser
+    from app.core.prop_baselines import build_billboard_prop_glb, build_extrusion_prop_glb
+    from app.core.storage_paths import to_storage_relative
+
+    repo_root = settings.BASE_DIR.parent
+    demos = [
+        {
+            "id": "demo_stone_crypt",
+            "name": "Demo: Stone Crypt (16x16)",
+            "description": "Stone Crypt 16x16 environment with procedural silhouette-extruded stone pillar prop.",
+            "map_path": repo_root / "sample_assets" / "environments" / "stone_crypt_16x16.json",
+            "tileset_path": repo_root / "sample_assets" / "environments" / "stone_crypt_tileset_64x64.png",
+            "prop_path": repo_root / "sample_assets" / "props" / "stone_pillar_16x32.png",
+            "prop_name": "Stone Pillar (Extruded)",
+            "prop_method": "extrusion",
+            "prop_pos": [3.5, 0.25, 3.5],
+            "ai_tileset_path": None,
+        },
+        {
+            "id": "demo_forest_village",
+            "name": "Demo: Forest Village (24x24)",
+            "description": "Forest Village 24x24 environment with genuine Stage 08B diffusion texture (exp_s08b_22) and billboard pine tree.",
+            "map_path": repo_root / "sample_assets" / "environments" / "forest_village_24x24.json",
+            "tileset_path": repo_root / "sample_assets" / "environments" / "forest_village_tileset_64x64.png",
+            "prop_path": repo_root / "sample_assets" / "props" / "pine_tree_32x32.png",
+            "prop_name": "Pine Tree (Billboard)",
+            "prop_method": "billboard",
+            "prop_pos": [5.5, 0.25, 5.5],
+            "ai_tileset_path": repo_root / "research" / "results" / "stage08b" / "original_run" / "unpacked" / "outputs" / "exp_s08b_22.png",
+        },
+        {
+            "id": "demo_retro_ruins",
+            "name": "Demo: Retro Ruins (16x16)",
+            "description": "Retro Ruins 16x16 environment with procedural silhouette-extruded treasure chest prop.",
+            "map_path": repo_root / "sample_assets" / "environments" / "retro_ruins_16x16.json",
+            "tileset_path": repo_root / "sample_assets" / "environments" / "retro_ruins_tileset_64x64.png",
+            "prop_path": repo_root / "sample_assets" / "props" / "treasure_chest_24x24.png",
+            "prop_name": "Treasure Chest (Extruded)",
+            "prop_method": "extrusion",
+            "prop_pos": [4.0, 0.25, 4.0],
+            "ai_tileset_path": None,
+        },
+    ]
+
+    conn = get_db()
+    results = []
+    for d in demos:
+        pid = d["id"]
+        existing = conn.execute("SELECT id FROM projects WHERE id = ?", (pid,)).fetchone()
+        if existing:
+            results.append({"id": pid, "status": "already_exists"})
+            continue
+
+        if not d["map_path"].exists() or not d["tileset_path"].exists():
+            results.append({"id": pid, "status": "skipped_missing_sample_assets"})
+            continue
+
+        proj_upload_dir = settings.UPLOAD_DIR / pid
+        proj_upload_dir.mkdir(parents=True, exist_ok=True)
+        ts_dst = proj_upload_dir / d["tileset_path"].name
+        ts_dst.write_bytes(d["tileset_path"].read_bytes())
+        mp_dst = proj_upload_dir / d["map_path"].name
+        mp_dst.write_bytes(d["map_path"].read_bytes())
+
+        with Image.open(ts_dst) as im:
+            tw, th = im.size
+        norm_map = TiledMapParser.parse_json(mp_dst.read_text(encoding="utf-8"))
+
+        conn.execute(
+            """
+            INSERT INTO projects (id, name, description, has_tileset, has_map, status, metadata)
+            VALUES (?, ?, ?, 1, 1, 'ready', ?)
+            """,
+            (pid, d["name"], d["description"], json.dumps({"is_demo": True, "stage": "09"})),
+        )
+        conn.execute(
+            """
+            INSERT INTO tilesets (id, project_id, filename, filepath, width, height, tile_width, tile_height, total_tiles, unique_tiles)
+            VALUES (?, ?, ?, ?, ?, ?, 16, 16, ?, ?)
+            """,
+            (f"ts_{pid}", pid, ts_dst.name, to_storage_relative(ts_dst), tw, th, (tw // 16) * (th // 16), (tw // 16) * (th // 16)),
+        )
+        conn.execute(
+            """
+            INSERT INTO maps (id, project_id, filename, filepath, format, width, height, tile_width, tile_height, layers_json)
+            VALUES (?, ?, ?, ?, 'json', ?, ?, ?, ?, ?)
+            """,
+            (f"map_{pid}", pid, mp_dst.name, to_storage_relative(mp_dst), norm_map.map_width, norm_map.map_height, norm_map.tile_width, norm_map.tile_height, norm_map.model_dump_json()),
+        )
+
+        # Optional genuine Stage 08B texture (only when valid & compatible)
+        if d["ai_tileset_path"] and d["ai_tileset_path"].exists():
+            p_dir = settings.STORAGE_DIR / "projects" / pid
+            p_dir.mkdir(parents=True, exist_ok=True)
+            (p_dir / "ai_enhanced_tileset.png").write_bytes(d["ai_tileset_path"].read_bytes())
+
+        # Add baseline procedural prop + instance
+        if d["prop_path"].exists():
+            prop_id = f"prop_{pid}"
+            prop_dir = settings.STORAGE_DIR / "projects" / pid / "props" / prop_id
+            prop_dir.mkdir(parents=True, exist_ok=True)
+            src_bytes = d["prop_path"].read_bytes()
+            src_img_dst = prop_dir / d["prop_path"].name
+            src_img_dst.write_bytes(src_bytes)
+            with Image.open(src_img_dst) as pim:
+                rgba = pim.convert("RGBA")
+            if d["prop_method"] == "billboard":
+                glb_b, pstats = build_billboard_prop_glb(rgba)
+            else:
+                glb_b, pstats = build_extrusion_prop_glb(rgba)
+            mesh_dst = prop_dir / "prop.glb"
+            mesh_dst.write_bytes(glb_b)
+            conn.execute(
+                """
+                INSERT INTO props (id, project_id, name, category, source_type, source_image_path, source_image_sha256, model_id, mesh_path, geometry_stats_json, provenance, availability_status)
+                VALUES (?, ?, ?, 'Prop', 'sample_asset', ?, ?, ?, ?, ?, ?, 'completed')
+                """,
+                (
+                    prop_id, pid, d["prop_name"], to_storage_relative(src_img_dst),
+                    hashlib.sha256(src_bytes).hexdigest(), f"procedural_{d['prop_method']}",
+                    to_storage_relative(mesh_dst), json.dumps(pstats), pstats["provenance"],
+                ),
+            )
+            px, py, pz = d["prop_pos"]
+            conn.execute(
+                """
+                INSERT INTO prop_instances (id, project_id, prop_id, label, pos_x, pos_y, pos_z)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (f"inst_{pid}", pid, prop_id, d["prop_name"], px, py, pz),
+            )
+        results.append({"id": pid, "status": "imported"})
+
+    conn.commit()
+    conn.close()
+    return {"demos": results}

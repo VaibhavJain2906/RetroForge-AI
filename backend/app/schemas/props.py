@@ -22,6 +22,7 @@ class PropReconstructionParams(BaseModel):
     mc_resolution: int = Field(default=192, ge=64, le=320)
     chunk_size: int = Field(default=8192, ge=1024, le=32768)
     seed: Optional[int] = 42
+    preprocessing_mode: Literal["A_native", "B_nearest_4x", "C_bicubic_4x"] = "B_nearest_4x"
     output_format: Literal["glb"] = "glb"
 
 
@@ -123,6 +124,7 @@ class ExportPropBundleRequest(BaseModel):
     mc_resolution: int = Field(default=192, ge=64, le=320)
     chunk_size: int = Field(default=8192, ge=1024, le=32768)
     seed: Optional[int] = 42
+    preprocessing_mode: Literal["A_native", "B_nearest_4x", "C_bicubic_4x"] = "B_nearest_4x"
 
 
 class ImportPropBundleResponse(BaseModel):

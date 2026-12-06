@@ -162,6 +162,50 @@ class DepthNormalDeriver:
 
         return unit_normals, pil_img
 
+    @classmethod
+    def derive_tile_aware_normals(
+        cls,
+        depth: np.ndarray,
+        alpha_mask: Optional[np.ndarray] = None,
+        tile_width: int = 16,
+        tile_height: int = 16,
+        strength: float = 1.5,
+        smoothing_radius: float = 0.5,
+        invert_green: bool = False,
+    ) -> Tuple[np.ndarray, Image.Image]:
+        """Derives tangent-space normals strictly within each tile boundary (no cross-tile leakage)."""
+        depth_norm = cls.normalize_depth_to_float32(depth)
+        h, w = depth_norm.shape
+        unit_normals = np.zeros((h, w, 3), dtype=np.float32)
+        unit_normals[:, :, 2] = 1.0
+
+        tw = max(2, int(tile_width))
+        th = max(2, int(tile_height))
+        for y0 in range(0, h, th):
+            y1 = min(h, y0 + th)
+            for x0 in range(0, w, tw):
+                x1 = min(w, x0 + tw)
+                if (y1 - y0) < 2 or (x1 - x0) < 2:
+                    continue
+                if alpha_mask is not None and not np.any(alpha_mask[y0:y1, x0:x1] > 0):
+                    continue
+                dz_dx, dz_dy = cls.compute_gradients(depth_norm[y0:y1, x0:x1], smoothing_radius=smoothing_radius)
+                nx = -dz_dx * strength
+                ny = dz_dy * strength if not invert_green else -dz_dy * strength
+                nz = np.ones_like(nx)
+                length = np.maximum(np.sqrt(nx**2 + ny**2 + nz**2), 1e-8)
+                unit_normals[y0:y1, x0:x1] = np.stack([nx / length, ny / length, nz / length], axis=-1).astype(np.float32)
+
+        if alpha_mask is not None:
+            transparent = alpha_mask == 0
+            if np.any(transparent):
+                unit_normals[transparent] = np.array([0.0, 0.0, 1.0], dtype=np.float32)
+
+        r = np.clip((unit_normals[:, :, 0] + 1.0) * 0.5 * 255.0, 0, 255).astype(np.uint8)
+        g = np.clip((unit_normals[:, :, 1] + 1.0) * 0.5 * 255.0, 0, 255).astype(np.uint8)
+        b = np.clip((unit_normals[:, :, 2] + 1.0) * 0.5 * 255.0, 0, 255).astype(np.uint8)
+        return unit_normals, Image.fromarray(np.stack([r, g, b], axis=-1), mode="RGB")
+
     @staticmethod
     def encode_16bit_depth_png(depth_f32: np.ndarray) -> bytes:
         """Encodes normalized [0, 1] float32 depth to lossless 16-bit PNG bytes."""
