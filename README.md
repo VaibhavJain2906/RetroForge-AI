@@ -54,7 +54,7 @@ RetroForge AI solves this with a **dual-engine architecture**:
 - **Python** 3.10 or 3.11+
 - **Node.js** 18+ and `npm`
 
-### Option A — Quick Start Script (macOS / Linux)
+### Option A — Quick Start Script
 ```bash
 git clone https://github.com/VaibhavJain2906/RetroForge-AI.git
 cd RetroForge-AI
