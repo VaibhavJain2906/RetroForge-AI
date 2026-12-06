@@ -1,0 +1,22 @@
+{
+  "env_crypt_6x5": {
+    "culled_to_naive_max_dist": 0.0,
+    "culled_to_naive_mean_dist": 0.0,
+    "visible_surface_equivalent": true
+  },
+  "env_stone_crypt_16x16": {
+    "culled_to_naive_max_dist": 0.0,
+    "culled_to_naive_mean_dist": 0.0,
+    "visible_surface_equivalent": true
+  },
+  "env_forest_village_24x24": {
+    "culled_to_naive_max_dist": 0.0,
+    "culled_to_naive_mean_dist": 0.0,
+    "visible_surface_equivalent": true
+  },
+  "env_retro_ruins_16x16": {
+    "culled_to_naive_max_dist": 0.0,
+    "culled_to_naive_mean_dist": 0.0,
+    "visible_surface_equivalent": true
+  }
+}

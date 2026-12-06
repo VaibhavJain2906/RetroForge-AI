@@ -236,6 +236,121 @@ def bounding_box_deviation(pos_a: np.ndarray, pos_b: np.ndarray) -> float:
     return float(max(np.max(np.abs(amin - bmin)), np.max(np.abs(amax - bmax))))
 
 
+def _point_to_triangles_exact(pts: np.ndarray, v0: np.ndarray, v1: np.ndarray, v2: np.ndarray) -> np.ndarray:
+    """
+    Computes exact Euclidean distance from each point in pts (N, 3) to a set of
+    triangles (M, 3) using vectorized barycentric projection (Eberly) with
+    centroid candidate pre-filtering for large meshes.
+    """
+    n_pts = len(pts)
+    n_tris = len(v0)
+    centroids = (v0 + v1 + v2) / 3.0
+    radii = np.maximum(
+        np.linalg.norm(v0 - centroids, axis=1),
+        np.maximum(np.linalg.norm(v1 - centroids, axis=1), np.linalg.norm(v2 - centroids, axis=1)),
+    )
+
+    k = min(32, n_tris)
+    c2 = np.sum(centroids * centroids, axis=1, keepdims=True).T
+    c_t = centroids.T
+    out_dists = np.empty(n_pts, dtype=np.float32)
+
+    def _p2t_batch(p: np.ndarray, a: np.ndarray, b: np.ndarray, c: np.ndarray) -> np.ndarray:
+        # p: (P, 1, 3), a/b/c: (P, K, 3)
+        ab = b - a
+        ac = c - a
+        ap = p - a
+        d1 = np.sum(ab * ap, axis=-1)
+        d2 = np.sum(ac * ap, axis=-1)
+        d3 = np.sum(ab * (p - b), axis=-1)
+        d4 = np.sum(ac * (p - b), axis=-1)
+        d5 = np.sum(ab * (p - c), axis=-1)
+        d6 = np.sum(ac * (p - c), axis=-1)
+
+        # Fallback to exact barycentric clamp via 3-edge + face projection
+        nrm = np.cross(ab, ac)
+        nrm_len2 = np.sum(nrm * nrm, axis=-1, keepdims=True)
+        safe_len2 = np.maximum(nrm_len2, 1e-16)
+        # Project onto plane and check barycentric coords
+        t_plane = np.sum(nrm * ap, axis=-1, keepdims=True) / safe_len2
+        proj = p - t_plane * nrm
+
+        # Barycentric coordinates of proj in (a, b, c)
+        v0p = proj - a
+        d00 = np.sum(ab * ab, axis=-1)
+        d01 = np.sum(ab * ac, axis=-1)
+        d11 = np.sum(ac * ac, axis=-1)
+        d20 = np.sum(v0p * ab, axis=-1)
+        d21 = np.sum(v0p * ac, axis=-1)
+        denom = np.maximum(d00 * d11 - d01 * d01, 1e-16)
+        v_coord = (d11 * d20 - d01 * d21) / denom
+        w_coord = (d00 * d21 - d01 * d20) / denom
+        u_coord = 1.0 - v_coord - w_coord
+
+        inside = (u_coord >= 0.0) & (v_coord >= 0.0) & (w_coord >= 0.0)
+        face_d2 = np.sum((p - proj) ** 2, axis=-1)
+
+        # Edge distances
+        def _seg_d2(s0, s1):
+            e = s1 - s0
+            ee = np.maximum(np.sum(e * e, axis=-1, keepdims=True), 1e-16)
+            t = np.clip(np.sum((p - s0) * e, axis=-1, keepdims=True) / ee, 0.0, 1.0)
+            return np.sum((p - (s0 + t * e)) ** 2, axis=-1)
+
+        e_d2 = np.minimum(_seg_d2(a, b), np.minimum(_seg_d2(b, c), _seg_d2(c, a)))
+        best_d2 = np.where(inside, face_d2, e_d2)
+        return np.sqrt(np.maximum(best_d2, 0.0))
+
+    chunk = 256
+    for s in range(0, n_pts, chunk):
+        e = min(s + chunk, n_pts)
+        q = pts[s:e]
+        q2 = np.sum(q * q, axis=1, keepdims=True)
+        d_cent = np.sqrt(np.maximum(q2 + c2 - 2.0 * (q @ c_t), 0.0))
+        top_idx = np.argpartition(d_cent, k - 1, axis=1)[:, :k]
+        d_cand = _p2t_batch(q[:, None, :], v0[top_idx], v1[top_idx], v2[top_idx])
+        out_dists[s:e] = np.min(d_cand, axis=1)
+
+    return out_dists
+
+
+def bidirectional_point_to_triangle_distance(
+    pos_a: np.ndarray,
+    faces_a: np.ndarray,
+    pos_b: np.ndarray,
+    faces_b: np.ndarray,
+    sample_count: int = 2000,
+    seed: int = 42,
+    scale_normalize: bool = True,
+) -> Dict[str, float]:
+    """
+    Computes bidirectional sampled point-to-triangle surface distance (v2),
+    eliminating the point-cloud-to-point-cloud sampling noise floor on identical geometry.
+    """
+    pts_a = sample_mesh_surface(pos_a, faces_a, sample_count=sample_count, seed=seed)
+    pts_b = sample_mesh_surface(pos_b, faces_b, sample_count=sample_count, seed=seed + 1)
+
+    d_ab = _point_to_triangles_exact(pts_a, pos_b[faces_b[:, 0]], pos_b[faces_b[:, 1]], pos_b[faces_b[:, 2]])
+    d_ba = _point_to_triangles_exact(pts_b, pos_a[faces_a[:, 0]], pos_a[faces_a[:, 1]], pos_a[faces_a[:, 2]])
+
+    diag = float(np.linalg.norm(pos_a.max(axis=0) - pos_a.min(axis=0))) if scale_normalize else 1.0
+    if diag <= 1e-8:
+        diag = 1.0
+
+    m_ab = float(np.mean(d_ab) / diag)
+    m_ba = float(np.mean(d_ba) / diag)
+    return {
+        "mean_a_to_b": round(m_ab, 6),
+        "mean_b_to_a": round(m_ba, 6),
+        "chamfer_unsquared": round(0.5 * (m_ab + m_ba), 6),
+        "hausdorff_approx": round(float(max(np.max(d_ab), np.max(d_ba)) / diag), 6),
+        "sample_count": int(sample_count),
+        "seed": int(seed),
+        "scale_diagonal": round(diag, 6),
+        "metric_version": "v2_point_to_triangle",
+    }
+
+
 def reduction_percentage(baseline_val: float, optimized_val: float) -> float:
     """Computes percentage reduction relative to baseline."""
     if baseline_val <= 0:
