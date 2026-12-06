@@ -1,0 +1,322 @@
+{
+  "manifest_version": "1.0.0",
+  "stage": "08D",
+  "created_at": "2026-12-06T10:39:19.619701+00:00",
+  "research_question": "RQ4",
+  "total_assets": 3,
+  "total_experiments": 9,
+  "preprocess_modes": [
+    {
+      "mode_id": "A_native",
+      "label": "Native resolution + aspect-preserving square padding",
+      "upscale_factor": 1,
+      "resampling": "none",
+      "foreground_ratio": 0.85,
+      "background_fill_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "mode_id": "B_nearest_4x",
+      "label": "4x Nearest-Neighbor upscaling + aspect-preserving square padding",
+      "upscale_factor": 4,
+      "resampling": "nearest",
+      "foreground_ratio": 0.85,
+      "background_fill_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "mode_id": "C_bicubic_4x",
+      "label": "4x Bicubic upscaling + aspect-preserving square padding",
+      "upscale_factor": 4,
+      "resampling": "bicubic",
+      "foreground_ratio": 0.85,
+      "background_fill_rgb": [
+        128,
+        128,
+        128
+      ]
+    }
+  ],
+  "fixed_parameters": {
+    "model_id": "stabilityai/TripoSR",
+    "mc_resolution": 192,
+    "chunk_size": 8192,
+    "material_type": "vertex_colors",
+    "mc_backend": "PyMCubes",
+    "seed": 42,
+    "foreground_ratio": 0.85,
+    "background_rgb": [
+      128,
+      128,
+      128
+    ]
+  },
+  "assets": [
+    {
+      "asset_id": "prop_treasure_chest",
+      "name": "Treasure Chest Sprite",
+      "category": "Treasure chest",
+      "filename": "treasure_chest_24x24.png",
+      "bundle_input_path": "props/treasure_chest_24x24.png",
+      "input_sha256": "04f33aeccd782f80a1a1dc0ae3f57176d1b4c378a16ae5fa216dd9d38880c515",
+      "width": 24,
+      "height": 24,
+      "mode": "RGBA",
+      "foreground_occupancy_pct": 46.18,
+      "foreground_pixels": 266,
+      "silhouette_perimeter_px": 60,
+      "complexity": "Low-Medium (compact boxy silhouette, gold band & lock)",
+      "intended_use": "RQ4 & RQ5 preliminary prop reconstruction & simplification",
+      "license": "MIT"
+    },
+    {
+      "asset_id": "prop_stone_pillar",
+      "name": "Stone Pillar Sprite",
+      "category": "Pillar",
+      "filename": "stone_pillar_16x32.png",
+      "bundle_input_path": "props/stone_pillar_16x32.png",
+      "input_sha256": "a953aa040331c7adcbbd645fc6383da106f6940b67e612b5f0b024aa60452ecc",
+      "width": 16,
+      "height": 32,
+      "mode": "RGBA",
+      "foreground_occupancy_pct": 53.12,
+      "foreground_pixels": 272,
+      "silhouette_perimeter_px": 82,
+      "complexity": "Medium (tall vertical column, capital/base, moss)",
+      "intended_use": "RQ4 & RQ5 Stage 08B GPU batch evaluation",
+      "license": "MIT"
+    },
+    {
+      "asset_id": "prop_pine_tree",
+      "name": "Pine Tree Sprite",
+      "category": "Tree",
+      "filename": "pine_tree_32x32.png",
+      "bundle_input_path": "props/pine_tree_32x32.png",
+      "input_sha256": "f53b4c09f6a88e74fcd911494fe4b00a1fc97b495ba35176b00cf595618b67fe",
+      "width": 32,
+      "height": 32,
+      "mode": "RGBA",
+      "foreground_occupancy_pct": 32.81,
+      "foreground_pixels": 336,
+      "silhouette_perimeter_px": 81,
+      "complexity": "High (multi-tiered foliage, concave silhouette)",
+      "intended_use": "RQ4 & RQ5 Stage 08B GPU batch evaluation",
+      "license": "MIT"
+    }
+  ],
+  "experiments": [
+    {
+      "experiment_id": "exp_s08d_01",
+      "asset_id": "prop_treasure_chest",
+      "category": "Treasure chest",
+      "preprocess_mode": "A_native",
+      "preprocess_label": "Native resolution + aspect-preserving square padding",
+      "bundle_input_path": "props/treasure_chest_24x24.png",
+      "input_sha256": "04f33aeccd782f80a1a1dc0ae3f57176d1b4c378a16ae5fa216dd9d38880c515",
+      "input_width": 24,
+      "input_height": 24,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_02",
+      "asset_id": "prop_treasure_chest",
+      "category": "Treasure chest",
+      "preprocess_mode": "B_nearest_4x",
+      "preprocess_label": "4x Nearest-Neighbor upscaling + aspect-preserving square padding",
+      "bundle_input_path": "props/treasure_chest_24x24.png",
+      "input_sha256": "04f33aeccd782f80a1a1dc0ae3f57176d1b4c378a16ae5fa216dd9d38880c515",
+      "input_width": 24,
+      "input_height": 24,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_03",
+      "asset_id": "prop_treasure_chest",
+      "category": "Treasure chest",
+      "preprocess_mode": "C_bicubic_4x",
+      "preprocess_label": "4x Bicubic upscaling + aspect-preserving square padding",
+      "bundle_input_path": "props/treasure_chest_24x24.png",
+      "input_sha256": "04f33aeccd782f80a1a1dc0ae3f57176d1b4c378a16ae5fa216dd9d38880c515",
+      "input_width": 24,
+      "input_height": 24,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_04",
+      "asset_id": "prop_stone_pillar",
+      "category": "Pillar",
+      "preprocess_mode": "A_native",
+      "preprocess_label": "Native resolution + aspect-preserving square padding",
+      "bundle_input_path": "props/stone_pillar_16x32.png",
+      "input_sha256": "a953aa040331c7adcbbd645fc6383da106f6940b67e612b5f0b024aa60452ecc",
+      "input_width": 16,
+      "input_height": 32,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_05",
+      "asset_id": "prop_stone_pillar",
+      "category": "Pillar",
+      "preprocess_mode": "B_nearest_4x",
+      "preprocess_label": "4x Nearest-Neighbor upscaling + aspect-preserving square padding",
+      "bundle_input_path": "props/stone_pillar_16x32.png",
+      "input_sha256": "a953aa040331c7adcbbd645fc6383da106f6940b67e612b5f0b024aa60452ecc",
+      "input_width": 16,
+      "input_height": 32,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_06",
+      "asset_id": "prop_stone_pillar",
+      "category": "Pillar",
+      "preprocess_mode": "C_bicubic_4x",
+      "preprocess_label": "4x Bicubic upscaling + aspect-preserving square padding",
+      "bundle_input_path": "props/stone_pillar_16x32.png",
+      "input_sha256": "a953aa040331c7adcbbd645fc6383da106f6940b67e612b5f0b024aa60452ecc",
+      "input_width": 16,
+      "input_height": 32,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_07",
+      "asset_id": "prop_pine_tree",
+      "category": "Tree",
+      "preprocess_mode": "A_native",
+      "preprocess_label": "Native resolution + aspect-preserving square padding",
+      "bundle_input_path": "props/pine_tree_32x32.png",
+      "input_sha256": "f53b4c09f6a88e74fcd911494fe4b00a1fc97b495ba35176b00cf595618b67fe",
+      "input_width": 32,
+      "input_height": 32,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_08",
+      "asset_id": "prop_pine_tree",
+      "category": "Tree",
+      "preprocess_mode": "B_nearest_4x",
+      "preprocess_label": "4x Nearest-Neighbor upscaling + aspect-preserving square padding",
+      "bundle_input_path": "props/pine_tree_32x32.png",
+      "input_sha256": "f53b4c09f6a88e74fcd911494fe4b00a1fc97b495ba35176b00cf595618b67fe",
+      "input_width": 32,
+      "input_height": 32,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "experiment_id": "exp_s08d_09",
+      "asset_id": "prop_pine_tree",
+      "category": "Tree",
+      "preprocess_mode": "C_bicubic_4x",
+      "preprocess_label": "4x Bicubic upscaling + aspect-preserving square padding",
+      "bundle_input_path": "props/pine_tree_32x32.png",
+      "input_sha256": "f53b4c09f6a88e74fcd911494fe4b00a1fc97b495ba35176b00cf595618b67fe",
+      "input_width": 32,
+      "input_height": 32,
+      "model_id": "stabilityai/TripoSR",
+      "mc_resolution": 192,
+      "chunk_size": 8192,
+      "material_type": "vertex_colors",
+      "mc_backend": "PyMCubes",
+      "seed": 42,
+      "foreground_ratio": 0.85,
+      "background_rgb": [
+        128,
+        128,
+        128
+      ]
+    }
+  ]
+}

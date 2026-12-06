@@ -21,7 +21,7 @@
 | `depth_anything_v2` `individual_tile` (`atlas_wide`) | 6 | `0.2520` | `0.1938` | `5.8332` | `0.1093` | `9.6214` | `0.3565` |
 | `depth_anything_v2` `individual_tile` (`tile_aware`) | 6 | `0.2520` | `0.1938` | `9.4645` | `0.1093` | `8.6929` | `0.3565` |
 
-All derived normal maps achieved `normal_length_max_err = 0.0` (unit-length normals verified).
+All derived normal maps were normalized to unit length (`||N|| = 1.0`) in floating point prior to RGB8 quantization and re-normalized upon decoding, yielding `normal_length_max_err = 0.0` (note: un-renormalized RGB8 quantization introduces small discretization error up to `~1/255` per component).
 
 ---
 
@@ -30,7 +30,7 @@ All derived normal maps achieved `normal_length_max_err = 0.0` (unit-length norm
 - **Cross-Tile Gradient Leakage (`atlas_wide` vs `tile_aware`):**
   - `whole_atlas`: opaque mean `1.0784°`, **tile boundary mean `4.1280°`**, tile interior mean `0.1482°`.
   - `individual_tile`: opaque mean `2.4583°`, **tile boundary mean `9.6029°`**, tile interior mean `0.2833°`.
-  - Tile-aware normal derivation eliminates cross-tile gradient leakage while leaving tile interiors nearly unchanged (`0.15°–0.28°`).
+  - Tile-aware derivation predominantly affects tile boundaries (`4.13°–9.60°`), eliminating cross-tile gradient leakage while keeping tile-interior angular differences small (`0.15°–0.28°`, non-zero near 1-pixel border neighborhoods where Gaussian smoothing radius `0.5` overlaps).
 - **Normalization & 16-bit Encoding:** All `31` raw float32 arrays are finite, transparent pixels in `depth_16bit` are strictly `0.0`, and maximum 16-bit quantization error across all 12 runs is `7.63e-06`. Independently normalized tiles do **not** share a global metric depth scale.
 
 ---
