@@ -1,0 +1,17 @@
+experiment_id,asset_id,config_id,config_label,background_fill_rgb,prompt_variant,classification,output_usable,inference_time_s,peak_vram_mb,ssim,ciede2000_opaque,edge_preservation,alpha_iou,alpha_exact_match,tile_boundary_l1_orig,tile_boundary_l1_out,tile_boundary_l1_ratio
+exp_s08b_pilot_env_crypt_6x5_A,env_crypt_6x5,A,original_bg_original_prompt,"[128, 128, 128]",original,completed_unflagged,True,3.0493,3257.2,0.969197,2.930109,0.93187,1.0,True,13.9576,15.1879,1.0881
+exp_s08b_pilot_env_crypt_6x5_B,env_crypt_6x5,B,dark_slate_bg_original_prompt,"[24, 28, 36]",original,completed_unflagged,True,3.0185,3257.2,0.964805,3.154204,0.927285,1.0,True,13.9576,15.1576,1.086
+exp_s08b_pilot_env_crypt_6x5_C,env_crypt_6x5,C,original_bg_orthographic_prompt,"[128, 128, 128]",orthographic,completed_unflagged,True,3.0381,3257.2,0.974095,2.920865,0.947546,1.0,True,13.9576,15.0364,1.0773
+exp_s08b_pilot_env_crypt_6x5_D,env_crypt_6x5,D,dark_slate_bg_orthographic_prompt,"[24, 28, 36]",orthographic,completed_unflagged,True,3.065,3257.2,0.971714,2.972474,0.944966,1.0,True,13.9576,14.8242,1.0621
+exp_s08b_pilot_env_stone_crypt_16x16_A,env_stone_crypt_16x16,A,original_bg_original_prompt,"[128, 128, 128]",original,safety_filtered,False,3.0823,3257.2,,,,,,,,
+exp_s08b_pilot_env_stone_crypt_16x16_B,env_stone_crypt_16x16,B,dark_slate_bg_original_prompt,"[24, 28, 36]",original,safety_filtered,False,3.0939,3257.2,,,,,,,,
+exp_s08b_pilot_env_stone_crypt_16x16_C,env_stone_crypt_16x16,C,original_bg_orthographic_prompt,"[128, 128, 128]",orthographic,safety_filtered,False,3.0962,3257.2,,,,,,,,
+exp_s08b_pilot_env_stone_crypt_16x16_D,env_stone_crypt_16x16,D,dark_slate_bg_orthographic_prompt,"[24, 28, 36]",orthographic,safety_filtered,False,3.1429,3257.2,,,,,,,,
+exp_s08b_pilot_env_forest_village_24x24_A,env_forest_village_24x24,A,original_bg_original_prompt,"[128, 128, 128]",original,completed_unflagged,True,3.1558,3257.2,0.986963,4.173354,0.930459,1.0,True,51.0,52.8438,1.0362
+exp_s08b_pilot_env_forest_village_24x24_B,env_forest_village_24x24,B,dark_slate_bg_original_prompt,"[24, 28, 36]",original,completed_unflagged,True,3.1429,3257.2,0.98224,4.477209,0.912497,1.0,True,51.0,53.0052,1.0393
+exp_s08b_pilot_env_forest_village_24x24_C,env_forest_village_24x24,C,original_bg_orthographic_prompt,"[128, 128, 128]",orthographic,completed_unflagged,True,3.1707,3257.2,0.988997,3.995642,0.939271,1.0,True,51.0,53.026,1.0397
+exp_s08b_pilot_env_forest_village_24x24_D,env_forest_village_24x24,D,dark_slate_bg_orthographic_prompt,"[24, 28, 36]",orthographic,safety_filtered,False,3.2127,3257.2,,,,,,,,
+exp_s08b_pilot_env_retro_ruins_16x16_A,env_retro_ruins_16x16,A,original_bg_original_prompt,"[128, 128, 128]",original,safety_filtered,False,3.2236,3257.2,,,,,,,,
+exp_s08b_pilot_env_retro_ruins_16x16_B,env_retro_ruins_16x16,B,dark_slate_bg_original_prompt,"[24, 28, 36]",original,safety_filtered,False,3.2251,3257.2,,,,,,,,
+exp_s08b_pilot_env_retro_ruins_16x16_C,env_retro_ruins_16x16,C,original_bg_orthographic_prompt,"[128, 128, 128]",orthographic,safety_filtered,False,3.2255,3257.2,,,,,,,,
+exp_s08b_pilot_env_retro_ruins_16x16_D,env_retro_ruins_16x16,D,dark_slate_bg_orthographic_prompt,"[24, 28, 36]",orthographic,safety_filtered,False,3.2272,3257.2,,,,,,,,

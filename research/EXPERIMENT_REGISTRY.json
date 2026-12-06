@@ -1,0 +1,70 @@
+{
+  "registry_version": "1.0.0",
+  "updated_at": "2026-12-06",
+  "experiments": [
+    {
+      "experiment_id": "stage08a_cpu_benchmarks",
+      "stage": "08A",
+      "status": "completed",
+      "research_questions": ["RQ1", "RQ5"],
+      "artifacts": [
+        "research/results/stage08a/mesh_optimization_benchmark_v2_summary.json",
+        "research/results/stage08a/procedural_culling_surface_equivalence_v2.json",
+        "research/results/stage08a/culling_renders/culling_visual_comparison.json"
+      ]
+    },
+    {
+      "experiment_id": "stage08b_diffusion_36run",
+      "stage": "08B",
+      "status": "completed_with_safety_filtering",
+      "research_questions": ["RQ2"],
+      "model_id": "runwayml/stable-diffusion-v1-5",
+      "model_revision": "fp16",
+      "model_commit_hash": null,
+      "safety_checker_enabled": true,
+      "hardware": "Google Colab Tesla T4 (14.56 GB VRAM)",
+      "input_bundle": "research/bundles/stage08b_diffusion_experiments.zip",
+      "archived_result_zip": "research/results/stage08b/original_run/stage08b_diffusion_results.zip",
+      "archived_result_sha256": "310f46bf89eb7673465af724e6f189908b38041c922b2ee437a8c61ecc4f8d14",
+      "counts": {
+        "total_attempts": 36,
+        "completed_unflagged": 17,
+        "safety_filtered": 19,
+        "runtime_failed": 0,
+        "invalid_output": 0
+      },
+      "summary_json": "research/results/stage08b/stage08b_diffusion_metrics_summary.json",
+      "computational_json": "research/results/stage08b/stage08b_computational_summary.json"
+    },
+    {
+      "experiment_id": "stage08b_pilot_16run",
+      "stage": "08B-pilot",
+      "status": "completed_with_safety_filtering",
+      "research_questions": ["RQ2"],
+      "model_id": "runwayml/stable-diffusion-v1-5",
+      "model_revision": "fp16",
+      "model_commit_hash": null,
+      "safety_checker_enabled": true,
+      "hardware": "Google Colab Tesla T4 (14.56 GB VRAM)",
+      "input_bundle": "research/bundles/stage08b_pilot_experiments.zip",
+      "archived_result_zip": "research/results/stage08b_pilot/original_run/stage08b_pilot_results.zip",
+      "archived_result_sha256": "e73271a475bd362d4d09e8fcf7df2967cf1f34c919fb77c69fff124829b89195",
+      "counts": {
+        "total_attempts": 16,
+        "completed_unflagged": 7,
+        "safety_filtered": 9,
+        "runtime_failed": 0,
+        "invalid_output": 0
+      },
+      "summary_json": "research/results/stage08b_pilot/stage08b_pilot_metrics_summary.json",
+      "reproducibility_json": "research/results/stage08b_pilot/control_reproducibility.json"
+    },
+    {
+      "experiment_id": "stage08b_v2_followup_72run",
+      "stage": "08B-v2",
+      "status": "proposed_not_executed",
+      "research_questions": ["RQ2"],
+      "matrix_json": "research/results/stage08b/stage08b_v2_followup_matrix.json"
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "env_crypt_6x5": {
+    "orig_experiment_id": "exp_s08b_04",
+    "pilot_experiment_id": "exp_s08b_pilot_env_crypt_6x5_A",
+    "orig_classification": "completed_unflagged",
+    "pilot_classification": "completed_unflagged",
+    "orig_sha256": "7cf9ce837a2236945d85ca0454ceb0305c4c2f128c4d8a59fcbb9efb0b5df0cf",
+    "pilot_sha256": "7cf9ce837a2236945d85ca0454ceb0305c4c2f128c4d8a59fcbb9efb0b5df0cf",
+    "sha256_exact_match": true,
+    "pixel_exact_match": true
+  },
+  "env_stone_crypt_16x16": {
+    "orig_experiment_id": "exp_s08b_13",
+    "pilot_experiment_id": "exp_s08b_pilot_env_stone_crypt_16x16_A",
+    "orig_classification": "safety_filtered",
+    "pilot_classification": "safety_filtered",
+    "orig_sha256": "aa965e79838bc384019b378ab49fd6be3e07307f296f86253ce5c1b2d8a09ea2",
+    "pilot_sha256": "aa965e79838bc384019b378ab49fd6be3e07307f296f86253ce5c1b2d8a09ea2",
+    "sha256_exact_match": true,
+    "pixel_exact_match": true
+  },
+  "env_forest_village_24x24": {
+    "orig_experiment_id": "exp_s08b_22",
+    "pilot_experiment_id": "exp_s08b_pilot_env_forest_village_24x24_A",
+    "orig_classification": "completed_unflagged",
+    "pilot_classification": "completed_unflagged",
+    "orig_sha256": "aad3fd47ec60f7bf1fe2ffe3d75d9253d5290c9848479da8907d8c7f7a643ce0",
+    "pilot_sha256": "aad3fd47ec60f7bf1fe2ffe3d75d9253d5290c9848479da8907d8c7f7a643ce0",
+    "sha256_exact_match": true,
+    "pixel_exact_match": true
+  },
+  "env_retro_ruins_16x16": {
+    "orig_experiment_id": "exp_s08b_31",
+    "pilot_experiment_id": "exp_s08b_pilot_env_retro_ruins_16x16_A",
+    "orig_classification": "safety_filtered",
+    "pilot_classification": "safety_filtered",
+    "orig_sha256": "70ea7eb2db434105a740198434e74a0d5e892d88ffc19fa469f57a4693b5c469",
+    "pilot_sha256": "70ea7eb2db434105a740198434e74a0d5e892d88ffc19fa469f57a4693b5c469",
+    "sha256_exact_match": true,
+    "pixel_exact_match": true
+  }
+}
