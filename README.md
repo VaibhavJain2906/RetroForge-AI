@@ -1,4 +1,4 @@
-# RetroForge AI (`v1.0.0`)
+# RetroForge AI
 
 **Official Project Title:** GenAI-Driven 3D Asset Generation for Retro Game Environments  
 **Product Name:** RetroForge AI  
