@@ -40,6 +40,8 @@ export const PropsPanel: React.FC = () => {
     propProviders,
     previewPropId,
     setPreviewPropId,
+    previewPropVariant,
+    setPreviewPropVariant,
     selectedInstanceId,
     setSelectedInstanceId,
     refreshProps,
@@ -589,10 +591,29 @@ export const PropsPanel: React.FC = () => {
                     </div>
                   </div>
                   {(variantsByProp[prop.id] || []).length > 1 && (
-                    <div className="text-[9px] text-slate-400 space-y-0.5 bg-slate-950/70 p-1.5 rounded border border-slate-800">
-                      <div className="flex items-center justify-between">
-                        <span className="font-semibold text-slate-300">Active Export Variant:</span>
+                    <div className="text-[9px] text-slate-400 space-y-1 bg-slate-950/70 p-1.5 rounded border border-slate-800">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-semibold text-cyan-300">Viewport Preview:</span>
                         <select
+                          aria-label={`Viewport Preview Variant ${prop.name}`}
+                          value={previewPropVariant}
+                          onChange={(e) => {
+                            setPreviewPropVariant(e.target.value);
+                            if (previewPropId !== prop.id) setPreviewPropId(prop.id);
+                          }}
+                          className="px-1 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[9px]"
+                        >
+                          {(variantsByProp[prop.id] || []).map((v) => (
+                            <option key={v.variant_name} value={v.variant_name}>
+                              {v.variant_name} ({v.achieved_triangles.toLocaleString()} tris)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="font-semibold text-amber-300">Export Variant (GLB):</span>
+                        <select
+                          aria-label={`Export Variant ${prop.name}`}
                           value={sceneConfig.prop_variants?.[prop.id] || 'original'}
                           onChange={(e) =>
                             handleUpdateSceneCfg({

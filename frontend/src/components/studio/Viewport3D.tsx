@@ -32,7 +32,8 @@ export const Viewport3D: React.FC = () => {
     depthStatus,
     propsList,
     propInstances,
-    previewPropId
+    previewPropId,
+    previewPropVariant
   } = useStudio();
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -89,6 +90,7 @@ export const Viewport3D: React.FC = () => {
     framing: { worldCenter: THREE.Vector3; maxDim: number; size: THREE.Vector3 };
   } | null>(null);
   const prevPreviewPropIdRef = useRef<string | null>(null);
+  const propPreviewFramedRef = useRef<string | null>(null);
   const terrainCountsRef = useRef<{ triangles: number; vertices: number; blocks: number }>({
     triangles: 0,
     vertices: 0,
@@ -325,7 +327,9 @@ export const Viewport3D: React.FC = () => {
   const previewProp = previewPropId ? propsList.find((p) => p.id === previewPropId) : undefined;
   const currentGlbUrl = activeProject
     ? (previewProp && previewProp.mesh_url
-      ? api.getPropMeshUrl(activeProject.id, previewProp.id)
+      ? (previewPropVariant && previewPropVariant !== 'original'
+        ? api.getPropVariantMeshUrl(activeProject.id, previewProp.id, previewPropVariant)
+        : api.getPropMeshUrl(activeProject.id, previewProp.id))
       : (activeSceneMode === 'learned_depth' && depthStatus?.has_learned_glb
         ? api.getLearnedGlbUrl(activeProject.id)
         : (activeSceneMode === 'ai_enhanced' && hasAiScene
@@ -464,8 +468,13 @@ export const Viewport3D: React.FC = () => {
             maxDim: propMaxDim,
             size,
           };
-          applyCameraPreset('iso');
+          // Preserve camera, lighting, orientation, and scale when switching LOD variants of the same prop
+          if (propPreviewFramedRef.current !== previewProp.id) {
+            applyCameraPreset('iso');
+            propPreviewFramedRef.current = previewProp.id;
+          }
         } else {
+          propPreviewFramedRef.current = null;
           terrainOffsetRef.current.set(-center.x, 0, -center.z);
           if (threeRef.current.propsGroup) {
             threeRef.current.propsGroup.position.copy(terrainOffsetRef.current);
@@ -502,7 +511,7 @@ export const Viewport3D: React.FC = () => {
             propTriangles: tris,
           });
           setProvenanceLabel(
-            `Prop Preview (${previewProp.name}) • ${previewProp.provenance} • ${previewProp.model_id || 'N/A'}`
+            `Prop Preview (${previewProp.name} · ${previewPropVariant || 'original'}) • ${previewProp.provenance} • ${previewProp.model_id || 'N/A'}`
           );
         } else {
           terrainCountsRef.current = {

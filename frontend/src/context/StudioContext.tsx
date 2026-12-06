@@ -35,6 +35,8 @@ interface StudioContextType {
   propProviders: PropProviderAvailability[];
   previewPropId: string | null;
   setPreviewPropId: (id: string | null) => void;
+  previewPropVariant: string;
+  setPreviewPropVariant: (variant: string) => void;
   selectedInstanceId: string | null;
   setSelectedInstanceId: (id: string | null) => void;
   refreshProps: () => Promise<void>;
@@ -93,6 +95,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [propInstances, setPropInstances] = useState<PropInstanceRecord[]>([]);
   const [propProviders, setPropProviders] = useState<PropProviderAvailability[]>([]);
   const [previewPropId, setPreviewPropId] = useState<string | null>(null);
+  const [previewPropVariant, setPreviewPropVariant] = useState<string>('original');
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const { addToast } = useToast();
 
@@ -150,6 +153,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   useEffect(() => {
     refreshProps();
     setPreviewPropId(null);
+    setPreviewPropVariant('original');
     setSelectedInstanceId(null);
   }, [activeProject?.id, refreshProps]);
 
@@ -524,6 +528,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         propProviders,
         previewPropId,
         setPreviewPropId,
+        previewPropVariant,
+        setPreviewPropVariant,
         selectedInstanceId,
         setSelectedInstanceId,
         refreshProps,

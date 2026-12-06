@@ -411,6 +411,10 @@ export const api = {
     return `${API_BASE}/props/${projectId}/${propId}/mesh`;
   },
 
+  getPropVariantMeshUrl(projectId: string, propId: string, variantName: string): string {
+    return `${API_BASE}/props/${projectId}/${propId}/variants/${encodeURIComponent(variantName)}/mesh`;
+  },
+
   getCompleteSceneGlbUrl(projectId: string, terrainMode: 'baseline' | 'ai_enhanced' | 'learned_depth'): string {
     return `${API_BASE}/props/${projectId}/complete-scene-glb?terrain_mode=${terrainMode}`;
   },

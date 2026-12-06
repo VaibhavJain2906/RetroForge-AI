@@ -88,3 +88,16 @@ Measured via `backend/app/core/mesh_optimizer.py` on the genuine `127,744`-trian
 | 3 Original Sample Environments | **VERIFIED WORKING** | `Stone Crypt`, `Forest Village`, `Retro Ruins` |
 | Stage 08 Multi-Sample Formal Benchmarking | **NOT IMPLEMENTED** | Intentionally deferred to Stage 08 |
 | Final Anti-Vibecoded UI Redesign | **NOT IMPLEMENTED** | Intentionally deferred |
+
+---
+
+## 8. Final Stage 07 Acceptance Audit & Variant Separation Findings
+
+1. **Separated Viewport Preview vs. Export Variant Selection:**
+   - **Finding:** Previously, selecting `lod_5000` in `Active Export Variant` only updated `scene_configs.prop_variants` for GLB export while `Viewport3D` always loaded `prop.glb` (`127,744` tris) during individual preview.
+   - **Fix:** Separated `Viewport Preview` (`previewPropVariant` in `StudioContext` + `Viewport3D`) from `Export Variant (GLB)` (`sceneConfig.prop_variants`) in `PropsPanel.tsx`.
+   - **Verification:** Switching `original -> render_ready -> lod_10000 -> lod_5000 -> lod_1000` in `Viewport3D` preserved exact camera position `[2.045, 2.227, 2.045]`, lighting, orientation, and scale while updating `InspectorPanel` statistics (`127,744 -> 127,744 -> 10,000 -> 5,000 -> 1,000` tris) and bottom provenance (`viewport_lod_5000.png`).
+2. **Existing `proj_c75d3c5b` Scene Winding Correction:**
+   - Archived pre-fix GLBs to `backend/storage/generated/proj_c75d3c5b/archive_pre_winding_fix/` and regenerated `scene.glb`, `scene_ai_enhanced.glb`, `scene_learned_depth.glb`, and `complete_scene_learned_depth.glb` (`inverted_winding_tris = 0 / 196`).
+3. **Reconstruction Quality Limitations (Documented):**
+   - TripoSR's single-image reconstruction of the 24×24 chest exhibits smooth neutral-gray extrapolation on unseen back/bottom surfaces; QEM decimation preserves overall silhouette and vertex colors (`COLOR_0` + `NORMAL`) down to `5,000` tris (`-94.9%` file size), while `1,000` tris introduces visible faceting and color-band smearing.
