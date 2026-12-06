@@ -79,9 +79,31 @@ export const OptimizePanel: React.FC = () => {
     );
   }
 
-  const origTris = selectedProp?.geometry_stats?.triangle_count || 0;
-  const origBytes = selectedProp?.geometry_stats?.file_size_bytes || 0;
-  const activeVariantObj = variants.find((v) => v.variant_name === (previewPropId === selectedProp?.id ? previewPropVariant : exportVariant));
+  const origTris = selectedProp?.geometry_stats?.triangle_count ?? null;
+  const origBytes = selectedProp?.geometry_stats?.file_size_bytes ?? null;
+  const activePreviewVarName = previewPropId === selectedProp?.id ? previewPropVariant : 'original';
+
+  const getVariantStats = (varName: string) => {
+    if (varName === 'original') {
+      return {
+        variant_name: 'original',
+        achieved_triangles: origTris,
+        file_size_bytes: origBytes,
+        warning: null,
+      };
+    }
+    return variants.find((v) => v.variant_name === varName) || null;
+  };
+
+  const previewStats = getVariantStats(activePreviewVarName);
+  const exportStats = getVariantStats(exportVariant);
+
+  const formatReduction = (orig: number | null, curr: number | null | undefined) => {
+    if (orig == null || orig <= 0 || curr == null) return 'Unavailable';
+    const pct = ((orig - curr) / orig) * 100;
+    if (Math.abs(pct) < 0.05) return '0.0%';
+    return pct > 0 ? `-${pct.toFixed(1)}%` : `+${Math.abs(pct).toFixed(1)}%`;
+  };
 
   return (
     <div className="space-y-4">
@@ -114,11 +136,11 @@ export const OptimizePanel: React.FC = () => {
           <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
             <div className="flex justify-between">
               <dt className="text-[#A8A49B]">Original triangles</dt>
-              <dd className="text-[#E9E6DF]">{origTris.toLocaleString()}</dd>
+              <dd className="text-[#E9E6DF]">{origTris != null ? origTris.toLocaleString() : 'Unavailable'}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-[#A8A49B]">Original GLB size</dt>
-              <dd className="text-[#E9E6DF]">{(origBytes / 1024).toFixed(1)} KB</dd>
+              <dd className="text-[#E9E6DF]">{origBytes != null && origBytes > 0 ? `${(origBytes / 1024).toFixed(1)} KB` : 'Unavailable'}</dd>
             </div>
           </dl>
 
@@ -148,7 +170,7 @@ export const OptimizePanel: React.FC = () => {
                 id="opt-custom-tris"
                 type="number"
                 min={100}
-                max={Math.max(100, origTris)}
+                max={Math.max(100, origTris || 10000)}
                 value={customTarget}
                 onChange={(e) => setCustomTarget(Math.max(100, parseInt(e.target.value) || 1000))}
                 className="flex-1 h-8 px-2 rounded bg-[#171918] border border-[#323633] text-xs font-mono text-[#E9E6DF] focus:border-[#D6A76A] focus:outline-none"
@@ -170,8 +192,8 @@ export const OptimizePanel: React.FC = () => {
                   key={pct}
                   variant="secondary"
                   size="sm"
-                  disabled={isOptimizing || origTris === 0}
-                  onClick={() => handleOptimize(Math.max(50, Math.round(origTris * (1 - pct / 100))), pct)}
+                  disabled={isOptimizing || !origTris}
+                  onClick={() => handleOptimize(Math.max(50, Math.round((origTris || 0) * (1 - pct / 100))), pct)}
                 >
                   -{pct}%
                 </Button>
@@ -195,12 +217,19 @@ export const OptimizePanel: React.FC = () => {
                   }}
                   className="flex-1 h-8 px-2 rounded bg-[#171918] border border-[#323633] text-xs text-[#E9E6DF] focus:border-[#D6A76A] focus:outline-none"
                 >
-                  <option value="original" className="bg-[#232624]">Original ({origTris.toLocaleString()} tris)</option>
-                  {variants.map((v) => (
-                    <option key={v.variant_name} value={v.variant_name} className="bg-[#232624]">
-                      {v.variant_name} ({(v.achieved_triangles ?? v.triangle_count ?? 0).toLocaleString()} tris)
-                    </option>
-                  ))}
+                  <option value="original" className="bg-[#232624]">
+                    Original ({origTris != null ? `${origTris.toLocaleString()} tris` : 'Unavailable'})
+                  </option>
+                  {variants
+                    .filter((v) => v.variant_name !== 'original')
+                    .map((v) => {
+                      const vt = v.achieved_triangles ?? v.triangle_count;
+                      return (
+                        <option key={v.variant_name} value={v.variant_name} className="bg-[#232624]">
+                          {v.variant_name} ({vt != null ? `${vt.toLocaleString()} tris` : 'Unavailable'})
+                        </option>
+                      );
+                    })}
                 </select>
                 {previewPropId === selectedProp.id && (
                   <Button variant="ghost" size="sm" onClick={() => setPreviewPropId(null)}>
@@ -235,47 +264,81 @@ export const OptimizePanel: React.FC = () => {
                 className="w-full h-8 px-2 rounded bg-[#171918] border border-[#323633] text-xs text-[#E9E6DF] focus:border-[#D6A76A] focus:outline-none"
               >
                 <option value="original" className="bg-[#232624]">Original</option>
-                {variants.map((v) => (
-                  <option key={v.variant_name} value={v.variant_name} className="bg-[#232624]">
-                    {v.variant_name}
-                  </option>
-                ))}
+                {variants
+                  .filter((v) => v.variant_name !== 'original')
+                  .map((v) => (
+                    <option key={v.variant_name} value={v.variant_name} className="bg-[#232624]">
+                      {v.variant_name}
+                    </option>
+                  ))}
               </select>
             </div>
 
-            {activeVariantObj && (
-              <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
-                <div className="flex justify-between">
-                  <dt className="text-[#A8A49B]">Achieved triangles</dt>
-                  <dd className="text-[#E9E6DF]">{(activeVariantObj.achieved_triangles ?? activeVariantObj.triangle_count ?? 0).toLocaleString()}</dd>
-                </div>
-                {origTris > 0 && (
+            {/* Separate Viewport Preview vs Export Variant Metrics */}
+            <div className="space-y-2">
+              {previewStats && (
+                <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
+                  <div className="text-[10px] uppercase tracking-wider text-[#D6A76A] pb-0.5">
+                    Preview: {activePreviewVarName}
+                  </div>
                   <div className="flex justify-between">
-                    <dt className="text-[#A8A49B]">Actual reduction</dt>
-                    <dd className="text-[#789580]">
-                      {(((origTris - (activeVariantObj.achieved_triangles ?? activeVariantObj.triangle_count ?? 0)) / origTris) * 100).toFixed(1)}%
+                    <dt className="text-[#A8A49B]">Achieved triangles</dt>
+                    <dd className="text-[#E9E6DF]">
+                      {previewStats.achieved_triangles != null ? previewStats.achieved_triangles.toLocaleString() : 'Unavailable'}
                     </dd>
                   </div>
-                )}
-                {activeVariantObj.file_size_bytes && (
                   <div className="flex justify-between">
-                    <dt className="text-[#A8A49B]">Optimized size</dt>
-                    <dd className="text-[#E9E6DF]">{(activeVariantObj.file_size_bytes / 1024).toFixed(1)} KB</dd>
+                    <dt className="text-[#A8A49B]">Triangle change</dt>
+                    <dd className="text-[#789580]">{formatReduction(origTris, previewStats.achieved_triangles)}</dd>
                   </div>
-                )}
-              </dl>
-            )}
+                  <div className="flex justify-between">
+                    <dt className="text-[#A8A49B]">GLB size</dt>
+                    <dd className="text-[#E9E6DF]">
+                      {previewStats.file_size_bytes != null && previewStats.file_size_bytes > 0
+                        ? `${(previewStats.file_size_bytes / 1024).toFixed(1)} KB`
+                        : 'Unavailable'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#A8A49B]">Size change</dt>
+                    <dd className="text-[#E9E6DF]">{formatReduction(origBytes, previewStats.file_size_bytes)}</dd>
+                  </div>
+                </dl>
+              )}
 
-            {activeVariantObj?.warning && (
+              {exportStats && exportVariant !== activePreviewVarName && (
+                <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
+                  <div className="text-[10px] uppercase tracking-wider text-[#A8A49B] pb-0.5">
+                    Export target: {exportVariant}
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#A8A49B]">Achieved triangles</dt>
+                    <dd className="text-[#E9E6DF]">
+                      {exportStats.achieved_triangles != null ? exportStats.achieved_triangles.toLocaleString() : 'Unavailable'}
+                    </dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-[#A8A49B]">Triangle change</dt>
+                    <dd className="text-[#789580]">{formatReduction(origTris, exportStats.achieved_triangles)}</dd>
+                  </div>
+                </dl>
+              )}
+            </div>
+
+            {previewStats?.warning && (
               <div className="flex items-start gap-2 p-2 rounded border border-[#D9A05B]/40 bg-[#D9A05B]/10 text-[11px] text-[#D9A05B]">
                 <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{activeVariantObj.warning}</span>
+                <span>{previewStats.warning}</span>
               </div>
             )}
 
             <StatusIndicator
-              tone={variants.length > 0 ? 'success' : 'neutral'}
-              label={variants.length > 0 ? `${variants.length} LOD variant(s) ready` : 'Original mesh only'}
+              tone={variants.filter((v) => v.variant_name !== 'original').length > 0 ? 'success' : 'neutral'}
+              label={
+                variants.filter((v) => v.variant_name !== 'original').length > 0
+                  ? `${variants.filter((v) => v.variant_name !== 'original').length} derived variant(s) ready`
+                  : 'Original mesh only'
+              }
               compact
             />
           </section>

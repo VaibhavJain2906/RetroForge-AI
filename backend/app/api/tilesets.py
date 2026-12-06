@@ -206,30 +206,35 @@ def get_project_tileset(project_id: str):
     tiles_dir = settings.UPLOAD_DIR / project_id / "tileset" / "sliced"
     tile_infos = []
 
-    # Reconstruct tile metadata from slices if present
-    if tiles_dir.exists():
-        img_path = resolve_storage_path(row["filepath"])
-        if img_path.exists():
-            try:
-                img = Image.open(img_path)
-                slicer = TileSlicer(tile_width=row["tile_width"], tile_height=row["tile_height"])
-                sliced = slicer.slice_image(img)
+    # Reconstruct tile metadata from slices (slicing & caching on-demand if needed)
+    img_path = resolve_storage_path(row["filepath"])
+    if img_path.exists():
+        try:
+            img = Image.open(img_path)
+            slicer = TileSlicer(tile_width=row["tile_width"], tile_height=row["tile_height"])
+            sliced = slicer.slice_image(img)
+            if not tiles_dir.exists():
+                tiles_dir.mkdir(parents=True, exist_ok=True)
                 for t in sliced:
-                    idx = t["index"]
-                    tile_infos.append(TileInfo(
-                        index=idx,
-                        x=t["x"],
-                        y=t["y"],
-                        width=t["width"],
-                        height=t["height"],
-                        is_empty=t["is_empty"],
-                        transparency_ratio=t["transparency_ratio"],
-                        dominant_color=t["dominant_color"],
-                        hash=t["hash"],
-                        url=f"/api/tilesets/{project_id}/tiles/{idx}.png"
-                    ))
-            except Exception:
-                pass
+                    tile_img = t.get("image")
+                    if tile_img is not None:
+                        tile_img.save(str(tiles_dir / f"{t['index']}.png"))
+            for t in sliced:
+                idx = t["index"]
+                tile_infos.append(TileInfo(
+                    index=idx,
+                    x=t["x"],
+                    y=t["y"],
+                    width=t["width"],
+                    height=t["height"],
+                    is_empty=t["is_empty"],
+                    transparency_ratio=t["transparency_ratio"],
+                    dominant_color=t["dominant_color"],
+                    hash=t["hash"],
+                    url=f"/api/tilesets/{project_id}/tiles/{idx}.png"
+                ))
+        except Exception:
+            pass
 
     return TilesetResponse(
         id=row["id"],
@@ -250,3 +255,17 @@ def get_tile_image(project_id: str, tile_index: int):
     if not tile_path.exists():
         raise HTTPException(status_code=404, detail="Tile image not found")
     return FileResponse(str(tile_path), media_type="image/png")
+
+
+@router.get("/{project_id}/image")
+def get_tileset_atlas_image(project_id: str):
+    """Serves the original uploaded tileset PNG atlas for the project."""
+    conn = get_db()
+    row = conn.execute("SELECT filepath FROM tilesets WHERE project_id = ?", (project_id,)).fetchone()
+    conn.close()
+    if not row or not row["filepath"]:
+        raise HTTPException(status_code=404, detail="Tileset not found")
+    img_path = resolve_storage_path(row["filepath"])
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Tileset image file missing")
+    return FileResponse(str(img_path), media_type="image/png")

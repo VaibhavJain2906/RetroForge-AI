@@ -105,26 +105,30 @@ export const Viewport3D: React.FC = () => {
   // Track whether initial camera framing has been applied
   const initialFramingAppliedRef = useRef<boolean>(false);
 
-  // Camera Presets handler
+  // Camera Presets handler (uses bounding box, aspect ratio, vertical & horizontal FOV)
   const applyCameraPreset = useCallback((preset: 'iso' | 'top' | 'front' | 'side' | 'fit') => {
     if (!threeRef.current) return;
     const { camera, controls } = threeRef.current;
-    const { worldCenter, maxDim } = modelFramingRef.current;
+    const { worldCenter, size } = modelFramingRef.current;
 
     controls.target.copy(worldCenter);
 
+    const vFov = THREE.MathUtils.degToRad(camera.fov);
+    const aspect = Math.max(camera.aspect || 1, 0.3);
+    const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
+    const radius = Math.max(size.length() * 0.5, 1.0);
+    const minHalfFov = Math.max(Math.min(vFov, hFov) * 0.5, 0.15);
+    const dist = (radius / Math.sin(minHalfFov)) * 1.12;
+
     if (preset === 'iso' || preset === 'fit') {
-      const dist = maxDim * 1.45;
-      camera.position.set(worldCenter.x + dist * 0.75, worldCenter.y + dist * 0.65, worldCenter.z + dist * 0.75);
+      const unit = 1 / Math.sqrt(3);
+      camera.position.set(worldCenter.x + dist * unit, worldCenter.y + dist * unit * 0.9, worldCenter.z + dist * unit);
     } else if (preset === 'top') {
-      const dist = maxDim * 1.7;
       camera.position.set(worldCenter.x, worldCenter.y + dist, worldCenter.z + 0.001);
     } else if (preset === 'front') {
-      const dist = maxDim * 1.6;
-      camera.position.set(worldCenter.x, worldCenter.y + maxDim * 0.35, worldCenter.z + dist);
+      camera.position.set(worldCenter.x, worldCenter.y + size.y * 0.2, worldCenter.z + dist);
     } else if (preset === 'side') {
-      const dist = maxDim * 1.6;
-      camera.position.set(worldCenter.x + dist, worldCenter.y + maxDim * 0.35, worldCenter.z);
+      camera.position.set(worldCenter.x + dist, worldCenter.y + size.y * 0.2, worldCenter.z);
     }
 
     camera.updateProjectionMatrix();
@@ -350,6 +354,10 @@ export const Viewport3D: React.FC = () => {
 
   const isModelReady = !!currentGlbUrl;
 
+  useEffect(() => {
+    initialFramingAppliedRef.current = false;
+  }, [activeProject?.id]);
+
   // Save & restore terrain camera state across individual prop preview transitions
   useEffect(() => {
     const prev = prevPreviewPropIdRef.current;
@@ -428,13 +436,41 @@ export const Viewport3D: React.FC = () => {
             child.receiveShadow = true;
 
             if (child.geometry) {
-              if (child.geometry.index) {
-                totalTriangles += child.geometry.index.count / 3;
-              } else if (child.geometry.attributes.position) {
-                totalTriangles += child.geometry.attributes.position.count / 3;
+              const geom = child.geometry as THREE.BufferGeometry;
+              if (geom.index) {
+                totalTriangles += geom.index.count / 3;
+                // Orient in-memory TripoSR Marching Cubes mesh if closed signed volume is negative
+                if (previewProp && geom.attributes.position) {
+                  const pos = geom.attributes.position;
+                  const idx = geom.index;
+                  let signedVol = 0;
+                  const v0 = new THREE.Vector3();
+                  const v1 = new THREE.Vector3();
+                  const v2 = new THREE.Vector3();
+                  const cross = new THREE.Vector3();
+                  for (let i = 0; i < idx.count; i += 3) {
+                    v0.fromBufferAttribute(pos, idx.getX(i));
+                    v1.fromBufferAttribute(pos, idx.getX(i + 1));
+                    v2.fromBufferAttribute(pos, idx.getX(i + 2));
+                    cross.crossVectors(v1.clone().sub(v0), v2.clone().sub(v0));
+                    signedVol += v0.dot(cross);
+                  }
+                  if (signedVol < 0) {
+                    for (let i = 0; i < idx.count; i += 3) {
+                      const b = idx.getX(i + 1);
+                      const c = idx.getX(i + 2);
+                      idx.setX(i + 1, c);
+                      idx.setX(i + 2, b);
+                    }
+                    idx.needsUpdate = true;
+                  }
+                  geom.computeVertexNormals();
+                }
+              } else if (geom.attributes.position) {
+                totalTriangles += geom.attributes.position.count / 3;
               }
-              if (child.geometry.attributes.position) {
-                totalVertices += child.geometry.attributes.position.count;
+              if (geom.attributes.position) {
+                totalVertices += geom.attributes.position.count;
               }
             }
 
@@ -522,7 +558,11 @@ export const Viewport3D: React.FC = () => {
             triangles: tris,
             vertices: verts,
             terrainTriangles: 0,
+            terrainVertices: 0,
             propTriangles: tris,
+            propVertices: verts,
+            uniquePropCount: 1,
+            instantiatedPropCount: 1,
           });
           setProvenanceLabel(
             `Prop Preview (${previewProp.name} · ${previewPropVariant || 'original'}) • ${previewProp.provenance} • ${previewProp.model_id || 'N/A'}`
@@ -535,11 +575,16 @@ export const Viewport3D: React.FC = () => {
           };
           const pTris = propCountsRef.current.triangles;
           const pVerts = propCountsRef.current.vertices;
+          const uniq = new Set(propInstances.map((i) => i.prop_id)).size;
           setSceneStats({
             triangles: tris + pTris,
             vertices: verts + pVerts,
             terrainTriangles: tris,
+            terrainVertices: verts,
             propTriangles: pTris,
+            propVertices: pVerts,
+            uniquePropCount: uniq,
+            instantiatedPropCount: propInstances.length,
             blocks: terrainCountsRef.current.blocks,
           });
 
@@ -636,11 +681,16 @@ export const Viewport3D: React.FC = () => {
         const pVerts = Math.round(accumVerts);
         propCountsRef.current = { triangles: pTris, vertices: pVerts };
         if (terrainCountsRef.current.triangles > 0) {
+          const uniq = new Set(propInstances.map((i) => i.prop_id)).size;
           setSceneStats({
             triangles: terrainCountsRef.current.triangles + pTris,
             vertices: terrainCountsRef.current.vertices + pVerts,
             terrainTriangles: terrainCountsRef.current.triangles,
+            terrainVertices: terrainCountsRef.current.vertices,
             propTriangles: pTris,
+            propVertices: pVerts,
+            uniquePropCount: uniq,
+            instantiatedPropCount: propInstances.length,
             blocks: terrainCountsRef.current.blocks,
           });
         }

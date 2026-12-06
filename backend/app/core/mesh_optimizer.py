@@ -193,10 +193,24 @@ def _extract_primary_mesh(glb_bytes: bytes) -> Tuple[np.ndarray, np.ndarray, Opt
     return pos, faces, colors
 
 
+def _ensure_outward_winding(positions: np.ndarray, faces: np.ndarray) -> np.ndarray:
+    """Flips triangle winding to CCW when a closed mesh has negative signed volume."""
+    if len(faces) == 0:
+        return faces
+    v0 = positions[faces[:, 0]]
+    v1 = positions[faces[:, 1]]
+    v2 = positions[faces[:, 2]]
+    signed_vol = float(np.sum(np.einsum("ij,ij->i", v0, np.cross(v1 - v0, v2 - v0))) / 6.0)
+    if signed_vol < 0.0:
+        return faces[:, [0, 2, 1]]
+    return faces
+
+
 def derive_render_ready_glb(original_glb_bytes: bytes) -> Tuple[bytes, Dict[str, Any]]:
     """Derives a render-ready mesh variant with explicit smooth vertex normals while keeping original immutable."""
     t0 = time.perf_counter()
     pos, faces, colors = _extract_primary_mesh(original_glb_bytes)
+    faces = _ensure_outward_winding(pos, faces)
     normals = compute_area_weighted_vertex_normals(pos, faces)
     out_bytes = build_glb_from_arrays(pos, faces, normals=normals, colors=colors)
     stats = GLBMeshValidator.validate(out_bytes)
@@ -241,6 +255,7 @@ def simplify_prop_glb(original_glb_bytes: bytes, target_triangles: int) -> Tuple
     if len(new_pos) == 0 or len(new_faces) == 0:
         raise MeshValidationError("Simplification produced an empty mesh.")
 
+    new_faces = _ensure_outward_winding(new_pos, new_faces)
     new_colors, mean_dist = _transfer_vertex_colors_and_distance(orig_pos, orig_colors, new_pos)
     new_normals = compute_area_weighted_vertex_normals(new_pos, new_faces)
 

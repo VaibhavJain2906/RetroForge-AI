@@ -93,6 +93,10 @@ export const api = {
     return res.json();
   },
 
+  getTilesetImageUrl(projectId: string): string {
+    return `${API_BASE}/tilesets/${projectId}/image`;
+  },
+
   async uploadMap(
     projectId: string, 
     file: File, 
@@ -525,6 +529,20 @@ export const api = {
 
   getResearchSynthesisExportUrl(format: 'csv' | 'json'): string {
     return `${API_BASE}/evaluation/research/export/${format}`;
+  },
+
+  async getResearchRegistry(): Promise<any> {
+    const res = await fetch(`${API_BASE}/evaluation/research/registry`);
+    if (!res.ok) throw new Error(`Failed to fetch research registry (${res.status})`);
+    return res.json();
+  },
+
+  getResearchFigureUrl(filename: string): string {
+    return `${API_BASE}/evaluation/research/figures/${encodeURIComponent(filename)}`;
+  },
+
+  getResearchTableUrl(filename: string): string {
+    return `${API_BASE}/evaluation/research/tables/${encodeURIComponent(filename)}`;
   },
 
   async checkPropCollisions(projectId: string): Promise<any> {

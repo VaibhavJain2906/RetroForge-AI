@@ -278,7 +278,7 @@ export const SettingsPanel: React.FC = () => {
             </div>
 
             <p className="text-xs text-[#A8A49B] leading-relaxed">
-              Optional Stable Diffusion v1.5 + ControlNet retexturing via external Google Colab GPU bundle:
+              Optional Stable Diffusion v1.5 img2img retexturing via external Google Colab GPU bundle:
               1. Configure → 2. Export job → 3. Await Colab result → 4. Import result → 5. Validate &amp; apply.
             </p>
 
@@ -286,10 +286,10 @@ export const SettingsPanel: React.FC = () => {
             <div className="grid grid-cols-2 gap-2">
               <div className="space-y-1">
                 <div className="aspect-square rounded border border-[#323633] bg-[#171918] overflow-hidden flex items-center justify-center">
-                  {activeProject && activeTileset?.tiles?.[0]?.url ? (
+                  {activeProject && activeTileset ? (
                     <img
-                      src={activeTileset.tiles[0].url}
-                      alt="Original tile sample"
+                      src={api.getTilesetImageUrl(activeProject.id)}
+                      alt="Original tileset texture"
                       className="w-full h-full object-contain [image-rendering:pixelated]"
                     />
                   ) : (

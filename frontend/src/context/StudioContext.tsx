@@ -25,8 +25,28 @@ interface StudioContextType {
   setShowDemoRig: (show: boolean) => void;
   currentJob: GenerationJob | null;
   isGenerating: boolean;
-  sceneStats: { triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null;
-  setSceneStats: (stats: { triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null) => void;
+  sceneStats: {
+    triangles: number;
+    vertices: number;
+    terrainTriangles?: number;
+    terrainVertices?: number;
+    propTriangles?: number;
+    propVertices?: number;
+    uniquePropCount?: number;
+    instantiatedPropCount?: number;
+    blocks?: number;
+  } | null;
+  setSceneStats: (stats: {
+    triangles: number;
+    vertices: number;
+    terrainTriangles?: number;
+    terrainVertices?: number;
+    propTriangles?: number;
+    propVertices?: number;
+    uniquePropCount?: number;
+    instantiatedPropCount?: number;
+    blocks?: number;
+  } | null) => void;
   activeSceneMode: 'baseline' | 'ai_enhanced' | 'learned_depth';
   setActiveSceneMode: (mode: 'baseline' | 'ai_enhanced' | 'learned_depth') => void;
   aiJob: any | null;
@@ -95,7 +115,17 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [showDemoRig, setShowDemoRig] = useState<boolean>(false);
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null>(null);
+  const [sceneStats, setSceneStats] = useState<{
+    triangles: number;
+    vertices: number;
+    terrainTriangles?: number;
+    terrainVertices?: number;
+    propTriangles?: number;
+    propVertices?: number;
+    uniquePropCount?: number;
+    instantiatedPropCount?: number;
+    blocks?: number;
+  } | null>(null);
   const [activeSceneMode, setActiveSceneMode] = useState<'baseline' | 'ai_enhanced' | 'learned_depth'>('baseline');
   const [aiJob, setAiJob] = useState<any | null>(null);
   const [isExportingBundle, setIsExportingBundle] = useState<boolean>(false);
@@ -191,7 +221,10 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     if (activeProject.has_map) {
       api.getMap(activeProject.id)
-        .then((mp) => setActiveMap(mp))
+        .then((mp) => {
+          const normalizedLayers = mp?.layers || mp?.normalized_map?.layers || [];
+          setActiveMap({ ...mp, layers: normalizedLayers });
+        })
         .catch(() => setActiveMap(null));
     } else {
       setActiveMap(null);

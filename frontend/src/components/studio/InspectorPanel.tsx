@@ -420,9 +420,17 @@ export const InspectorPanel: React.FC = () => {
                 <dt className="text-[#A8A49B]">Props placed</dt>
                 <dd className="text-[#E9E6DF]">{propInstances.length}</dd>
               </div>
-              <div className="flex justify-between gap-2">
-                <dt className="text-[#A8A49B]">Total triangles</dt>
-                <dd className="text-[#E9E6DF]">{sceneStats ? sceneStats.triangles.toLocaleString() : '—'}</dd>
+              <div className="flex justify-between">
+                <dt className="text-[#A8A49B]">Terrain tris</dt>
+                <dd className="text-[#E9E6DF]">{sceneStats?.terrainTriangles != null ? sceneStats.terrainTriangles.toLocaleString() : 'Unavailable'}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[#A8A49B]">Prop tris</dt>
+                <dd className="text-[#E9E6DF]">{sceneStats?.propTriangles != null ? sceneStats.propTriangles.toLocaleString() : '0'}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[#A8A49B]">Total scene tris</dt>
+                <dd className="text-[#D6A76A]">{sceneStats ? sceneStats.triangles.toLocaleString() : 'Unavailable'}</dd>
               </div>
             </dl>
             <p className="text-xs text-[#A8A49B]">

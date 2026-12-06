@@ -18,9 +18,21 @@ interface JobRecord {
   error_message?: string | null;
   retry_of_job_id?: string | null;
   created_at?: string;
+  completed_at?: string | null;
   updated_at?: string;
   result?: Record<string, any> | null;
   stats?: Record<string, any> | null;
+}
+
+function getJobTypeTitle(job: JobRecord): string {
+  const m = (job.mode || job.job_type || '').toLowerCase();
+  if (m === 'baseline' || m === 'terrain') return 'Terrain generation';
+  if (m === 'genai' || m === 'diffusion') return 'Diffusion job';
+  if (m === 'learned_depth' || m === 'depth') return 'Depth job';
+  if (m.startsWith('prop') || m === 'prop_reconstruction') return 'Prop reconstruction';
+  if (m === 'mesh_simplification' || m === 'optimization') return 'Mesh optimization';
+  if (m === 'complete_scene') return 'Complete scene export';
+  return job.mode || job.job_type || 'Job';
 }
 
 interface JobHistoryDrawerProps {
@@ -159,7 +171,8 @@ export const JobHistoryDrawer: React.FC<JobHistoryDrawerProps> = ({ isOpen, onCl
             {jobs.map((job) => {
               const statusInfo = mapJobStatus(job);
               const canRetry = ['failed', 'error', 'safety_filtered'].includes((job.status || '').toLowerCase());
-              const label = job.stage || job.job_type || job.mode || 'Job';
+              const label = getJobTypeTitle(job);
+              const runtimeMs = job.stats?.duration_ms ?? job.result?.stats?.duration_ms ?? job.result?.runtime_ms;
               const timestamp = job.created_at
                 ? new Date(job.created_at).toLocaleString(undefined, {
                     month: 'short',
@@ -179,9 +192,10 @@ export const JobHistoryDrawer: React.FC<JobHistoryDrawerProps> = ({ isOpen, onCl
                       <div className="text-[13px] font-medium text-[#E9E6DF] truncate" title={label}>
                         {label}
                       </div>
-                      <div className="text-[11px] font-mono text-[#A8A49B] flex items-center gap-2 mt-0.5">
+                      <div className="text-[11px] font-mono text-[#A8A49B] flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-0.5">
                         <span className="truncate">{job.id}</span>
                         {timestamp && <span>· {timestamp}</span>}
+                        {runtimeMs != null && <span>· {Number(runtimeMs).toFixed(1)} ms</span>}
                       </div>
                     </div>
                     <StatusIndicator tone={statusInfo.tone} label={statusInfo.label} compact />
