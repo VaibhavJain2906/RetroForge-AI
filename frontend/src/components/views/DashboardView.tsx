@@ -33,7 +33,7 @@ const SAMPLE_ENVIRONMENTS = [
   {
     id: 'demo_forest_village',
     name: 'Demo: Forest Village',
-    dimensions: '16×16 tiles',
+    dimensions: '24×24 tiles',
     summary: 'Multi-tile terrain with foliage, paths, and village structures.',
   },
   {
@@ -65,8 +65,29 @@ function formatDimensions(proj: Project): string {
 }
 
 const ProjectGridThumb: React.FC<{ project: Project }> = ({ project }) => {
-  // Deterministic 4x4 restrained tile-grid representation derived from project assets/status
-  const activeCells = project.has_tileset && project.has_map ? 12 : project.has_tileset ? 8 : project.has_map ? 6 : 0;
+  const [imgFailed, setImgFailed] = useState(false);
+
+  if (project.has_tileset && !imgFailed) {
+    return (
+      <div
+        className="w-12 h-12 rounded border border-[#323633] bg-[#171918] overflow-hidden grid grid-cols-2 grid-rows-2 flex-shrink-0"
+        aria-hidden="true"
+      >
+        {[0, 1, 2, 3].map((idx) => (
+          <img
+            key={idx}
+            src={`/api/tilesets/${project.id}/tiles/${idx}.png`}
+            alt=""
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-cover [image-rendering:pixelated]"
+          />
+        ))}
+      </div>
+    );
+  }
+
+  // Fallback restrained tile-grid representation when no tileset is uploaded
+  const activeCells = project.has_map ? 6 : 0;
   return (
     <div
       className="w-12 h-12 rounded border border-[#323633] bg-[#171918] p-1 grid grid-cols-4 gap-0.5 flex-shrink-0"
@@ -74,17 +95,10 @@ const ProjectGridThumb: React.FC<{ project: Project }> = ({ project }) => {
     >
       {Array.from({ length: 16 }).map((_, idx) => {
         const filled = idx < activeCells;
-        const accent = filled && (idx === 5 || idx === 6 || idx === 9);
         return (
           <span
             key={idx}
-            className={
-              accent
-                ? 'rounded-[1px] bg-[#D6A76A]/80'
-                : filled
-                ? 'rounded-[1px] bg-[#789580]/65'
-                : 'rounded-[1px] bg-[#232624]'
-            }
+            className={filled ? 'rounded-[1px] bg-[#789580]/65' : 'rounded-[1px] bg-[#232624]'}
           />
         );
       })}
@@ -283,11 +297,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onOpenCreateProjec
                 <div className="flex items-start gap-3 min-w-0">
                   <ProjectGridThumb project={proj} />
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                      <div className="flex items-start sm:items-center gap-2 min-w-0">
                         <h2
-                          className="text-[15px] font-semibold text-[#E9E6DF] truncate"
-                          title={proj.name}
+                          className="text-[15px] font-semibold text-[#E9E6DF] break-words sm:truncate"
+                          title={`${proj.name} (${proj.id})`}
                         >
                           {proj.name}
                         </h2>
@@ -297,7 +311,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onOpenCreateProjec
                           </span>
                         )}
                       </div>
-                      <StatusIndicator tone={status.tone} label={status.label} compact />
+                      <div className="flex-shrink-0">
+                        <StatusIndicator tone={status.tone} label={status.label} compact />
+                      </div>
                     </div>
 
                     <p className="text-xs text-[#A8A49B] mt-1 line-clamp-2">
@@ -308,9 +324,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onOpenCreateProjec
 
                 {/* Metadata & Actions */}
                 <div className="pt-2.5 border-t border-[#323633] flex flex-wrap items-center justify-between gap-2 text-xs">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[11px] text-[#A8A49B] min-w-0">
-                    <span title={proj.id}>{proj.id}</span>
-                    <span>· {formatDimensions(proj)}</span>
+                  <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono text-[11px] text-[#A8A49B] min-w-0">
+                    <span>{formatDimensions(proj)}</span>
                     <span>
                       · {proj.has_tileset ? 'Tileset' : 'No tileset'} / {proj.has_map ? 'Map' : 'No map'}
                     </span>
@@ -351,7 +366,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onOpenCreateProjec
         isOpen={isDemoModalOpen}
         onClose={() => setIsDemoModalOpen(false)}
         title="Import sample projects"
-        description="Idempotently imports three verified procedural environments with real tilesets and Tiled maps."
+        description="Import three sample environments. Existing samples won't be duplicated."
         maxWidth="md"
       >
         <div className="space-y-4">

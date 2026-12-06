@@ -1,33 +1,24 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useStudio } from '../../context/StudioContext';
-import { useToast } from '../../context/ToastContext';
+import { api } from '../../services/api';
 import { Slider } from '../common/Slider';
 import { Button } from '../common/Button';
-import { Badge } from '../common/Badge';
-import { 
-  Play, 
-  Cpu, 
-  Sparkles, 
-  DownloadCloud, 
-  UploadCloud, 
-  Layers, 
-  ShieldCheck, 
-  FileCode,
-  Sliders,
-  Package,
-  CheckCircle2,
-  AlertTriangle,
-  Info,
-  Compass,
-  Box
-} from 'lucide-react';
+import { StatusIndicator, StatusTone } from '../common/StatusIndicator';
+import { AssetsPanel } from './AssetsPanel';
 import { PropsPanel } from './PropsPanel';
+import { OptimizePanel } from './OptimizePanel';
+import { Play, DownloadCloud, UploadCloud, Info } from 'lucide-react';
+
+type StudioTab = 'assets' | 'terrain' | 'enhance' | 'relief' | 'props' | 'optimize';
 
 export const SettingsPanel: React.FC = () => {
-  const { 
-    runBaselineGeneration, 
-    isGenerating, 
+  const {
+    runBaselineGeneration,
+    isGenerating,
     activeProject,
+    activeTileset,
+    activeMap,
+    currentJob,
     exportJobBundle,
     importResultBundle,
     isExportingBundle,
@@ -41,50 +32,51 @@ export const SettingsPanel: React.FC = () => {
     isImportingDepthBundle,
     activeNormalMode,
     setActiveNormalMode,
+    normalDerivationMode,
+    setNormalDerivationMode,
     exportDepthBundle,
-    importDepthBundle
+    importDepthBundle,
+    propsList,
   } = useStudio();
-  const { addToast } = useToast();
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const depthFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [mode, setMode] = useState<'baseline' | 'genai' | 'depth' | 'props'>('baseline');
+  const [tab, setTab] = useState<StudioTab>('terrain');
   const [extrusionScale, setExtrusionScale] = useState<number>(1.2);
   const [reliefStrength, setReliefStrength] = useState<number>(1.0);
   const [greedyMeshing, setGreedyMeshing] = useState<boolean>(true);
   const [generateNormals, setGenerateNormals] = useState<boolean>(true);
 
-  // GenAI Job Bundle parameters
+  // Texture Enhancement (Stable Diffusion Colab) parameters
   const [stylePrompt, setStylePrompt] = useState<string>('16-bit retro stone, mossy catacomb, warm torch lighting');
   const [negativePrompt, setNegativePrompt] = useState<string>('blurry, smooth photorealistic, chromatic aberration, noise');
   const [seed, setSeed] = useState<number>(42);
-  const [denoiseStrength, setDenoiseStrength] = useState<number>(0.40);
+  const [denoiseStrength, setDenoiseStrength] = useState<number>(0.4);
   const [guidanceScale, setGuidanceScale] = useState<number>(7.5);
+  const [exportedAiBundle, setExportedAiBundle] = useState<boolean>(false);
 
-  // Depth & Normal Derivation parameters
+  // Surface Relief (Depth Anything V2 / Sobel) parameters
   const [depthInputSource, setDepthInputSource] = useState<'original_tileset' | 'ai_enhanced_tileset'>('original_tileset');
   const [depthNormalStrength, setDepthNormalStrength] = useState<number>(1.5);
   const [depthSmoothingRadius, setDepthSmoothingRadius] = useState<number>(0.5);
+  const [exportedDepthBundle, setExportedDepthBundle] = useState<boolean>(false);
 
-  const handleExport = async () => {
-    await exportJobBundle({
-      stylePrompt,
-      negativePrompt,
-      seed,
-      denoiseStrength,
-      guidanceScale,
-    });
+  const handleExportAi = async () => {
+    await exportJobBundle({ stylePrompt, negativePrompt, seed, denoiseStrength, guidanceScale });
+    setExportedAiBundle(true);
   };
 
-  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAiFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
       await importResultBundle(file);
+      setExportedAiBundle(false);
     } catch {
-      // Toast already shown
+      // Toast handled in StudioContext
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      e.target.value = '';
     }
   };
 
@@ -93,8 +85,9 @@ export const SettingsPanel: React.FC = () => {
       input_source: depthInputSource,
       normal_strength: depthNormalStrength,
       normal_smoothing_radius: depthSmoothingRadius,
-      target_inference_size: 518
+      target_inference_size: 518,
     });
+    setExportedDepthBundle(true);
   };
 
   const handleDepthFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -102,120 +95,148 @@ export const SettingsPanel: React.FC = () => {
     if (!file) return;
     try {
       await importDepthBundle(file);
+      setExportedDepthBundle(false);
     } catch {
-      // Toast already shown
+      // Toast handled in StudioContext
     } finally {
-      if (depthFileInputRef.current) depthFileInputRef.current.value = '';
+      e.target.value = '';
     }
   };
 
+  // Derive stage status from actual project data
+  const terrainStatus: { tone: StatusTone; label: string } = isGenerating
+    ? { tone: 'processing', label: 'Running' }
+    : currentJob?.status === 'failed'
+    ? { tone: 'error', label: 'Failed' }
+    : currentJob?.status === 'completed'
+    ? { tone: 'success', label: 'Completed' }
+    : activeTileset && activeMap
+    ? { tone: 'neutral', label: 'Ready' }
+    : { tone: 'neutral', label: 'Not configured' };
+
+  const enhanceStatus: { tone: StatusTone; label: string } = hasAiScene
+    ? { tone: 'success', label: 'Completed' }
+    : aiJob?.safety_filter_triggered
+    ? { tone: 'warning', label: 'Safety-filtered' }
+    : exportedAiBundle
+    ? { tone: 'warning', label: 'Awaiting external result' }
+    : { tone: 'neutral', label: 'Not configured' };
+
+  const reliefStatus: { tone: StatusTone; label: string } = depthStatus?.has_learned_depth
+    ? { tone: 'success', label: 'Completed' }
+    : exportedDepthBundle
+    ? { tone: 'warning', label: 'Awaiting external result' }
+    : generateNormals
+    ? { tone: 'neutral', label: 'Sobel Ready' }
+    : { tone: 'neutral', label: 'No normal map' };
+
+  const tabs: { id: StudioTab; label: string }[] = [
+    { id: 'assets', label: 'Assets' },
+    { id: 'terrain', label: 'Terrain' },
+    { id: 'enhance', label: 'Enhance' },
+    { id: 'relief', label: 'Relief' },
+    { id: 'props', label: 'Props' },
+    { id: 'optimize', label: 'Optimize' },
+  ];
+
   return (
-    <div className="w-80 h-full bg-slate-900 border-r border-slate-800 flex flex-col z-10 select-none overflow-hidden">
-      {/* Mode Switcher Tabs */}
-      <div className="p-2 border-b border-slate-800 flex items-center space-x-1 bg-slate-950/60">
-        <button
-          onClick={() => setMode('baseline')}
-          className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-center space-x-1 transition-all ${
-            mode === 'baseline'
-              ? 'bg-sky-600/20 text-sky-400 border border-sky-500/40 shadow-sm'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-          }`}
-        >
-          <Cpu className="w-3 h-3" />
-          <span>Baseline</span>
-        </button>
-
-        <button
-          onClick={() => setMode('genai')}
-          className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-center space-x-1 transition-all ${
-            mode === 'genai'
-              ? 'bg-purple-600/20 text-purple-400 border border-purple-500/40 shadow-sm'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-          }`}
-        >
-          <Sparkles className="w-3 h-3" />
-          <span>Diffusion</span>
-        </button>
-
-        <button
-          onClick={() => setMode('depth')}
-          className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-center space-x-1 transition-all ${
-            mode === 'depth'
-              ? 'bg-amber-600/20 text-amber-400 border border-amber-500/40 shadow-sm'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-          }`}
-        >
-          <Compass className="w-3 h-3" />
-          <span>Depth</span>
-        </button>
-
-        <button
-          onClick={() => setMode('props')}
-          className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-center space-x-1 transition-all ${
-            mode === 'props'
-              ? 'bg-cyan-600/20 text-cyan-400 border border-cyan-500/40 shadow-sm'
-              : 'text-slate-400 hover:text-white hover:bg-slate-900'
-          }`}
-        >
-          <Box className="w-3 h-3" />
-          <span>Props</span>
-        </button>
+    <div className="w-full h-full bg-[#232624] flex flex-col z-10 select-none overflow-hidden">
+      {/* 6-Tab Pipeline Switcher */}
+      <div
+        role="tablist"
+        aria-label="Studio workspace tools"
+        className="px-2 pt-1.5 border-b border-[#323633] grid grid-cols-3 gap-1 bg-[#171918]/60 pb-1.5"
+      >
+        {tabs.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              role="tab"
+              type="button"
+              aria-selected={active}
+              onClick={() => setTab(item.id)}
+              className={`py-1 px-1.5 rounded text-[11px] font-medium transition-colors truncate ${
+                active
+                  ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
+                  : 'text-[#A8A49B] hover:text-[#E9E6DF] hover:bg-[#2C302D]/50 border border-transparent'
+              }`}
+            >
+              {item.label}
+              {item.id === 'props' && propsList.length > 0 ? ` (${propsList.length})` : ''}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Settings Body */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-5">
-        {mode === 'baseline' ? (
-          /* Deterministic Procedural Baseline */
+      {/* Panel Body */}
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-4">
+        {tab === 'assets' && <AssetsPanel />}
+
+        {tab === 'terrain' && (
           <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-800/40 space-y-1">
-              <div className="flex items-center space-x-1.5 text-emerald-400 text-xs font-bold">
-                <ShieldCheck className="w-4 h-4 flex-shrink-0" />
-                <span>Deterministic Local Core</span>
-              </div>
-              <p className="text-[10px] text-slate-300 leading-snug">
-                Zero GPU or cloud required. Generates heightfield voxel meshes with Sobel gradient normals in &lt; 1s.
-              </p>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A8A49B]">
+                Procedural Terrain
+              </h3>
+              <StatusIndicator tone={terrainStatus.tone} label={terrainStatus.label} compact />
             </div>
 
+            {/* Source Map & Tileset Summary */}
+            <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#A8A49B]">Tileset</dt>
+                <dd className="text-[#E9E6DF] truncate">
+                  {activeTileset ? `${activeTileset.filename} (${activeTileset.tile_width}×${activeTileset.tile_height}px)` : 'Not uploaded'}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-[#A8A49B]">Map layout</dt>
+                <dd className="text-[#E9E6DF] truncate">
+                  {activeMap ? `${activeMap.width}×${activeMap.height} tiles` : 'Default fallback (10×10)'}
+                </dd>
+              </div>
+            </dl>
+
             <Slider
-              label="Extrusion Height Scale"
+              label="Extrusion height"
               value={extrusionScale}
               min={0.5}
               max={3.0}
               step={0.1}
               unit="x"
               onChange={setExtrusionScale}
-              description="Vertical voxel scale multiplier for wall & obstacle tiles."
+              description="Vertical scale multiplier for wall and obstacle tiles."
             />
 
             <Slider
-              label="Normal Micro-Relief Strength"
+              label="Surface normal strength"
               value={reliefStrength}
               min={0.2}
               max={2.5}
               step={0.1}
               onChange={setReliefStrength}
-              description="Sobel luminance gradient intensity for tangent-space surface relief."
+              disabled={!generateNormals}
+              description="Luminance gradient intensity for tangent-space Sobel normals."
             />
 
-            <div className="pt-2 border-t border-slate-800 space-y-2.5">
-              <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-                <span>Internal Hidden-Face Culling</span>
+            <div className="pt-2 border-t border-[#323633] space-y-2">
+              <label className="flex items-center justify-between text-xs text-[#E9E6DF] cursor-pointer">
+                <span>Hidden-face culling</span>
                 <input
                   type="checkbox"
                   checked={greedyMeshing}
                   onChange={(e) => setGreedyMeshing(e.target.checked)}
-                  className="rounded bg-slate-950 border-slate-700 text-sky-500 focus:ring-0 w-4 h-4"
+                  className="rounded-sm bg-[#171918] border-[#4A504C] accent-[#D6A76A] w-4 h-4"
                 />
               </label>
-
-              <label className="flex items-center justify-between text-xs text-slate-300 cursor-pointer">
-                <span>Tangent-Space Normal Map</span>
+              <label className="flex items-center justify-between text-xs text-[#E9E6DF] cursor-pointer">
+                <span>Generate Sobel normal map</span>
                 <input
                   type="checkbox"
                   checked={generateNormals}
                   onChange={(e) => setGenerateNormals(e.target.checked)}
-                  className="rounded bg-slate-950 border-slate-700 text-sky-500 focus:ring-0 w-4 h-4"
+                  className="rounded-sm bg-[#171918] border-[#4A504C] accent-[#D6A76A] w-4 h-4"
                 />
               </label>
             </div>
@@ -224,202 +245,312 @@ export const SettingsPanel: React.FC = () => {
               variant="primary"
               onClick={() => runBaselineGeneration({ extrusionScale, reliefStrength, generateNormals, greedyMeshing })}
               isLoading={isGenerating}
-              className="w-full mt-4"
-              icon={<Play className="w-4 h-4 fill-current" />}
+              className="w-full"
+              icon={<Play className="w-3.5 h-3.5 fill-current" />}
             >
-              {isGenerating ? 'Synthesizing Geometry...' : 'Generate 3D Baseline'}
+              {isGenerating ? 'Generating terrain...' : 'Generate terrain'}
             </Button>
+
+            {currentJob?.status === 'completed' && currentJob.stats && (
+              <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
+                <div className="flex justify-between">
+                  <dt className="text-[#A8A49B]">Measured triangles</dt>
+                  <dd className="text-[#E9E6DF]">{(currentJob.stats.triangle_count || 0).toLocaleString()}</dd>
+                </div>
+                {currentJob.stats.duration_ms > 0 && (
+                  <div className="flex justify-between">
+                    <dt className="text-[#A8A49B]">Measured time</dt>
+                    <dd className="text-[#789580]">{currentJob.stats.duration_ms} ms</dd>
+                  </div>
+                )}
+              </dl>
+            )}
           </div>
-        ) : mode === 'genai' ? (
-          /* Portable GenAI Job Bundle Mode */
+        )}
+
+        {tab === 'enhance' && (
           <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-purple-950/30 border border-purple-800/40 space-y-1.5">
-              <div className="flex items-center justify-between">
-                <span className="text-purple-400 text-xs font-bold flex items-center space-x-1.5">
-                  <Package className="w-4 h-4" />
-                  <span>Portable Job Bundle</span>
-                </span>
-                <Badge variant="implemented">Stage 05</Badge>
-              </div>
-              <p className="text-[10px] text-slate-300 leading-snug">
-                Export a self-contained inference bundle for Google Colab/Kaggle GPU. Zero tunnels or paid APIs.
-              </p>
-
-              {/* Hardware Provider Status */}
-              <div className="pt-1.5 space-y-1 border-t border-purple-900/40 text-[10px]">
-                <div className="flex items-center justify-between text-slate-300">
-                  <span className="flex items-center space-x-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>Colab T4 Worker:</span>
-                  </span>
-                  <span className="text-emerald-400 font-semibold">Available</span>
-                </div>
-                <div className="flex items-center justify-between text-slate-400">
-                  <span className="flex items-center space-x-1">
-                    <AlertTriangle className="w-3 h-3 text-amber-400" />
-                    <span>Local CUDA GPU:</span>
-                  </span>
-                  <span className="text-amber-400/80">Unavailable (CPU host)</span>
-                </div>
-              </div>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A8A49B]">
+                Texture Enhancement
+              </h3>
+              <StatusIndicator tone={enhanceStatus.tone} label={enhanceStatus.label} compact />
             </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Style Prompt (Stable Diffusion v1.5):
-              </label>
-              <textarea
-                rows={2}
-                value={stylePrompt}
-                onChange={(e) => setStylePrompt(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2.5 text-xs text-slate-200 focus:outline-none focus:border-purple-500 resize-none font-mono text-[11px]"
-              />
-            </div>
+            <p className="text-xs text-[#A8A49B] leading-relaxed">
+              Optional Stable Diffusion v1.5 + ControlNet retexturing via external Google Colab GPU bundle:
+              1. Configure → 2. Export job → 3. Await Colab result → 4. Import result → 5. Validate &amp; apply.
+            </p>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-300 mb-1">
-                Negative Prompt:
-              </label>
-              <textarea
-                rows={1}
-                value={negativePrompt}
-                onChange={(e) => setNegativePrompt(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-lg p-2 text-xs text-slate-400 focus:outline-none focus:border-purple-500 resize-none font-mono text-[11px]"
-              />
-            </div>
-
-            <Slider
-              label="Denoise Strength"
-              value={denoiseStrength}
-              min={0.1}
-              max={0.8}
-              step={0.05}
-              onChange={setDenoiseStrength}
-              description="Low values (<=0.40) preserve original tile boundaries; high values hallucinate continuous details."
-            />
-
-            <Slider
-              label="Guidance Scale (CFG)"
-              value={guidanceScale}
-              min={3.0}
-              max={15.0}
-              step={0.5}
-              onChange={setGuidanceScale}
-            />
-
-            <div className="flex items-center justify-between text-xs text-slate-400 pt-1">
-              <span>RNG Seed:</span>
-              <input
-                type="number"
-                value={seed}
-                onChange={(e) => setSeed(parseInt(e.target.value) || 0)}
-                className="w-20 bg-slate-950 border border-slate-800 rounded px-2 py-1 text-right font-mono text-purple-400 focus:outline-none"
-              />
-            </div>
-
-            {hasAiScene && (
-              <div className="p-2.5 rounded-lg bg-purple-950/40 border border-purple-700/50 space-y-1">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-purple-300 font-semibold flex items-center space-x-1">
-                    <Sparkles className="w-3.5 h-3.5 text-purple-400" />
-                    <span>AI Texture Loaded</span>
-                  </span>
-                  <Badge variant="implemented">GLTF Ready</Badge>
-                </div>
-                <div className="text-[10px] text-slate-400 space-y-0.5 font-mono">
-                  <div>Model: {aiJob?.model_id || 'runwayml/stable-diffusion-v1-5'}</div>
-                  {aiJob?.inference_time_seconds && (
-                    <div>Inference: {aiJob.inference_time_seconds}s</div>
+            {/* Original vs Enhanced Texture Previews */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <div className="aspect-square rounded border border-[#323633] bg-[#171918] overflow-hidden flex items-center justify-center">
+                  {activeProject && activeTileset?.tiles?.[0]?.url ? (
+                    <img
+                      src={activeTileset.tiles[0].url}
+                      alt="Original tile sample"
+                      className="w-full h-full object-contain [image-rendering:pixelated]"
+                    />
+                  ) : (
+                    <span className="text-[11px] font-mono text-[#848078]">No source</span>
                   )}
                 </div>
-                <button
-                  onClick={() => setActiveSceneMode(activeSceneMode === 'baseline' ? 'ai_enhanced' : 'baseline')}
-                  className="w-full mt-1.5 py-1 text-xs rounded bg-purple-600/30 hover:bg-purple-600/50 text-purple-200 border border-purple-500/40 font-medium transition-colors"
-                >
-                  Viewing: {activeSceneMode === 'ai_enhanced' ? 'AI-Enhanced Scene' : 'Procedural Baseline'} (Click to Toggle)
-                </button>
+                <span className="block text-[11px] font-mono text-[#A8A49B] text-center">Original</span>
+              </div>
+
+              <div className="space-y-1">
+                <div className="aspect-square rounded border border-[#323633] bg-[#171918] overflow-hidden flex items-center justify-center">
+                  {activeProject && hasAiScene ? (
+                    <img
+                      src={`${api.getAiTextureUrl(activeProject.id)}?t=${aiJob?.id || ''}`}
+                      alt="Enhanced diffusion texture"
+                      className="w-full h-full object-cover [image-rendering:pixelated]"
+                    />
+                  ) : (
+                    <span className="text-[11px] font-mono text-[#848078] text-center px-1">
+                      {exportedAiBundle ? 'Awaiting Colab' : 'Unavailable'}
+                    </span>
+                  )}
+                </div>
+                <span className="block text-[11px] font-mono text-[#A8A49B] text-center">Enhanced</span>
+              </div>
+            </div>
+
+            {aiJob?.safety_filter_triggered && (
+              <div className="p-2.5 rounded border border-[#D9A05B]/50 bg-[#D9A05B]/10 text-xs text-[#D9A05B]">
+                Safety-filtered output detected. Original tileset texture retained.
               </div>
             )}
 
-            <div className="pt-2 border-t border-slate-800 space-y-2">
-              <Button
-                variant="accent"
-                onClick={handleExport}
-                isLoading={isExportingBundle}
-                className="w-full"
-                icon={<DownloadCloud className="w-4 h-4" />}
-              >
-                {isExportingBundle ? 'Exporting Bundle...' : 'Export .rfjob.zip Bundle'}
-              </Button>
+            <div className="space-y-2">
+              <div>
+                <label htmlFor="sd-prompt" className="block text-xs font-medium text-[#E9E6DF] mb-1">
+                  Prompt (Stable Diffusion v1.5)
+                </label>
+                <textarea
+                  id="sd-prompt"
+                  rows={2}
+                  value={stylePrompt}
+                  onChange={(e) => setStylePrompt(e.target.value)}
+                  className="w-full bg-[#171918] border border-[#323633] rounded p-2 text-xs font-mono text-[#E9E6DF] focus:border-[#D6A76A] focus:outline-none resize-none"
+                />
+              </div>
 
-              <input
-                type="file"
-                ref={fileInputRef}
-                accept=".zip"
-                onChange={handleFileChange}
-                className="hidden"
+              <div>
+                <label htmlFor="sd-neg" className="block text-xs font-medium text-[#E9E6DF] mb-1">
+                  Negative prompt
+                </label>
+                <textarea
+                  id="sd-neg"
+                  rows={1}
+                  value={negativePrompt}
+                  onChange={(e) => setNegativePrompt(e.target.value)}
+                  className="w-full bg-[#171918] border border-[#323633] rounded p-2 text-xs font-mono text-[#A8A49B] focus:border-[#D6A76A] focus:outline-none resize-none"
+                />
+              </div>
+
+              <Slider
+                label="Denoising strength"
+                value={denoiseStrength}
+                min={0.1}
+                max={0.8}
+                step={0.05}
+                onChange={setDenoiseStrength}
+                description="Lower values (<=0.40) better preserve tile boundaries."
               />
 
+              <Slider
+                label="Guidance scale (CFG)"
+                value={guidanceScale}
+                min={3.0}
+                max={15.0}
+                step={0.5}
+                onChange={setGuidanceScale}
+              />
+
+              <div className="flex items-center justify-between text-xs">
+                <label htmlFor="sd-seed" className="text-[#E9E6DF]">Seed</label>
+                <input
+                  id="sd-seed"
+                  type="number"
+                  value={seed}
+                  onChange={(e) => setSeed(parseInt(e.target.value) || 0)}
+                  className="w-24 h-7 px-2 rounded bg-[#171918] border border-[#323633] text-right font-mono text-[#D6A76A] focus:border-[#D6A76A] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {hasAiScene && (
+              <Button
+                variant="secondary"
+                size="sm"
+                className="w-full"
+                onClick={() => setActiveSceneMode(activeSceneMode === 'ai_enhanced' ? 'baseline' : 'ai_enhanced')}
+              >
+                {activeSceneMode === 'ai_enhanced' ? 'Viewing: Enhanced Texture' : 'Apply Enhanced Texture to Viewport'}
+              </Button>
+            )}
+
+            <div className="pt-2 border-t border-[#323633] space-y-2">
+              <Button
+                variant="primary"
+                onClick={handleExportAi}
+                isLoading={isExportingBundle}
+                className="w-full"
+                icon={<DownloadCloud className="w-3.5 h-3.5" />}
+              >
+                Export Colab job (.rfjob.zip)
+              </Button>
+              <input ref={fileInputRef} type="file" accept=".zip" onChange={handleAiFileChange} className="hidden" aria-label="Import Colab diffusion result" />
               <Button
                 variant="secondary"
                 onClick={() => fileInputRef.current?.click()}
                 isLoading={isImportingBundle}
                 className="w-full"
-                icon={<UploadCloud className="w-4 h-4" />}
+                icon={<UploadCloud className="w-3.5 h-3.5" />}
               >
-                {isImportingBundle ? 'Validating & Importing...' : 'Import Result Bundle (.zip)'}
+                Import result (.zip)
               </Button>
             </div>
           </div>
-        ) : mode === 'depth' ? (
-          /* Learned Relative Depth & Tangent Normals */
+        )}
+
+        {tab === 'relief' && (
           <div className="space-y-4">
-            <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-800/40 space-y-1">
-              <div className="flex items-center space-x-1.5 text-amber-400 text-xs font-bold">
-                <Compass className="w-4 h-4 flex-shrink-0" />
-                <span>Depth Anything V2 Small</span>
-              </div>
-              <p className="text-[10px] text-slate-300 leading-snug">
-                Pretrained relative-depth estimation &amp; central finite difference tangent normal maps (glTF 2.0 PBR standard).
-              </p>
+            <div className="flex items-center justify-between">
+              <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#A8A49B]">
+                Surface Relief
+              </h3>
+              <StatusIndicator tone={reliefStatus.tone} label={reliefStatus.label} compact />
             </div>
 
-            {/* Input Texture Source Selection */}
+            <div className="flex items-start gap-2 p-2.5 rounded border border-[#323633] bg-[#171918] text-[11px] text-[#A8A49B] leading-snug">
+              <Info className="w-3.5 h-3.5 text-[#D6A76A] flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>
+                Relative depth and tangent-space normal maps affect surface shading only; physical terrain mesh geometry is unchanged.
+              </span>
+            </div>
+
+            {/* Relief Mode Selector */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300 block">Input Texture Source</label>
-              <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
+              <span className="text-xs font-medium text-[#E9E6DF] block">Normal map mode</span>
+              <div className="grid grid-cols-3 gap-1 bg-[#171918] p-1 rounded border border-[#323633]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenerateNormals(false);
+                    setActiveNormalMode('sobel');
+                    setActiveSceneMode('baseline');
+                  }}
+                  className={`py-1 rounded text-[11px] font-medium ${
+                    !generateNormals ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]' : 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                  }`}
+                >
+                  None
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGenerateNormals(true);
+                    setActiveNormalMode('sobel');
+                    setActiveSceneMode('baseline');
+                  }}
+                  className={`py-1 rounded text-[11px] font-medium ${
+                    generateNormals && activeSceneMode !== 'learned_depth'
+                      ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
+                      : 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                  }`}
+                >
+                  Sobel
+                </button>
+                <button
+                  type="button"
+                  disabled={!depthStatus?.has_learned_glb}
+                  onClick={() => {
+                    if (depthStatus?.has_learned_glb) {
+                      setGenerateNormals(true);
+                      setActiveNormalMode('learned_depth');
+                      setActiveSceneMode('learned_depth');
+                    }
+                  }}
+                  className={`py-1 rounded text-[11px] font-medium ${
+                    activeSceneMode === 'learned_depth'
+                      ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
+                      : depthStatus?.has_learned_glb
+                      ? 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                      : 'text-[#5F5C55] cursor-not-allowed'
+                  }`}
+                  title={depthStatus?.has_learned_glb ? 'Apply learned relative depth normal map' : 'Import depth results first'}
+                >
+                  Learned
+                </button>
+              </div>
+            </div>
+
+            {/* Derivation Mode: Tile-Aware vs Atlas-Wide */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-[#E9E6DF] block">Normal derivation scope</span>
+              <div className="grid grid-cols-2 gap-1 bg-[#171918] p-1 rounded border border-[#323633]">
+                <button
+                  type="button"
+                  onClick={() => setNormalDerivationMode('tile_aware')}
+                  className={`py-1 rounded text-[11px] font-medium ${
+                    normalDerivationMode === 'tile_aware'
+                      ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
+                      : 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                  }`}
+                >
+                  Tile-aware
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNormalDerivationMode('atlas_wide')}
+                  className={`py-1 rounded text-[11px] font-medium ${
+                    normalDerivationMode === 'atlas_wide'
+                      ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
+                      : 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                  }`}
+                >
+                  Atlas-wide
+                </button>
+              </div>
+            </div>
+
+            {/* Texture Source */}
+            <div className="space-y-1.5">
+              <span className="text-xs font-medium text-[#E9E6DF] block">Depth input texture</span>
+              <div className="grid grid-cols-2 gap-1 bg-[#171918] p-1 rounded border border-[#323633]">
                 <button
                   type="button"
                   onClick={() => setDepthInputSource('original_tileset')}
-                  className={`py-1 text-center rounded text-[11px] font-medium transition-colors ${
+                  className={`py-1 rounded text-[11px] font-medium ${
                     depthInputSource === 'original_tileset'
-                      ? 'bg-amber-600/30 text-amber-300 border border-amber-500/40'
-                      : 'text-slate-400 hover:text-white'
+                      ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
+                      : 'text-[#A8A49B] hover:text-[#E9E6DF]'
                   }`}
                 >
-                  Original Tileset
+                  Original
                 </button>
                 <button
                   type="button"
-                  onClick={() => hasAiScene && setDepthInputSource('ai_enhanced_tileset')}
                   disabled={!hasAiScene}
-                  className={`py-1 text-center rounded text-[11px] font-medium transition-colors ${
+                  onClick={() => hasAiScene && setDepthInputSource('ai_enhanced_tileset')}
+                  className={`py-1 rounded text-[11px] font-medium ${
                     depthInputSource === 'ai_enhanced_tileset'
-                      ? 'bg-purple-600/30 text-purple-300 border border-purple-500/40'
+                      ? 'bg-[#2C302D] text-[#D6A76A] border border-[#4A504C]'
                       : hasAiScene
-                      ? 'text-slate-400 hover:text-white'
-                      : 'text-slate-600 cursor-not-allowed opacity-60'
+                      ? 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                      : 'text-[#5F5C55] cursor-not-allowed'
                   }`}
-                  title={hasAiScene ? 'Use AI-enhanced diffusion texture' : 'No AI texture imported yet'}
                 >
-                  AI Diffusion Texture
+                  Enhanced
                 </button>
               </div>
             </div>
 
-            {/* Normal Derivation Controls */}
             <Slider
-              label="Normal Map Strength"
+              label="Normal strength"
               value={depthNormalStrength}
               min={0.2}
               max={4.0}
@@ -429,7 +560,7 @@ export const SettingsPanel: React.FC = () => {
             />
 
             <Slider
-              label="Smoothing Radius (Sigma)"
+              label="Smoothing radius"
               value={depthSmoothingRadius}
               min={0.0}
               max={2.0}
@@ -438,107 +569,71 @@ export const SettingsPanel: React.FC = () => {
               onChange={setDepthSmoothingRadius}
             />
 
-            {/* Surface Normal Mode Toggle */}
-            <div className="space-y-1.5 pt-2 border-t border-slate-800">
-              <label className="text-xs font-semibold text-slate-300 block">Active Viewport Normal Mode</label>
-              <div className="grid grid-cols-2 gap-1.5 bg-slate-950 p-1 rounded-lg border border-slate-800">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActiveNormalMode('sobel');
-                    setActiveSceneMode('baseline');
-                  }}
-                  className={`py-1 text-center rounded text-[11px] font-medium transition-colors ${
-                    activeNormalMode === 'sobel' && activeSceneMode !== 'learned_depth'
-                      ? 'bg-sky-600/30 text-sky-300 border border-sky-500/40'
-                      : 'text-slate-400 hover:text-white'
-                  }`}
-                >
-                  Sobel Pseudo
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (depthStatus?.has_learned_glb) {
-                      setActiveNormalMode('learned_depth');
-                      setActiveSceneMode('learned_depth');
-                    }
-                  }}
-                  disabled={!depthStatus?.has_learned_glb}
-                  className={`py-1 text-center rounded text-[11px] font-medium transition-colors ${
-                    activeSceneMode === 'learned_depth'
-                      ? 'bg-amber-600/30 text-amber-300 border border-amber-500/40'
-                      : depthStatus?.has_learned_glb
-                      ? 'text-slate-400 hover:text-white'
-                      : 'text-slate-600 cursor-not-allowed opacity-60'
-                  }`}
-                  title={depthStatus?.has_learned_glb ? 'View Learned Depth 3D Scene' : 'Import depth results first'}
-                >
-                  Learned Depth
-                </button>
+            {/* Depth & Normal Previews */}
+            <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-1">
+                <div className="aspect-square rounded border border-[#323633] bg-[#171918] overflow-hidden flex items-center justify-center">
+                  {activeProject && depthStatus?.has_depth_preview ? (
+                    <img
+                      src={`${api.getDepthPreviewUrl(activeProject.id)}?t=${depthStatus.manifest?.job_id || ''}`}
+                      alt="Relative depth preview"
+                      className="w-full h-full object-cover [image-rendering:pixelated]"
+                    />
+                  ) : (
+                    <span className="text-[11px] font-mono text-[#848078]">Unavailable</span>
+                  )}
+                </div>
+                <span className="block text-[11px] font-mono text-[#A8A49B] text-center">Relative depth</span>
+              </div>
+              <div className="space-y-1">
+                <div className="aspect-square rounded border border-[#323633] bg-[#171918] overflow-hidden flex items-center justify-center">
+                  {activeProject && depthStatus?.has_learned_normal ? (
+                    <img
+                      src={`${api.getDepthNormalMapUrl(activeProject.id)}?t=${depthStatus.manifest?.job_id || ''}`}
+                      alt="Tangent-space normal map"
+                      className="w-full h-full object-cover [image-rendering:pixelated]"
+                    />
+                  ) : (
+                    <span className="text-[11px] font-mono text-[#848078]">Unavailable</span>
+                  )}
+                </div>
+                <span className="block text-[11px] font-mono text-[#A8A49B] text-center">Tangent normal</span>
               </div>
             </div>
 
-            {/* Depth Provenance Card */}
-            {depthStatus?.has_learned_depth && (
-              <div className="p-2.5 rounded-lg bg-amber-950/20 border border-amber-800/40 space-y-1">
-                <div className="flex items-center justify-between text-[11px] font-semibold text-amber-300">
-                  <span className="flex items-center space-x-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-amber-400" />
-                    <span>Learned Depth Active</span>
-                  </span>
-                  <Badge variant="healthy">Verified</Badge>
-                </div>
-                <div className="text-[10px] text-slate-400 space-y-0.5 font-mono">
-                  <div>Model: {depthStatus.manifest?.model_id || 'depth-anything/Depth-Anything-V2-Small-hf'}</div>
-                  {depthStatus.manifest?.telemetry?.inference_time_seconds && (
-                    <div>Inference: {depthStatus.manifest.telemetry.inference_time_seconds}s</div>
-                  )}
-                  <div>Format: 16-bit Lossless + Tangent RGB</div>
-                </div>
-              </div>
-            )}
-
-            {/* Export and Import Actions */}
-            <div className="pt-2 border-t border-slate-800 space-y-2">
+            <div className="pt-2 border-t border-[#323633] space-y-2">
               <Button
-                variant="accent"
+                variant="primary"
                 onClick={handleExportDepth}
                 isLoading={isExportingDepthBundle}
                 className="w-full"
-                icon={<DownloadCloud className="w-4 h-4" />}
+                icon={<DownloadCloud className="w-3.5 h-3.5" />}
               >
-                {isExportingDepthBundle ? 'Exporting Depth Bundle...' : 'Export Depth Bundle (.rfdjob.zip)'}
+                Export Depth job (.rfdjob.zip)
               </Button>
-
-              <input
-                type="file"
-                ref={depthFileInputRef}
-                accept=".zip"
-                onChange={handleDepthFileChange}
-                className="hidden"
-              />
-
+              <input ref={depthFileInputRef} type="file" accept=".zip" onChange={handleDepthFileChange} className="hidden" aria-label="Import depth results" />
               <Button
                 variant="secondary"
                 onClick={() => depthFileInputRef.current?.click()}
                 isLoading={isImportingDepthBundle}
                 className="w-full"
-                icon={<UploadCloud className="w-4 h-4" />}
+                icon={<UploadCloud className="w-3.5 h-3.5" />}
               >
-                {isImportingDepthBundle ? 'Validating Depth Bundle...' : 'Import Depth Results (.zip)'}
+                Import depth results (.zip)
               </Button>
             </div>
           </div>
-        ) : (
-          <PropsPanel />
         )}
+
+        {tab === 'props' && <PropsPanel />}
+
+        {tab === 'optimize' && <OptimizePanel />}
       </div>
 
       {/* Footer Info */}
-      <div className="px-3 py-2 border-t border-slate-800 bg-slate-950/60 text-[10px] text-slate-400 font-mono flex items-center justify-between gap-3">
-        <span className="truncate">Target: {activeProject?.name || 'No Project'}</span>
-        <span className="flex-shrink-0">Format: GLTF 2.0</span>
+      <div className="px-3 py-2 border-t border-[#323633] bg-[#171918]/80 text-[11px] text-[#A8A49B] font-mono flex items-center justify-between gap-2">
+        <span className="truncate">{activeProject?.name || 'No project'}</span>
+        <span className="flex-shrink-0">GLTF 2.0</span>
       </div>
     </div>
   );

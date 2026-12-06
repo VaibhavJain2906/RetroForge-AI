@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Project, StudioView, SystemHealth, TilesetData, GenerationJob, PropRecord, PropInstanceRecord, PropProviderAvailability } from '../types';
+import { Project, StudioView, SystemHealth, TilesetData, MapData, GenerationJob, PropRecord, PropInstanceRecord, PropProviderAvailability } from '../types';
 import { api } from '../services/api';
 import { useToast } from './ToastContext';
 
@@ -13,6 +13,16 @@ interface StudioContextType {
   isLoadingProjects: boolean;
   activeTileset: TilesetData | null;
   setActiveTileset: (tileset: TilesetData | null) => void;
+  activeMap: MapData | null;
+  setActiveMap: (map: MapData | null) => void;
+  selectedEntity: 'terrain' | 'prop' | null;
+  setSelectedEntity: (entity: 'terrain' | 'prop' | null) => void;
+  selectedPropId: string | null;
+  setSelectedPropId: (id: string | null) => void;
+  normalDerivationMode: 'tile_aware' | 'atlas_wide';
+  setNormalDerivationMode: (mode: 'tile_aware' | 'atlas_wide') => void;
+  showDemoRig: boolean;
+  setShowDemoRig: (show: boolean) => void;
   currentJob: GenerationJob | null;
   isGenerating: boolean;
   sceneStats: { triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null;
@@ -78,6 +88,11 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [isLoadingProjects, setIsLoadingProjects] = useState<boolean>(true);
   const [activeTileset, setActiveTileset] = useState<TilesetData | null>(null);
+  const [activeMap, setActiveMap] = useState<MapData | null>(null);
+  const [selectedEntity, setSelectedEntity] = useState<'terrain' | 'prop' | null>('terrain');
+  const [selectedPropId, setSelectedPropId] = useState<string | null>(null);
+  const [normalDerivationMode, setNormalDerivationMode] = useState<'tile_aware' | 'atlas_wide'>('tile_aware');
+  const [showDemoRig, setShowDemoRig] = useState<boolean>(false);
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
   const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null>(null);
@@ -151,16 +166,20 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   }, [addToast, refreshProjects]);
 
   useEffect(() => {
-    refreshProps();
+    setPropsList([]);
+    setPropInstances([]);
     setPreviewPropId(null);
     setPreviewPropVariant('original');
     setSelectedInstanceId(null);
+    refreshProps();
   }, [activeProject?.id, refreshProps]);
 
-  // Load project tileset automatically when active project changes
+  // Load project tileset and map automatically when active project changes
   useEffect(() => {
+    setShowDemoRig(false);
     if (!activeProject) {
       setActiveTileset(null);
+      setActiveMap(null);
       return;
     }
     if (activeProject.has_tileset) {
@@ -170,7 +189,14 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     } else {
       setActiveTileset(null);
     }
-  }, [activeProject?.id, activeProject?.has_tileset]);
+    if (activeProject.has_map) {
+      api.getMap(activeProject.id)
+        .then((mp) => setActiveMap(mp))
+        .catch(() => setActiveMap(null));
+    } else {
+      setActiveMap(null);
+    }
+  }, [activeProject?.id, activeProject?.has_tileset, activeProject?.has_map]);
 
   // Check AI enhanced scene existence when active project changes
   useEffect(() => {
@@ -301,7 +327,8 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         relief_strength: params.reliefStrength,
         generate_normals: params.generateNormals ?? true,
         greedy_meshing: params.greedyMeshing ?? true,
-      });
+        normal_derivation_mode: normalDerivationMode,
+      } as any);
       setCurrentJob(job);
 
       // Poll until finished
@@ -506,6 +533,16 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         isLoadingProjects,
         activeTileset,
         setActiveTileset,
+        activeMap,
+        setActiveMap,
+        selectedEntity,
+        setSelectedEntity,
+        selectedPropId,
+        setSelectedPropId,
+        normalDerivationMode,
+        setNormalDerivationMode,
+        showDemoRig,
+        setShowDemoRig,
         currentJob,
         isGenerating,
         sceneStats,

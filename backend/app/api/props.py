@@ -40,19 +40,37 @@ PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 MAX_PROP_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
+_VALID_CATEGORIES = {"Treasure chest", "Pillar", "Tree", "Torch", "Crate", "Barrel", "Other"}
+_VALID_SOURCE_TYPES = {"uploaded_png", "tileset_crop", "diffusion_tileset_crop"}
+_VALID_PROVENANCES = {"procedural_prop", "ai_reconstructed_prop", "synthetic_test_fixture", "pending_reconstruction"}
+
+
 def _row_to_prop_record(row: Any) -> PropRecord:
     pid = row["project_id"]
     prop_id = row["id"]
     prep = PropPreprocessingConfig.model_validate(json.loads(row["preprocessing_json"] or "{}"))
     stats = PropMeshStats.model_validate(json.loads(row["geometry_stats_json"] or "{}"))
-    mesh_exists = bool(row["mesh_path"]) and Path(row["mesh_path"]).exists()
-    prev_exists = bool(row["preview_path"]) and Path(row["preview_path"]).exists()
+    mesh_exists = bool(row["mesh_path"]) and resolve_storage_path(row["mesh_path"]).exists()
+    prev_exists = bool(row["preview_path"]) and resolve_storage_path(row["preview_path"]).exists()
+
+    raw_cat = row["category"]
+    cat = raw_cat if raw_cat in _VALID_CATEGORIES else "Other"
+    raw_src = row["source_type"]
+    src_type = raw_src if raw_src in _VALID_SOURCE_TYPES else "uploaded_png"
+    raw_prov = row["provenance"]
+    if raw_prov in _VALID_PROVENANCES:
+        prov = raw_prov
+    elif raw_prov in ("procedural_extrusion", "procedural_billboard"):
+        prov = "procedural_prop"
+    else:
+        prov = "pending_reconstruction"
+
     return PropRecord(
         id=prop_id,
         project_id=pid,
         name=row["name"],
-        category=row["category"],
-        source_type=row["source_type"],
+        category=cat,
+        source_type=src_type,
         source_image_url=f"/api/props/{pid}/{prop_id}/source-image",
         source_image_sha256=row["source_image_sha256"],
         preprocessing=prep,
@@ -61,7 +79,7 @@ def _row_to_prop_record(row: Any) -> PropRecord:
         mesh_url=f"/api/props/{pid}/{prop_id}/mesh" if mesh_exists else None,
         preview_url=f"/api/props/{pid}/{prop_id}/preview" if prev_exists else None,
         geometry_stats=stats,
-        provenance=row["provenance"],
+        provenance=prov,
         availability_status=row["availability_status"],
         created_at=str(row["created_at"] or ""),
     )
@@ -301,10 +319,13 @@ def get_prop_mesh(project_id: str, prop_id: str):
         "SELECT mesh_path FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
     ).fetchone()
     conn.close()
-    if not row or not row["mesh_path"] or not Path(row["mesh_path"]).exists():
+    if not row or not row["mesh_path"]:
+        raise HTTPException(status_code=404, detail="Reconstructed prop mesh not found")
+    mesh_file = resolve_storage_path(row["mesh_path"])
+    if not mesh_file.exists():
         raise HTTPException(status_code=404, detail="Reconstructed prop mesh not found")
     return FileResponse(
-        row["mesh_path"],
+        mesh_file,
         media_type="model/gltf-binary",
         filename=f"{prop_id}.glb",
     )
@@ -317,9 +338,12 @@ def get_prop_preview(project_id: str, prop_id: str):
         "SELECT preview_path FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
     ).fetchone()
     conn.close()
-    if not row or not row["preview_path"] or not Path(row["preview_path"]).exists():
+    if not row or not row["preview_path"]:
         raise HTTPException(status_code=404, detail="Prop preview not found")
-    return FileResponse(row["preview_path"], media_type="image/png")
+    prev_file = resolve_storage_path(row["preview_path"])
+    if not prev_file.exists():
+        raise HTTPException(status_code=404, detail="Prop preview not found")
+    return FileResponse(prev_file, media_type="image/png")
 
 
 @router.patch("/{project_id}/{prop_id}", response_model=PropRecord)

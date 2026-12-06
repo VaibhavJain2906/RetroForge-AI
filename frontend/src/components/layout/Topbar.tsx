@@ -112,15 +112,17 @@ export const Topbar: React.FC<TopbarProps> = ({ onOpenCreateProject, onOpenSetti
           </div>
         )}
 
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={onOpenCreateProject}
-          icon={<FolderPlus className="w-3.5 h-3.5 text-[#D6A76A]" />}
-          aria-label="New project"
-        >
-          <span className="hidden lg:inline">New project</span>
-        </Button>
+        {view !== 'dashboard' && (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onOpenCreateProject}
+            icon={<FolderPlus className="w-3.5 h-3.5 text-[#D6A76A]" />}
+            aria-label="New project"
+          >
+            <span className="hidden lg:inline">New project</span>
+          </Button>
+        )}
 
         <div
           className="hidden xl:flex items-center gap-1.5 px-2 h-8 rounded border border-[#323633] bg-[#171918] text-xs font-mono"

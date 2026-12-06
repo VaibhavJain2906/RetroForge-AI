@@ -9,14 +9,14 @@ import {
   Grid3X3,
   Rotate3d,
   Sun,
-  Download,
   RefreshCw,
-  Sparkles,
   Maximize2,
   Lock,
   Unlock,
-  Compass
+  MoreHorizontal,
+  Play,
 } from 'lucide-react';
+import { Button } from '../common/Button';
 
 export const Viewport3D: React.FC = () => {
   const {
@@ -33,9 +33,13 @@ export const Viewport3D: React.FC = () => {
     propsList,
     propInstances,
     previewPropId,
-    previewPropVariant
+    previewPropVariant,
+    showDemoRig,
+    setShowDemoRig,
+    runBaselineGeneration,
   } = useStudio();
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const [compactMenuOpen, setCompactMenuOpen] = useState<boolean>(false);
 
   // Viewport visual states
   const [wireframe, setWireframe] = useState<boolean>(false);
@@ -102,7 +106,7 @@ export const Viewport3D: React.FC = () => {
   const initialFramingAppliedRef = useRef<boolean>(false);
 
   // Camera Presets handler
-  const applyCameraPreset = useCallback((preset: 'iso' | 'top' | 'front' | 'fit') => {
+  const applyCameraPreset = useCallback((preset: 'iso' | 'top' | 'front' | 'side' | 'fit') => {
     if (!threeRef.current) return;
     const { camera, controls } = threeRef.current;
     const { worldCenter, maxDim } = modelFramingRef.current;
@@ -110,7 +114,7 @@ export const Viewport3D: React.FC = () => {
     controls.target.copy(worldCenter);
 
     if (preset === 'iso' || preset === 'fit') {
-      const dist = maxDim * 1.5;
+      const dist = maxDim * 1.45;
       camera.position.set(worldCenter.x + dist * 0.75, worldCenter.y + dist * 0.65, worldCenter.z + dist * 0.75);
     } else if (preset === 'top') {
       const dist = maxDim * 1.7;
@@ -118,6 +122,9 @@ export const Viewport3D: React.FC = () => {
     } else if (preset === 'front') {
       const dist = maxDim * 1.6;
       camera.position.set(worldCenter.x, worldCenter.y + maxDim * 0.35, worldCenter.z + dist);
+    } else if (preset === 'side') {
+      const dist = maxDim * 1.6;
+      camera.position.set(worldCenter.x + dist, worldCenter.y + maxDim * 0.35, worldCenter.z);
     }
 
     camera.updateProjectionMatrix();
@@ -134,7 +141,7 @@ export const Viewport3D: React.FC = () => {
 
     // A. Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x060913); // dark studio navy
+    scene.background = new THREE.Color(0x171918); // Atelier Slate charcoal canvas
 
     // B. Camera
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1000);
@@ -188,8 +195,8 @@ export const Viewport3D: React.FC = () => {
     topLight.position.set(0, 20, 10);
     scene.add(topLight);
 
-    // F. Ground Grid
-    const gridHelper = new THREE.GridHelper(24, 24, 0x38bdf8, 0x1e293b);
+    // F. Ground Grid (subdued neutral)
+    const gridHelper = new THREE.GridHelper(24, 24, 0x4A504C, 0x262A28);
     gridHelper.position.y = -0.01;
     scene.add(gridHelper);
 
@@ -373,9 +380,12 @@ export const Viewport3D: React.FC = () => {
   useEffect(() => {
     if (!isModelReady || !currentGlbUrl || !threeRef.current) {
       if (!isModelReady && threeRef.current) {
-        threeRef.current.demoGroup.visible = true;
+        threeRef.current.demoGroup.visible = showDemoRig;
         threeRef.current.contentGroup.visible = false;
-        setProvenanceLabel('In-Browser Demonstration Scene (Awaiting generation)');
+        setLoadedGlbUrl(null);
+        setProvenanceLabel(
+          showDemoRig ? 'Explicit Demonstration Rig (Not project geometry)' : 'Empty workspace'
+        );
       }
       return;
     }
@@ -554,7 +564,7 @@ export const Viewport3D: React.FC = () => {
         setProvenanceLabel('In-Browser Demonstration Scene (GLB loading fallback)');
       }
     );
-  }, [isModelReady, currentGlbUrl, activeSceneMode, previewPropId, applyCameraPreset, fixedCameraMode]);
+  }, [isModelReady, currentGlbUrl, activeSceneMode, previewPropId, applyCameraPreset, fixedCameraMode, showDemoRig]);
 
   // 3b. Render placed Prop Instances in the 3D scene (hidden during individual prop preview)
   useEffect(() => {
@@ -586,6 +596,7 @@ export const Viewport3D: React.FC = () => {
     let accumVerts = 0;
 
     propInstances.forEach((inst) => {
+      if (inst.project_id && inst.project_id !== activeProject.id) return;
       const prop = propsList.find((p) => p.id === inst.prop_id);
       if (!prop || !prop.mesh_url) return;
       loader.load(api.getPropMeshUrl(activeProject.id, prop.id), (gltf) => {
@@ -693,224 +704,309 @@ export const Viewport3D: React.FC = () => {
     }
   }, [lightingPreset]);
 
+  const activeRepresentation = previewProp
+    ? `Prop Preview (${previewProp.name})`
+    : activeSceneMode === 'learned_depth' && depthStatus?.has_learned_glb
+    ? 'Learned Relief'
+    : activeSceneMode === 'ai_enhanced' && hasAiScene
+    ? 'Enhanced Texture'
+    : isModelReady
+    ? 'Original'
+    : showDemoRig
+    ? 'Demo Geometry'
+    : 'Empty';
+
   return (
     <div className="relative flex-1 h-full bg-[#171918] flex flex-col overflow-hidden select-none">
-      {/* Top Floating Viewport Unified Toolbar (Non-overlapping Flex Container) */}
-      <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-        {/* Left Toolbar Controls */}
-        <div className="flex flex-wrap items-center gap-1 bg-slate-900/90 backdrop-blur-md px-2.5 py-1 rounded border border-slate-800 text-xs shadow-xl pointer-events-auto">
-          {/* Mode Switcher: Baseline vs AI-Enhanced */}
-          <div className="flex items-center space-x-1 bg-slate-950 p-0.5 rounded-lg border border-slate-800/80 mr-1">
+      {/* Compact Editor Viewport Toolbar */}
+      <div className="h-10 border-b border-[#323633] bg-[#232624] px-2.5 flex items-center justify-between gap-2 z-20 flex-shrink-0">
+        {/* Scene Representation */}
+        <div className="flex items-center gap-1 min-w-0">
+          <div className="flex items-center bg-[#171918] p-0.5 rounded border border-[#323633]" role="group" aria-label="Scene representation">
             <button
+              type="button"
               onClick={() => setActiveSceneMode('baseline')}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all ${activeSceneMode === 'baseline'
-                ? 'bg-sky-500/20 text-sky-400 border border-sky-500/30 shadow-sm'
-                : 'text-slate-400 hover:text-white'
-                }`}
+              className={`px-2 py-1 rounded-sm text-[11px] font-medium transition-colors ${
+                activeSceneMode === 'baseline'
+                  ? 'bg-[#2C302D] text-[#D6A76A]'
+                  : 'text-[#A8A49B] hover:text-[#E9E6DF]'
+              }`}
             >
-              Baseline
+              Original
             </button>
             <button
+              type="button"
               onClick={() => hasAiScene && setActiveSceneMode('ai_enhanced')}
               disabled={!hasAiScene}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all flex items-center space-x-1 ${activeSceneMode === 'ai_enhanced'
-                ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30 shadow-sm'
-                : hasAiScene
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 cursor-not-allowed opacity-60'
-                }`}
-              title={hasAiScene ? 'View AI-Enhanced Diffusion Texture Model' : 'Import a result bundle to view AI-enhanced model'}
+              title={hasAiScene ? 'Enhanced diffusion texture' : 'Import diffusion result to enable'}
+              className={`px-2 py-1 rounded-sm text-[11px] font-medium transition-colors ${
+                activeSceneMode === 'ai_enhanced'
+                  ? 'bg-[#2C302D] text-[#D6A76A]'
+                  : hasAiScene
+                  ? 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                  : 'text-[#5F5C55] cursor-not-allowed'
+              }`}
             >
-              <Sparkles className="w-3 h-3 text-purple-400" />
-              <span>AI Diffusion</span>
+              Enhanced
             </button>
             <button
+              type="button"
               onClick={() => depthStatus?.has_learned_glb && setActiveSceneMode('learned_depth')}
               disabled={!depthStatus?.has_learned_glb}
-              className={`px-2 py-1 rounded text-[11px] font-semibold transition-all flex items-center space-x-1 ${activeSceneMode === 'learned_depth'
-                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30 shadow-sm'
-                : depthStatus?.has_learned_glb
-                  ? 'text-slate-400 hover:text-white'
-                  : 'text-slate-600 cursor-not-allowed opacity-60'
-                }`}
-              title={depthStatus?.has_learned_glb ? 'View Learned Depth 3D Scene' : 'Import depth results to view learned normal scene'}
+              title={depthStatus?.has_learned_glb ? 'Learned depth normal relief' : 'Import depth result to enable'}
+              className={`px-2 py-1 rounded-sm text-[11px] font-medium transition-colors hidden sm:inline-flex ${
+                activeSceneMode === 'learned_depth'
+                  ? 'bg-[#2C302D] text-[#D6A76A]'
+                  : depthStatus?.has_learned_glb
+                  ? 'text-[#A8A49B] hover:text-[#E9E6DF]'
+                  : 'text-[#5F5C55] cursor-not-allowed'
+              }`}
             >
-              <Compass className="w-3 h-3 text-amber-400" />
-              <span>Learned Depth</span>
+              Learned
             </button>
           </div>
 
-          <div className="w-px h-4 bg-slate-800 mx-0.5" />
+          <div className="hidden md:block w-px h-4 bg-[#323633] mx-1" />
 
-          {/* Wireframe Shader Toggle */}
-          <button
-            onClick={() => setWireframe(!wireframe)}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${wireframe ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
+          {/* Display Toggles (Desktop/Tablet) */}
+          <div className="hidden md:flex items-center gap-1" role="group" aria-label="Display options">
+            <button
+              type="button"
+              onClick={() => setWireframe(!wireframe)}
+              aria-pressed={wireframe}
+              title="Toggle wireframe"
+              className={`px-2 py-1 rounded text-[11px] flex items-center gap-1 border transition-colors ${
+                wireframe
+                  ? 'bg-[#D6A76A]/15 text-[#D6A76A] border-[#D6A76A]/40'
+                  : 'text-[#A8A49B] hover:text-[#E9E6DF] border-transparent'
               }`}
-            title="Toggle Wireframe Shader"
-          >
-            <Box className="w-3.5 h-3.5" />
-            <span>Wireframe</span>
-          </button>
+            >
+              <Box className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Wire</span>
+            </button>
 
-          {/* Ground Grid Toggle */}
-          <button
-            onClick={() => setShowGrid(!showGrid)}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${showGrid ? 'bg-sky-500/20 text-sky-400 font-bold border border-sky-500/30' : 'text-slate-400 hover:text-white'
+            <button
+              type="button"
+              onClick={() => setShowGrid(!showGrid)}
+              aria-pressed={showGrid}
+              title="Toggle ground grid"
+              className={`px-2 py-1 rounded text-[11px] flex items-center gap-1 border transition-colors ${
+                showGrid
+                  ? 'bg-[#D6A76A]/15 text-[#D6A76A] border-[#D6A76A]/40'
+                  : 'text-[#A8A49B] hover:text-[#E9E6DF] border-transparent'
               }`}
-            title="Toggle Ground Plane Grid"
-          >
-            <Grid3X3 className="w-3.5 h-3.5" />
-            <span>Grid</span>
-          </button>
+            >
+              <Grid3X3 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden 2xl:inline">Grid</span>
+            </button>
 
-          {/* Auto-Rotation Control (TASK 1: Pauses and Resumes OrbitControls immediately) */}
-          <button
-            onClick={() => setAutoRotate(!autoRotate)}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${autoRotate ? 'bg-purple-500/20 text-purple-400 font-bold border border-purple-500/30' : 'text-slate-400 hover:text-white'
+            <button
+              type="button"
+              onClick={() => setAutoRotate(!autoRotate)}
+              aria-pressed={autoRotate}
+              title={autoRotate ? 'Pause orbit rotation' : 'Resume orbit rotation'}
+              className={`px-2 py-1 rounded text-[11px] flex items-center gap-1 border transition-colors ${
+                autoRotate
+                  ? 'bg-[#D6A76A]/15 text-[#D6A76A] border-[#D6A76A]/40'
+                  : 'text-[#A8A49B] hover:text-[#E9E6DF] border-transparent'
               }`}
-            title={autoRotate ? 'Click to Pause Camera Auto-Rotation' : 'Click to Enable Camera Auto-Rotation'}
-          >
-            <Rotate3d className="w-3.5 h-3.5" />
-            <span>{autoRotate ? 'Orbiting' : 'Paused'}</span>
-          </button>
+            >
+              <Rotate3d className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="hidden 2xl:inline">{autoRotate ? 'Orbiting' : 'Paused'}</span>
+            </button>
 
-          {/* TASK 6: Fixed Comparison Mode Toggle */}
-          <button
-            onClick={() => {
-              const next = !fixedCameraMode;
-              setFixedCameraMode(next);
-              if (next) setAutoRotate(false);
-            }}
-            className={`px-2 py-1 rounded-lg transition-colors flex items-center space-x-1.5 ${fixedCameraMode ? 'bg-amber-500/20 text-amber-400 font-semibold border border-amber-500/30' : 'text-slate-400 hover:text-white'
+            <button
+              type="button"
+              onClick={() => {
+                const next = !fixedCameraMode;
+                setFixedCameraMode(next);
+                if (next) setAutoRotate(false);
+              }}
+              aria-pressed={fixedCameraMode}
+              title="Fixed-camera comparison lock"
+              className={`px-2 py-1 rounded text-[11px] flex items-center gap-1 border transition-colors ${
+                fixedCameraMode
+                  ? 'bg-[#D6A76A]/15 text-[#D6A76A] border-[#D6A76A]/40'
+                  : 'text-[#A8A49B] hover:text-[#E9E6DF] border-transparent'
               }`}
-            title="Lock camera position for reproducible baseline vs AI texture comparison"
-          >
-            {fixedCameraMode ? <Lock className="w-3.5 h-3.5 text-amber-400" /> : <Unlock className="w-3.5 h-3.5" />}
-            <span>{fixedCameraMode ? 'Fixed Compare' : 'Free Camera'}</span>
-          </button>
-
-          <div className="w-px h-4 bg-slate-800 mx-1" />
-
-          {/* TASK 2: Reliable Camera Presets */}
-          <button
-            onClick={() => applyCameraPreset('iso')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
-            title="Isometric View"
-          >
-            Iso
-          </button>
-          <button
-            onClick={() => applyCameraPreset('top')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
-            title="Top-down Ortho View"
-          >
-            Top
-          </button>
-          <button
-            onClick={() => applyCameraPreset('front')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800"
-            title="Front Eye-level View"
-          >
-            Front
-          </button>
-          <button
-            onClick={() => applyCameraPreset('fit')}
-            className="px-2 py-1 text-slate-400 hover:text-white rounded hover:bg-slate-800 flex items-center space-x-1"
-            title="Reset & Fit Scene to Bounding Box"
-          >
-            <Maximize2 className="w-3 h-3" />
-            <span>Fit</span>
-          </button>
+            >
+              {fixedCameraMode ? <Lock className="w-3.5 h-3.5" aria-hidden="true" /> : <Unlock className="w-3.5 h-3.5" aria-hidden="true" />}
+              <span className="hidden 2xl:inline">Compare</span>
+            </button>
+          </div>
         </div>
 
-        {/* Right Toolbar Controls */}
-        <div className="flex items-center space-x-2 pointer-events-auto">
-          {/* Lighting Presets */}
-          <div className="bg-slate-900/90 backdrop-blur-md px-2 py-1 rounded-xl border border-slate-800 flex items-center space-x-1 text-xs shadow-xl">
-            <Sun className="w-3.5 h-3.5 text-amber-400 ml-1" />
+        {/* Camera Presets & Lighting */}
+        <div className="flex items-center gap-1 flex-shrink-0">
+          <div className="hidden xl:flex items-center gap-0.5" role="group" aria-label="Camera presets">
+            {(['iso', 'front', 'side', 'top'] as const).map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                onClick={() => applyCameraPreset(preset)}
+                className="px-1.5 py-1 text-[11px] font-mono text-[#A8A49B] hover:text-[#E9E6DF] hover:bg-[#2C302D] rounded capitalize"
+                title={`${preset} camera view`}
+              >
+                {preset}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => applyCameraPreset('fit')}
+            className="px-2 py-1 text-[11px] text-[#A8A49B] hover:text-[#E9E6DF] hover:bg-[#2C302D] rounded flex items-center gap-1"
+            title="Fit scene to viewport"
+          >
+            <Maximize2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <span>Fit</span>
+          </button>
+
+          <div className="hidden lg:flex items-center bg-[#171918] px-2 h-7 rounded border border-[#323633] gap-1 text-xs">
+            <Sun className="w-3.5 h-3.5 text-[#D6A76A]" aria-hidden="true" />
             <select
               aria-label="Lighting preset"
               value={lightingPreset}
               onChange={(e) => setLightingPreset(e.target.value as any)}
-              className="bg-transparent text-slate-300 text-xs focus:outline-none cursor-pointer pr-1"
-              title="Select lighting preset"
+              className="bg-transparent text-[#E9E6DF] text-[11px] focus:outline-none cursor-pointer"
             >
-              <option value="studio" className="bg-slate-900">Studio Clean</option>
-              <option value="night" className="bg-slate-900">Catacomb Violet</option>
-              <option value="retro" className="bg-slate-900">Torchlight Amber</option>
+              <option value="studio" className="bg-[#232624]">Studio Clean</option>
+              <option value="night" className="bg-[#232624]">Catacomb Violet</option>
+              <option value="retro" className="bg-[#232624]">Torchlight Amber</option>
             </select>
           </div>
 
-          {/* Export GLB Action */}
-          {currentGlbUrl ? (
-            <a
-              href={currentGlbUrl}
-              download={`${activeProject?.name || 'retroforge'}_${activeSceneMode === 'learned_depth' ? 'scene_learned_depth' : activeSceneMode === 'ai_enhanced' ? 'scene_ai_enhanced' : 'scene'}.glb`}
-              className="flex items-center space-x-1.5 bg-sky-600 hover:bg-sky-500 text-white px-3.5 py-1.5 rounded-xl text-xs font-semibold shadow-lg shadow-sky-600/20 transition-all active:scale-[0.98]"
-              title="Download verified binary GLB level scene"
-            >
-              <Download className="w-3.5 h-3.5" />
-              <span>Export {activeSceneMode === 'learned_depth' ? 'Depth GLB' : activeSceneMode === 'ai_enhanced' ? 'AI GLB' : 'GLB'}</span>
-            </a>
-          ) : (
+          {/* Overflow Menu on Compact Screens (<1280px) */}
+          <div className="relative xl:hidden">
             <button
-              disabled
-              className="flex items-center space-x-1.5 bg-slate-900/90 backdrop-blur-md text-slate-500 border border-slate-800 px-3 py-1.5 rounded-xl text-xs font-medium cursor-not-allowed opacity-75 shadow-xl"
-              title="Generate a baseline level first to build scene.glb"
+              type="button"
+              aria-label="More viewport controls"
+              aria-expanded={compactMenuOpen}
+              onClick={() => setCompactMenuOpen(!compactMenuOpen)}
+              className="p-1.5 rounded border border-[#323633] bg-[#171918] text-[#A8A49B] hover:text-[#E9E6DF]"
             >
-              <Download className="w-3.5 h-3.5 opacity-50" />
-              <span>Export GLB (Generate First)</span>
+              <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
             </button>
-          )}
+            {compactMenuOpen && (
+              <div className="absolute right-0 top-9 w-48 rounded border border-[#4A504C] bg-[#232624] shadow-xl p-2 space-y-1.5 z-30 text-xs">
+                <button
+                  type="button"
+                  onClick={() => { setWireframe(!wireframe); setCompactMenuOpen(false); }}
+                  className="w-full text-left px-2 py-1 rounded hover:bg-[#2C302D] text-[#E9E6DF]"
+                >
+                  Wireframe: {wireframe ? 'On' : 'Off'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setShowGrid(!showGrid); setCompactMenuOpen(false); }}
+                  className="w-full text-left px-2 py-1 rounded hover:bg-[#2C302D] text-[#E9E6DF]"
+                >
+                  Grid: {showGrid ? 'On' : 'Off'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { setAutoRotate(!autoRotate); setCompactMenuOpen(false); }}
+                  className="w-full text-left px-2 py-1 rounded hover:bg-[#2C302D] text-[#E9E6DF]"
+                >
+                  Orbit: {autoRotate ? 'Active' : 'Paused'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { applyCameraPreset('iso'); setCompactMenuOpen(false); }}
+                  className="w-full text-left px-2 py-1 rounded hover:bg-[#2C302D] text-[#E9E6DF]"
+                >
+                  Camera: Isometric
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { applyCameraPreset('top'); setCompactMenuOpen(false); }}
+                  className="w-full text-left px-2 py-1 rounded hover:bg-[#2C302D] text-[#E9E6DF]"
+                >
+                  Camera: Top
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Main 3D WebGL Canvas Mount */}
       <div
         ref={mountRef}
-        className="w-full h-full relative cursor-grab active:cursor-grabbing"
-        title="Left Click + Drag: Orbit Camera • Right Click + Drag: Pan • Scroll: Zoom"
+        className="w-full flex-1 min-h-0 relative cursor-grab active:cursor-grabbing"
+        title="Left-click + drag: Orbit • Right-click + drag: Pan • Scroll: Zoom"
       />
 
-      {/* Generation Overlay Spinner */}
+      {/* Intentional Empty State when no real scene exists */}
+      {!isModelReady && !isGenerating && !isLoadingGlb && !showDemoRig && (
+        <div className="absolute inset-x-0 top-10 bottom-7 flex items-center justify-center p-4 pointer-events-none z-10">
+          <div className="pointer-events-auto max-w-sm w-full rounded border border-[#323633] bg-[#232624]/95 p-5 text-center space-y-3">
+            <h3 className="text-[15px] font-semibold text-[#E9E6DF]">No terrain generated yet</h3>
+            <p className="text-xs text-[#A8A49B] leading-relaxed">
+              {activeProject
+                ? `Generate procedural 3D terrain for "${activeProject.name}" from its tileset and map.`
+                : 'Select or create a project to generate 3D terrain.'}
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              {activeProject && (
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => runBaselineGeneration({ extrusionScale: 1.2, reliefStrength: 1.0, generateNormals: true, greedyMeshing: true })}
+                  icon={<Play className="w-3.5 h-3.5 fill-current" />}
+                >
+                  Generate terrain
+                </Button>
+              )}
+              <Button variant="secondary" size="sm" onClick={() => setShowDemoRig(true)}>
+                Preview demo geometry
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Generation Overlay */}
       {isGenerating && (
-        <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-md flex flex-col items-center justify-center space-y-3 z-30">
-          <RefreshCw className="w-10 h-10 text-sky-400 animate-spin" />
-          <h4 className="text-sm font-bold text-white tracking-tight">
-            Synthesizing 3D Voxel Heightfield &amp; Surface Relief...
-          </h4>
-          <p className="text-xs text-slate-400 font-mono">
-            Stage: {currentJob?.stage || 'Building Textured GLB'}
-          </p>
+        <div className="absolute inset-0 bg-[#171918]/80 flex flex-col items-center justify-center space-y-2 z-30">
+          <RefreshCw className="w-8 h-8 text-[#D6A76A] animate-spin" aria-hidden="true" />
+          <div className="text-sm font-semibold text-[#E9E6DF]">Generating terrain...</div>
+          <div className="text-xs text-[#A8A49B] font-mono">
+            Stage: {currentJob?.stage || 'building_textured_glb'}
+          </div>
         </div>
       )}
 
-      {/* Loading GLB into Viewport Overlay */}
+      {/* Loading GLB Overlay */}
       {isLoadingGlb && (
-        <div className="absolute inset-0 bg-slate-950/60 backdrop-blur-sm flex flex-col items-center justify-center space-y-2 z-25">
-          <RefreshCw className="w-6 h-6 text-emerald-400 animate-spin" />
-          <p className="text-xs font-medium text-slate-200">
-            Streaming &amp; Mounting scene.glb via Three.js GLTFLoader...
-          </p>
+        <div className="absolute inset-0 bg-[#171918]/70 flex flex-col items-center justify-center space-y-2 z-25">
+          <RefreshCw className="w-6 h-6 text-[#789580] animate-spin" aria-hidden="true" />
+          <p className="text-xs font-medium text-[#E9E6DF]">Loading scene GLB...</p>
         </div>
       )}
 
-      {/* Bottom Viewport Coordinate Footer */}
-      <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between text-[10px] text-slate-400 font-mono pointer-events-none">
-        <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300 flex items-center space-x-2">
-          <span>Provenance:</span>
-          <span className={loadedGlbUrl ? 'text-emerald-400 font-bold' : 'text-amber-400 font-semibold'}>
-            {provenanceLabel}
-          </span>
-          {loadedGlbUrl && sceneStats && (
-            <span className="text-slate-400 pl-1 border-l border-slate-700">
-              {sceneStats.triangles.toLocaleString()} tris • {sceneStats.vertices.toLocaleString()} verts
-            </span>
-          )}
+      {loadError && (
+        <div className="absolute top-12 left-3 right-3 z-25 p-2 rounded border border-[#E07A70]/60 bg-[#232624] text-xs text-[#E07A70]">
+          {loadError}
         </div>
-        <div className="bg-slate-950/90 backdrop-blur px-2.5 py-1 rounded-md border border-slate-800 text-slate-300">
-          {loadedGlbUrl ? 'GLTFLoader Active' : 'Demo Voxel Rig'} • 60 FPS
+      )}
+
+      {/* Compact Viewport Status & Provenance Strip */}
+      <div className="h-7 border-t border-[#323633] bg-[#232624]/95 px-3 flex items-center justify-between gap-3 text-[11px] font-mono text-[#A8A49B] flex-shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-[#E9E6DF] truncate">{activeRepresentation}</span>
+          <span className="text-[#848078] hidden sm:inline">·</span>
+          <span className="truncate hidden sm:inline">{provenanceLabel}</span>
+        </div>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {loadedGlbUrl && sceneStats ? (
+            <span className="text-[#E9E6DF]">
+              {sceneStats.triangles.toLocaleString()} tris
+              {previewProp ? ` · ${previewPropVariant}` : ''}
+            </span>
+          ) : (
+            <span>{showDemoRig ? 'Demo geometry' : 'No mesh loaded'}</span>
+          )}
         </div>
       </div>
     </div>

@@ -127,7 +127,7 @@ export const SettingsContent: React.FC = () => {
       <section className="flex items-start gap-2.5 p-3 rounded border border-[#323633] bg-[#171918] text-xs text-[#A8A49B]">
         <Info className="w-4 h-4 text-[#A8A49B] flex-shrink-0 mt-0.5" aria-hidden="true" />
         <p className="leading-relaxed">
-          GPU inference (Stable Diffusion, Depth Anything V2, and TripoSR) runs externally via Google Colab job bundles rather than local host preferences. Unwired render-quality, FPS-cap, and custom API-URL placeholders were removed during Stage 10B.
+          GPU inference (Stable Diffusion, Depth Anything V2, and TripoSR) runs externally via Google Colab job bundles rather than local host preferences.
         </p>
       </section>
     </div>

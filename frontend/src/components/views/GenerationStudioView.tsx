@@ -18,7 +18,25 @@ export const GenerationStudioView: React.FC = () => {
   const [rightOpen, setRightOpen] = useState<boolean>(() =>
     typeof window !== 'undefined' ? window.innerWidth >= 1320 : false
   );
+  const [leftWidth, setLeftWidth] = useState<number>(272);
+  const [rightWidth, setRightWidth] = useState<number>(272);
   const [mobileInspectorOpen, setMobileInspectorOpen] = useState<boolean>(false);
+
+  const startResize = (side: 'left' | 'right', startX: number) => {
+    const initWidth = side === 'left' ? leftWidth : rightWidth;
+    const onMove = (ev: MouseEvent) => {
+      const delta = side === 'left' ? ev.clientX - startX : startX - ev.clientX;
+      const next = Math.min(380, Math.max(220, initWidth + delta));
+      if (side === 'left') setLeftWidth(next);
+      else setRightWidth(next);
+    };
+    const onUp = () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+  };
 
   useEffect(() => {
     const onResize = () => setViewportWidth(window.innerWidth);
@@ -92,7 +110,10 @@ export const GenerationStudioView: React.FC = () => {
     <div className="flex-1 h-full flex overflow-hidden bg-[#171918]">
       {/* Left Dock: Pipeline & Generation Controls */}
       {leftOpen ? (
-        <div className="flex flex-col h-full w-[272px] flex-shrink-0 border-r border-[#323633] bg-[#232624]">
+        <div
+          className="relative flex flex-col h-full flex-shrink-0 border-r border-[#323633] bg-[#232624]"
+          style={{ width: `${leftWidth}px` }}
+        >
           <div className="h-7 px-2.5 border-b border-[#323633] flex items-center justify-between text-[11px] font-mono text-[#A8A49B]">
             <span>Pipeline</span>
             <button
@@ -108,6 +129,18 @@ export const GenerationStudioView: React.FC = () => {
           <div className="flex-1 min-h-0 flex [&>*]:w-full [&>*]:border-r-0">
             <SettingsPanel />
           </div>
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize pipeline dock"
+            tabIndex={0}
+            onMouseDown={(e) => startResize('left', e.clientX)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') setLeftWidth((w) => Math.min(380, w + 16));
+              if (e.key === 'ArrowLeft') setLeftWidth((w) => Math.max(220, w - 16));
+            }}
+            className="absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-[#D6A76A]/60 transition-colors"
+          />
         </div>
       ) : (
         <div className="w-8 h-full bg-[#232624] border-r border-[#323633] flex flex-col items-center pt-2 flex-shrink-0">
@@ -130,7 +163,22 @@ export const GenerationStudioView: React.FC = () => {
 
       {/* Right Dock: Contextual Inspector */}
       {rightOpen ? (
-        <div className="flex flex-col h-full w-[272px] flex-shrink-0 border-l border-[#323633] bg-[#232624]">
+        <div
+          className="relative flex flex-col h-full flex-shrink-0 border-l border-[#323633] bg-[#232624]"
+          style={{ width: `${rightWidth}px` }}
+        >
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize inspector dock"
+            tabIndex={0}
+            onMouseDown={(e) => startResize('right', e.clientX)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') setRightWidth((w) => Math.min(380, w + 16));
+              if (e.key === 'ArrowRight') setRightWidth((w) => Math.max(220, w - 16));
+            }}
+            className="absolute top-0 left-0 w-1 h-full cursor-col-resize hover:bg-[#D6A76A]/60 transition-colors"
+          />
           <div className="h-7 px-2.5 border-b border-[#323633] flex items-center justify-between text-[11px] font-mono text-[#A8A49B]">
             <button
               type="button"

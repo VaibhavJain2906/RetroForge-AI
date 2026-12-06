@@ -146,7 +146,9 @@ def import_demonstration_projects():
     from PIL import Image
     from app.core.map_parser import TiledMapParser
     from app.core.prop_baselines import build_billboard_prop_glb, build_extrusion_prop_glb
+    from app.core.scene_builder import ProceduralSceneBuilder
     from app.core.storage_paths import to_storage_relative
+    from app.schemas.generation import BaselineParams
 
     repo_root = settings.BASE_DIR.parent
     demos = [
@@ -158,6 +160,7 @@ def import_demonstration_projects():
             "tileset_path": repo_root / "sample_assets" / "environments" / "stone_crypt_tileset_64x64.png",
             "prop_path": repo_root / "sample_assets" / "props" / "stone_pillar_16x32.png",
             "prop_name": "Stone Pillar (Extruded)",
+            "prop_category": "Pillar",
             "prop_method": "extrusion",
             "prop_pos": [3.5, 0.25, 3.5],
             "ai_tileset_path": None,
@@ -170,6 +173,7 @@ def import_demonstration_projects():
             "tileset_path": repo_root / "sample_assets" / "environments" / "forest_village_tileset_64x64.png",
             "prop_path": repo_root / "sample_assets" / "props" / "pine_tree_32x32.png",
             "prop_name": "Pine Tree (Billboard)",
+            "prop_category": "Tree",
             "prop_method": "billboard",
             "prop_pos": [5.5, 0.25, 5.5],
             "ai_tileset_path": repo_root / "research" / "results" / "stage08b" / "original_run" / "unpacked" / "outputs" / "exp_s08b_22.png",
@@ -182,6 +186,7 @@ def import_demonstration_projects():
             "tileset_path": repo_root / "sample_assets" / "environments" / "retro_ruins_tileset_64x64.png",
             "prop_path": repo_root / "sample_assets" / "props" / "treasure_chest_24x24.png",
             "prop_name": "Treasure Chest (Extruded)",
+            "prop_category": "Treasure chest",
             "prop_method": "extrusion",
             "prop_pos": [4.0, 0.25, 4.0],
             "ai_tileset_path": None,
@@ -192,13 +197,70 @@ def import_demonstration_projects():
     results = []
     for d in demos:
         pid = d["id"]
-        existing = conn.execute("SELECT id FROM projects WHERE id = ?", (pid,)).fetchone()
-        if existing:
-            results.append({"id": pid, "status": "already_exists"})
-            continue
-
         if not d["map_path"].exists() or not d["tileset_path"].exists():
             results.append({"id": pid, "status": "skipped_missing_sample_assets"})
+            continue
+
+        norm_map = TiledMapParser.parse_json(d["map_path"].read_text(encoding="utf-8"))
+        existing = conn.execute("SELECT id, metadata FROM projects WHERE id = ?", (pid,)).fetchone()
+        if existing:
+            # Repair legacy demo prop metadata/categories and hydrate missing terrain GLB idempotently
+            conn.execute(
+                """
+                UPDATE props
+                SET category = ?, source_type = 'uploaded_png', provenance = 'procedural_prop'
+                WHERE project_id = ? AND (category = 'Prop' OR source_type = 'sample_asset' OR provenance IN ('procedural_extrusion', 'procedural_billboard'))
+                """,
+                (d["prop_category"], pid),
+            )
+            meta = json.loads(existing["metadata"] or "{}")
+            meta.update({
+                "is_demo": True,
+                "map_width": norm_map.map_width,
+                "map_height": norm_map.map_height,
+                "tile_width": norm_map.tile_width,
+                "tile_height": norm_map.tile_height,
+            })
+            glb_path = settings.GENERATED_DIR / pid / "scene.glb"
+            has_job = conn.execute(
+                "SELECT id FROM generation_jobs WHERE project_id = ? AND status = 'completed' LIMIT 1",
+                (pid,),
+            ).fetchone()
+            if not glb_path.exists() or not has_job:
+                ts_row = conn.execute("SELECT * FROM tilesets WHERE project_id = ?", (pid,)).fetchone()
+                with Image.open(d["tileset_path"]) as im:
+                    params = BaselineParams()
+                    glb_bytes, stats = ProceduralSceneBuilder.build_scene(
+                        normalized_map=norm_map,
+                        params=params,
+                        tileset_image=im.copy(),
+                        tileset_meta=dict(ts_row) if ts_row else None,
+                    )
+                glb_path.parent.mkdir(parents=True, exist_ok=True)
+                glb_path.write_bytes(glb_bytes)
+                if not has_job:
+                    conn.execute(
+                        """
+                        INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json, result_json, completed_at)
+                        VALUES (?, ?, 'baseline', 'completed', 1.0, 'finished', ?, ?, CURRENT_TIMESTAMP)
+                        """,
+                        (
+                            f"job_base_{pid}",
+                            pid,
+                            params.model_dump_json(),
+                            json.dumps({"glb_url": f"/api/generation/{pid}/glb", "stats": stats}),
+                        ),
+                    )
+                conn.execute(
+                    "UPDATE projects SET status = 'completed', metadata = ? WHERE id = ?",
+                    (json.dumps(meta), pid),
+                )
+            else:
+                conn.execute(
+                    "UPDATE projects SET metadata = ? WHERE id = ?",
+                    (json.dumps(meta), pid),
+                )
+            results.append({"id": pid, "status": "already_exists"})
             continue
 
         proj_upload_dir = settings.UPLOAD_DIR / pid
@@ -210,14 +272,22 @@ def import_demonstration_projects():
 
         with Image.open(ts_dst) as im:
             tw, th = im.size
+            ts_copy = im.copy()
         norm_map = TiledMapParser.parse_json(mp_dst.read_text(encoding="utf-8"))
 
+        demo_meta = {
+            "is_demo": True,
+            "map_width": norm_map.map_width,
+            "map_height": norm_map.map_height,
+            "tile_width": norm_map.tile_width,
+            "tile_height": norm_map.tile_height,
+        }
         conn.execute(
             """
             INSERT INTO projects (id, name, description, has_tileset, has_map, status, metadata)
-            VALUES (?, ?, ?, 1, 1, 'ready', ?)
+            VALUES (?, ?, ?, 1, 1, 'completed', ?)
             """,
-            (pid, d["name"], d["description"], json.dumps({"is_demo": True, "stage": "09"})),
+            (pid, d["name"], d["description"], json.dumps(demo_meta)),
         )
         conn.execute(
             """
@@ -232,6 +302,30 @@ def import_demonstration_projects():
             VALUES (?, ?, ?, ?, 'json', ?, ?, ?, ?, ?)
             """,
             (f"map_{pid}", pid, mp_dst.name, to_storage_relative(mp_dst), norm_map.map_width, norm_map.map_height, norm_map.tile_width, norm_map.tile_height, norm_map.model_dump_json()),
+        )
+
+        # Generate genuine CPU procedural baseline terrain GLB + completed job record
+        params = BaselineParams()
+        glb_bytes, stats = ProceduralSceneBuilder.build_scene(
+            normalized_map=norm_map,
+            params=params,
+            tileset_image=ts_copy,
+            tileset_meta={"width": tw, "height": th, "tile_width": 16, "tile_height": 16},
+        )
+        glb_out_dir = settings.GENERATED_DIR / pid
+        glb_out_dir.mkdir(parents=True, exist_ok=True)
+        (glb_out_dir / "scene.glb").write_bytes(glb_bytes)
+        conn.execute(
+            """
+            INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json, result_json, completed_at)
+            VALUES (?, ?, 'baseline', 'completed', 1.0, 'finished', ?, ?, CURRENT_TIMESTAMP)
+            """,
+            (
+                f"job_base_{pid}",
+                pid,
+                params.model_dump_json(),
+                json.dumps({"glb_url": f"/api/generation/{pid}/glb", "stats": stats}),
+            ),
         )
 
         # Optional genuine Stage 08B texture (only when valid & compatible)
@@ -259,12 +353,12 @@ def import_demonstration_projects():
             conn.execute(
                 """
                 INSERT INTO props (id, project_id, name, category, source_type, source_image_path, source_image_sha256, model_id, mesh_path, geometry_stats_json, provenance, availability_status)
-                VALUES (?, ?, ?, 'Prop', 'sample_asset', ?, ?, ?, ?, ?, ?, 'completed')
+                VALUES (?, ?, ?, ?, 'uploaded_png', ?, ?, ?, ?, ?, 'procedural_prop', 'completed')
                 """,
                 (
-                    prop_id, pid, d["prop_name"], to_storage_relative(src_img_dst),
+                    prop_id, pid, d["prop_name"], d["prop_category"], to_storage_relative(src_img_dst),
                     hashlib.sha256(src_bytes).hexdigest(), f"procedural_{d['prop_method']}",
-                    to_storage_relative(mesh_dst), json.dumps(pstats), pstats["provenance"],
+                    to_storage_relative(mesh_dst), json.dumps(pstats),
                 ),
             )
             px, py, pz = d["prop_pos"]
