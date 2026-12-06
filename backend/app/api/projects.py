@@ -175,7 +175,8 @@ def import_demonstration_projects():
             "prop_name": "Pine Tree (Billboard)",
             "prop_category": "Tree",
             "prop_method": "billboard",
-            "prop_pos": [5.5, 0.25, 5.5],
+            "prop_pos": [12.5, 0.5, 12.5],
+            "prop_scale": 2.0,
             "ai_tileset_path": repo_root / "research" / "results" / "stage08b" / "original_run" / "unpacked" / "outputs" / "exp_s08b_22.png",
         },
         {
@@ -296,6 +297,14 @@ def import_demonstration_projects():
                         """,
                         (f"job_genai_{pid}", pid, json.dumps({"glb_url": f"/api/genai/{pid}/ai-glb", "stats": ai_stats, **manifest_obj})),
                     )
+            if pid == "demo_forest_village":
+                conn.execute(
+                    """
+                    UPDATE prop_instances
+                    SET pos_x = 12.5, pos_y = 0.5, pos_z = 12.5, scale_x = 2.0, scale_y = 2.0, scale_z = 2.0
+                    WHERE id = 'inst_demo_forest_village' AND pos_x = 5.5 AND pos_z = 5.5
+                    """
+                )
             results.append({"id": pid, "status": "already_exists"})
             continue
 
@@ -306,9 +315,13 @@ def import_demonstration_projects():
         mp_dst = proj_upload_dir / d["map_path"].name
         mp_dst.write_bytes(d["map_path"].read_bytes())
 
+        from app.core.slicer import TileSlicer
+
         with Image.open(ts_dst) as im:
             tw, th = im.size
             ts_copy = im.copy()
+        sliced = TileSlicer(16, 16).slice_image(ts_copy)
+        unique_non_empty = len({t["hash"] for t in sliced if not t["is_empty"]})
         norm_map = TiledMapParser.parse_json(mp_dst.read_text(encoding="utf-8"))
 
         demo_meta = {
@@ -330,7 +343,7 @@ def import_demonstration_projects():
             INSERT INTO tilesets (id, project_id, filename, filepath, width, height, tile_width, tile_height, total_tiles, unique_tiles)
             VALUES (?, ?, ?, ?, ?, ?, 16, 16, ?, ?)
             """,
-            (f"ts_{pid}", pid, ts_dst.name, to_storage_relative(ts_dst), tw, th, (tw // 16) * (th // 16), (tw // 16) * (th // 16)),
+            (f"ts_{pid}", pid, ts_dst.name, to_storage_relative(ts_dst), tw, th, len(sliced), unique_non_empty),
         )
         conn.execute(
             """
@@ -425,12 +438,13 @@ def import_demonstration_projects():
                 ),
             )
             px, py, pz = d["prop_pos"]
+            pscale = float(d.get("prop_scale", 1.0))
             conn.execute(
                 """
-                INSERT INTO prop_instances (id, project_id, prop_id, label, pos_x, pos_y, pos_z)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO prop_instances (id, project_id, prop_id, label, pos_x, pos_y, pos_z, scale_x, scale_y, scale_z)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (f"inst_{pid}", pid, prop_id, d["prop_name"], px, py, pz),
+                (f"inst_{pid}", pid, prop_id, d["prop_name"], px, py, pz, pscale, pscale, pscale),
             )
         results.append({"id": pid, "status": "imported"})
 

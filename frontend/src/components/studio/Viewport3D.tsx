@@ -653,6 +653,14 @@ export const Viewport3D: React.FC = () => {
             else if (c.geometry.attributes.position) accumTris += c.geometry.attributes.position.count / 3;
             if (c.geometry.attributes.position) accumVerts += c.geometry.attributes.position.count;
           }
+          if (c.isMesh && c.material && (prop.model_id || '').includes('billboard')) {
+            const mats = Array.isArray(c.material) ? c.material : [c.material];
+            mats.forEach((m: any) => {
+              m.side = THREE.DoubleSide;
+              if (m.map) m.alphaTest = Math.max(m.alphaTest || 0, 0.5);
+              m.needsUpdate = true;
+            });
+          }
         });
 
         const orientedGroup = new THREE.Group();

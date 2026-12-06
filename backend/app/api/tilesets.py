@@ -149,7 +149,8 @@ async def upload_tileset(
         t_path = tiles_dir / tile_filename
         t_img.save(t_path, format="PNG")
 
-        unique_hashes.add(t["hash"])
+        if not t["is_empty"]:
+            unique_hashes.add(t["hash"])
         tile_infos.append(TileInfo(
             index=idx,
             x=t["x"],

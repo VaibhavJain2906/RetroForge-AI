@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
+import { formatDepthMethodLabel } from '../../utils/formatters';
 import { Button } from '../common/Button';
 import { EmptyState } from '../common/EmptyState';
 import { ErrorBanner } from '../common/ErrorBanner';
@@ -190,8 +191,8 @@ export const ExportView: React.FC = () => {
               <h2 className="text-xs font-semibold uppercase tracking-wider text-[#A8A49B]">Surface Normal Channel</h2>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                 {[
-                  { id: 'none', label: 'No normals', avail: true, desc: 'Flat vertex normals only.' },
-                  { id: 'sobel_pseudo_relief', label: 'Sobel pseudo-relief', avail: true, desc: 'CPU luminance gradient.' },
+                  { id: 'none', label: 'No normal map', avail: true, desc: 'Flat vertex normals only.' },
+                  { id: 'sobel_pseudo_relief', label: 'Sobel Pseudo-Relief (CPU)', avail: true, desc: 'CPU luminance gradient.' },
                   {
                     id: 'learned_relative_depth',
                     label: 'Learned depth normals',
@@ -255,6 +256,9 @@ export const ExportView: React.FC = () => {
                           <img
                             src={prop.source_image_url}
                             alt={prop.name}
+                            onError={(e) => {
+                              (e.currentTarget as HTMLImageElement).style.display = 'none';
+                            }}
                             className="w-7 h-7 rounded-sm border border-[#323633] bg-[#232624] object-contain [image-rendering:pixelated]"
                           />
                           <span className="font-medium text-[#E9E6DF] truncate">{prop.name}</span>
@@ -315,7 +319,7 @@ export const ExportView: React.FC = () => {
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#A8A49B]">Normal source</dt>
-                  <dd className="text-[#E9E6DF]">{normalSource}</dd>
+                  <dd className="text-[#E9E6DF]">{formatDepthMethodLabel(normalSource)}</dd>
                 </div>
                 <div className="flex justify-between gap-2">
                   <dt className="text-[#A8A49B]">Placed props</dt>

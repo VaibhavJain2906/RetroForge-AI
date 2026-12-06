@@ -332,26 +332,38 @@ export const InspectorPanel: React.FC = () => {
                 <dd className="text-[#E9E6DF]">{activeMap ? `${activeMap.width}×${activeMap.height} tiles` : 'Not uploaded'}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#A8A49B]">Triangles</dt>
+                <dt className="text-[#A8A49B]">Terrain triangles</dt>
                 <dd className="text-[#E9E6DF]">
-                  {sceneStats ? sceneStats.triangles.toLocaleString() : currentJob?.stats?.triangle_count?.toLocaleString() || '—'}
+                  {sceneStats?.terrainTriangles != null
+                    ? sceneStats.terrainTriangles.toLocaleString()
+                    : currentJob?.stats?.triangle_count != null
+                    ? currentJob.stats.triangle_count.toLocaleString()
+                    : 'Not measured'}
                 </dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#A8A49B]">Vertices</dt>
+                <dt className="text-[#A8A49B]">Terrain vertices</dt>
                 <dd className="text-[#E9E6DF]">
-                  {sceneStats ? sceneStats.vertices.toLocaleString() : currentJob?.stats?.vertex_count?.toLocaleString() || '—'}
+                  {sceneStats?.terrainVertices != null
+                    ? sceneStats.terrainVertices.toLocaleString()
+                    : currentJob?.stats?.vertex_count != null
+                    ? currentJob.stats.vertex_count.toLocaleString()
+                    : 'Not measured'}
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-[#A8A49B]">Material source</dt>
-                <dd className="text-[#E9E6DF]">{activeSceneMode === 'ai_enhanced' ? 'Diffusion Enhanced' : 'Original Tileset'}</dd>
+                <dd className="text-[#E9E6DF]">
+                  {activeSceneMode === 'ai_enhanced' || (activeSceneMode === 'learned_depth' && hasAiScene)
+                    ? 'Diffusion Enhanced'
+                    : 'Original Tileset'}
+                </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-[#A8A49B]">Normal source</dt>
                 <dd className="text-[#E9E6DF]">
                   {activeSceneMode === 'learned_depth' && depthStatus?.has_learned_normal
-                    ? 'Learned Depth'
+                    ? 'Learned Relative Depth'
                     : `Sobel (${normalDerivationMode === 'tile_aware' ? 'Tile-aware' : 'Atlas-wide'})`}
                 </dd>
               </div>

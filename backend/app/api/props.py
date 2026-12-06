@@ -307,9 +307,12 @@ def get_prop_source_image(project_id: str, prop_id: str):
         "SELECT source_image_path FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
     ).fetchone()
     conn.close()
-    if not row or not Path(row["source_image_path"]).exists():
+    if not row or not row["source_image_path"]:
         raise HTTPException(status_code=404, detail="Prop source image not found")
-    return FileResponse(row["source_image_path"], media_type="image/png")
+    img_path = resolve_storage_path(row["source_image_path"])
+    if not img_path.exists():
+        raise HTTPException(status_code=404, detail="Prop source image not found")
+    return FileResponse(img_path, media_type="image/png")
 
 
 @router.get("/{project_id}/{prop_id}/mesh")
