@@ -17,6 +17,7 @@ from app.schemas.diffusion import (
 from app.core.providers.colab_bundle_provider import ColabBundleProvider
 from app.core.providers.local_gpu_provider import LocalGPUProvider
 from app.core.scene_builder import ProceduralSceneBuilder
+from app.core.storage_paths import resolve_storage_path
 from app.schemas.generation import BaselineParams
 from app.schemas.maps import NormalizedMap, NormalizedLayer, NormalizedTileCell
 
@@ -47,15 +48,15 @@ def export_job_bundle(project_id: str, request: ExportJobBundleRequest):
         raise HTTPException(status_code=404, detail="Project not found")
 
     ts_row = conn.execute("SELECT * FROM tilesets WHERE project_id = ?", (project_id,)).fetchone()
-    if not ts_row or not Path(ts_row["filepath"]).exists():
+    if not ts_row:
         conn.close()
-        raise HTTPException(
-            status_code=400,
-            detail="Cannot export job bundle: project has no uploaded tileset asset."
-        )
-
+        raise HTTPException(status_code=400, detail="Cannot export job bundle: project has no uploaded tileset asset.")
+    ts_path = resolve_storage_path(ts_row["filepath"])
+    if not ts_path.exists():
+        conn.close()
+        raise HTTPException(status_code=400, detail="Cannot export job bundle: tileset file missing.")
     try:
-        tileset_img = Image.open(ts_row["filepath"])
+        tileset_img = Image.open(ts_path)
         tileset_img.load()
     except Exception as e:
         conn.close()

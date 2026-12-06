@@ -9,6 +9,7 @@ from PIL import Image
 from app.config import settings
 from app.database import get_db
 from app.core.slicer import TileSlicer
+from app.core.storage_paths import resolve_storage_path, to_storage_relative
 from app.schemas.tilesets import TilesetResponse, TileInfo
 
 router = APIRouter(prefix="/tilesets", tags=["tilesets"])
@@ -172,7 +173,7 @@ async def upload_tileset(
         INSERT INTO tilesets (id, project_id, filename, filepath, width, height, tile_width, tile_height, total_tiles, unique_tiles)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (tileset_id, project_id, safe_filename, str(file_path), width, height, tile_width, tile_height, total_tiles, unique_tiles)
+        (tileset_id, project_id, safe_filename, to_storage_relative(file_path), width, height, tile_width, tile_height, total_tiles, unique_tiles)
     )
     conn.execute("UPDATE projects SET has_tileset = 1, updated_at = CURRENT_TIMESTAMP WHERE id = ?", (project_id,))
     conn.commit()
@@ -207,7 +208,7 @@ def get_project_tileset(project_id: str):
 
     # Reconstruct tile metadata from slices if present
     if tiles_dir.exists():
-        img_path = Path(row["filepath"])
+        img_path = resolve_storage_path(row["filepath"])
         if img_path.exists():
             try:
                 img = Image.open(img_path)

@@ -413,5 +413,84 @@ export const api = {
 
   getCompleteSceneGlbUrl(projectId: string, terrainMode: 'baseline' | 'ai_enhanced' | 'learned_depth'): string {
     return `${API_BASE}/props/${projectId}/complete-scene-glb?terrain_mode=${terrainMode}`;
+  },
+
+  // STAGE 07: Unified Workflow, Mesh Optimization, Scene Config, Collisions & Research Registry
+  async getWorkflowStatus(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/workflow/${projectId}`);
+    if (!res.ok) throw new Error(`Failed to fetch workflow status (${res.status})`);
+    return res.json();
+  },
+
+  async listJobs(projectId: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/jobs/${projectId}`);
+    if (!res.ok) throw new Error(`Failed to fetch jobs (${res.status})`);
+    return res.json();
+  },
+
+  async getSceneConfig(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/scene-config/${projectId}`);
+    if (!res.ok) throw new Error(`Failed to fetch scene config (${res.status})`);
+    return res.json();
+  },
+
+  async updateSceneConfig(projectId: string, cfg: { base_color_source: string; normal_source: string; prop_variants: Record<string, string> }): Promise<any> {
+    const res = await fetch(`${API_BASE}/scene-config/${projectId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cfg),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Failed to update scene config (${res.status})`);
+    }
+    return res.json();
+  },
+
+  getConfiguredCompleteSceneUrl(projectId: string): string {
+    return `${API_BASE}/scene-config/${projectId}/export-glb`;
+  },
+
+  async listPropVariants(projectId: string, propId: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}/variants`);
+    if (!res.ok) throw new Error(`Failed to fetch prop variants (${res.status})`);
+    return res.json();
+  },
+
+  async optimizePropMesh(projectId: string, propId: string, variantName: string, targetTriangles: number): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}/optimize`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ variant_name: variantName, target_triangles: targetTriangles }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Mesh optimization failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async checkPropCollisions(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/collisions`);
+    if (!res.ok) return { has_collision: false, terrain_collisions: [], prop_collisions: [] };
+    return res.json();
+  },
+
+  async syncResearchExperiments(projectId: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/research/experiments/sync/${projectId}`, { method: 'POST' });
+    if (!res.ok) throw new Error(`Failed to sync experiments (${res.status})`);
+    return res.json();
+  },
+
+  async listResearchExperiments(projectId?: string): Promise<any[]> {
+    const q = projectId ? `?project_id=${encodeURIComponent(projectId)}` : '';
+    const res = await fetch(`${API_BASE}/research/experiments${q}`);
+    if (!res.ok) throw new Error(`Failed to load experiments (${res.status})`);
+    return res.json();
+  },
+
+  getResearchExportUrl(projectId: string | undefined, format: 'csv' | 'json'): string {
+    const q = projectId ? `project_id=${encodeURIComponent(projectId)}&format=${format}` : `format=${format}`;
+    return `${API_BASE}/research/experiments/export?${q}`;
   }
 };

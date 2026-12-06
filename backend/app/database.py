@@ -145,5 +145,65 @@ def init_db():
     )
     """)
 
+    # Stage 07: Derived prop mesh variants (render_ready normals + QEM LODs)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS prop_variants (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        prop_id TEXT NOT NULL,
+        variant_name TEXT NOT NULL,
+        target_triangles INTEGER DEFAULT 0,
+        achieved_triangles INTEGER NOT NULL,
+        achieved_vertices INTEGER NOT NULL,
+        file_size_bytes INTEGER NOT NULL,
+        runtime_ms REAL DEFAULT 0.0,
+        algorithm TEXT NOT NULL,
+        has_vertex_colors BOOLEAN DEFAULT 0,
+        has_normals BOOLEAN DEFAULT 0,
+        bbox_deviation REAL DEFAULT 0.0,
+        mesh_path TEXT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY (prop_id) REFERENCES props(id) ON DELETE CASCADE
+    )
+    """)
+
+    # Stage 07: Explicit Scene Configuration (decoupled base-color, normal, prop variants)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS scene_configs (
+        project_id TEXT PRIMARY KEY,
+        base_color_source TEXT NOT NULL DEFAULT 'original_tileset',
+        normal_source TEXT NOT NULL DEFAULT 'sobel_pseudo_relief',
+        prop_variants_json TEXT DEFAULT '{}',
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # Stage 07: Research Provenance Registry
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS experiment_records (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        job_id TEXT DEFAULT '',
+        experiment_type TEXT NOT NULL,
+        input_hash TEXT DEFAULT '',
+        output_hash TEXT DEFAULT '',
+        model_id TEXT DEFAULT '',
+        model_revision TEXT DEFAULT '',
+        dependencies_json TEXT DEFAULT '{}',
+        hardware_json TEXT DEFAULT '{}',
+        config_json TEXT DEFAULT '{}',
+        metrics_json TEXT DEFAULT '{}',
+        runtime_seconds REAL DEFAULT 0.0,
+        artifact_paths_json TEXT DEFAULT '[]',
+        provenance TEXT NOT NULL,
+        limitations TEXT DEFAULT '',
+        is_historical BOOLEAN DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
     conn.commit()
     conn.close()

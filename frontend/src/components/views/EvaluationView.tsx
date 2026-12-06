@@ -23,18 +23,20 @@ export const EvaluationView: React.FC = () => {
   const { activeProject } = useStudio();
   const [evaluation, setEvaluation] = useState<EvaluationRecord | null>(null);
   const [showDemoMetrics, setShowDemoMetrics] = useState<boolean>(false);
+  const [experiments, setExperiments] = useState<any[]>([]);
 
   useEffect(() => {
     if (activeProject) {
       api.getEvaluation(activeProject.id)
-        .then((res) => {
-          setEvaluation(res);
-        })
-        .catch(() => {
-          setEvaluation(null);
-        });
+        .then(setEvaluation)
+        .catch(() => setEvaluation(null));
+      api.syncResearchExperiments(activeProject.id)
+        .then(() => api.listResearchExperiments(activeProject.id))
+        .then(setExperiments)
+        .catch(() => setExperiments([]));
     } else {
       setEvaluation(null);
+      setExperiments([]);
     }
   }, [activeProject]);
 
@@ -315,6 +317,80 @@ export const EvaluationView: React.FC = () => {
               </tbody>
             </table>
           </div>
+        </div>
+      </div>
+
+      {/* Stage 07: Live Measured Experiment Registry */}
+      <div className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xs font-bold text-slate-200 uppercase tracking-wider flex items-center space-x-2">
+            <BarChart3 className="w-4 h-4 text-emerald-400" />
+            <span>Measured Experiment Registry ({experiments.length})</span>
+          </h2>
+          <div className="flex items-center gap-2">
+            <a
+              href={api.getResearchExportUrl(activeProject?.id, 'csv')}
+              download="retroforge_experiments.csv"
+              className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs inline-flex items-center gap-1"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </a>
+            <a
+              href={api.getResearchExportUrl(activeProject?.id, 'json')}
+              download="retroforge_experiments.json"
+              className="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs inline-flex items-center gap-1"
+            >
+              <FileText className="w-3.5 h-3.5" /> Export JSON
+            </a>
+          </div>
+        </div>
+        <div className="bg-slate-900 border border-slate-800 rounded-xl overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-950/60 border-b border-slate-800 text-[10px] font-bold text-slate-400 uppercase">
+                <th className="py-2.5 px-3">Job ID</th>
+                <th className="py-2.5 px-3">Type</th>
+                <th className="py-2.5 px-3">Model / Algorithm</th>
+                <th className="py-2.5 px-3">Runtime (s)</th>
+                <th className="py-2.5 px-3">Triangles</th>
+                <th className="py-2.5 px-3">Vertices</th>
+                <th className="py-2.5 px-3">Size (B)</th>
+                <th className="py-2.5 px-3">Provenance</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-800 font-mono text-[11px]">
+              {experiments.length === 0 ? (
+                <tr>
+                  <td colSpan={8} className="py-4 px-3 text-center text-slate-500">
+                    No measured experiment records synced for this project yet.
+                  </td>
+                </tr>
+              ) : (
+                experiments.map((exp) => {
+                  const m = exp.metrics || {};
+                  const tris = m.triangle_count ?? 'Not measured';
+                  const verts = m.vertex_count ?? 'Not measured';
+                  const sz = m.file_size_bytes ?? m.glb_size_bytes ?? 'Not measured';
+                  return (
+                    <tr key={exp.id} className="hover:bg-slate-800/40">
+                      <td className="py-2.5 px-3 text-sky-400">{exp.job_id}</td>
+                      <td className="py-2.5 px-3 text-slate-200">{exp.experiment_type}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{exp.model_id || 'Not measured'}</td>
+                      <td className="py-2.5 px-3 text-emerald-400">{exp.runtime_seconds > 0 ? exp.runtime_seconds.toFixed(3) : 'Not measured'}</td>
+                      <td className="py-2.5 px-3 text-amber-400">{typeof tris === 'number' ? tris.toLocaleString() : tris}</td>
+                      <td className="py-2.5 px-3 text-purple-400">{typeof verts === 'number' ? verts.toLocaleString() : verts}</td>
+                      <td className="py-2.5 px-3 text-slate-300">{typeof sz === 'number' ? sz.toLocaleString() : sz}</td>
+                      <td className="py-2.5 px-3">
+                        <Badge variant={exp.is_historical ? 'healthy' : 'implemented'}>
+                          {exp.provenance}{exp.is_historical ? ' (Historical)' : ''}
+                        </Badge>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
         </div>
       </div>
     </div>

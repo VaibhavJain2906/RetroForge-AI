@@ -16,6 +16,7 @@ from app.schemas.depth import (
 )
 from app.core.providers.colab_depth_provider import ColabDepthProvider, SecurityError
 from app.core.scene_builder import ProceduralSceneBuilder
+from app.core.storage_paths import resolve_storage_path
 from app.schemas.generation import BaselineParams
 from app.schemas.maps import NormalizedMap
 
@@ -51,15 +52,13 @@ def export_depth_bundle(project_id: str, request: ExportDepthBundleRequest):
         raise HTTPException(status_code=404, detail="Project not found")
 
     ts_row = conn.execute("SELECT * FROM tilesets WHERE project_id = ?", (project_id,)).fetchone()
-    if not ts_row or not Path(ts_row["filepath"]).exists():
+    if not ts_row:
         conn.close()
-        raise HTTPException(
-            status_code=400,
-            detail="Cannot export depth job bundle: project has no uploaded tileset asset."
-        )
-
-    # Resolve texture input based on request.input_source
-    target_img_path = Path(ts_row["filepath"])
+        raise HTTPException(status_code=400, detail="Cannot export depth job bundle: project has no uploaded tileset asset.")
+    target_img_path = resolve_storage_path(ts_row["filepath"])
+    if not target_img_path.exists():
+        conn.close()
+        raise HTTPException(status_code=400, detail="Cannot export depth job bundle: tileset file missing.")
     asset_filename = ts_row["filename"] or "tileset.png"
 
     if request.input_source == "ai_enhanced_tileset":

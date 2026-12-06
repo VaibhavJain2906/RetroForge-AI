@@ -10,6 +10,7 @@ from PIL import Image
 from app.config import settings
 from app.database import get_db
 from app.core.scene_builder import ProceduralSceneBuilder
+from app.core.storage_paths import resolve_storage_path
 from app.schemas.maps import NormalizedMap, NormalizedLayer, NormalizedTileCell
 from app.schemas.generation import BaselineParams, GenAIParams, JobResponse
 
@@ -31,12 +32,14 @@ def run_procedural_baseline_job(job_id: str, project_id: str, params: BaselinePa
         tileset_img: Optional[Image.Image] = None
         tileset_meta: Optional[Dict[str, Any]] = None
 
-        if ts_row and ts_row["filepath"] and Path(ts_row["filepath"]).exists():
-            try:
-                tileset_img = Image.open(ts_row["filepath"])
-                tileset_meta = dict(ts_row)
-            except Exception:
-                tileset_img = None
+        if ts_row and ts_row["filepath"]:
+            ts_path = resolve_storage_path(ts_row["filepath"])
+            if ts_path.exists():
+                try:
+                    tileset_img = Image.open(ts_path)
+                    tileset_meta = dict(ts_row)
+                except Exception:
+                    tileset_img = None
 
         if map_row and map_row["layers_json"]:
             normalized_map = NormalizedMap.model_validate_json(map_row["layers_json"])

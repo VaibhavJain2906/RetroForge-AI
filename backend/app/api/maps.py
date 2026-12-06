@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, UploadFile, File, Form, status
 from app.config import settings
 from app.database import get_db
 from app.core.map_parser import TiledMapParser
+from app.core.storage_paths import to_storage_relative
 from app.schemas.maps import MapUploadResponse, NormalizedMap
 
 router = APIRouter(prefix="/maps", tags=["maps"])
@@ -80,7 +81,7 @@ async def upload_map(
             map_id,
             project_id,
             filename,
-            str(file_path),
+            to_storage_relative(file_path),
             normalized_map.format,
             normalized_map.map_width,
             normalized_map.map_height,

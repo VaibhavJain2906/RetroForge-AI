@@ -11,6 +11,9 @@ from PIL import Image
 
 from app.config import settings
 from app.core.mesh_validator import GLBMeshValidator
+from app.core.mesh_optimizer import derive_render_ready_glb, simplify_prop_glb
+from app.core.collision import detect_scene_collisions
+from app.core.storage_paths import resolve_storage_path, to_storage_relative
 from app.core.prop_preprocessing import preprocess_prop_image
 from app.core.providers.colab_prop_provider import ColabPropProvider, PropSecurityError
 from app.core.scene_composer import compose_complete_scene_glb
@@ -498,6 +501,157 @@ async def import_prop_bundle(
 
 
 # --- Scene Prop Instances & Complete Scene Export ---
+
+@router.get("/{project_id}/collisions")
+def check_project_collisions(project_id: str):
+    """Detects AABB intersections between placed props and elevated terrain or other props."""
+    conn = get_db()
+    map_row = conn.execute(
+        "SELECT layers_json FROM maps WHERE project_id = ? ORDER BY created_at DESC LIMIT 1",
+        (project_id,),
+    ).fetchone()
+    inst_rows = conn.execute("SELECT * FROM prop_instances WHERE project_id = ?", (project_id,)).fetchall()
+    prop_rows = conn.execute("SELECT * FROM props WHERE project_id = ?", (project_id,)).fetchall()
+    conn.close()
+
+    props_by_id = {r["id"]: dict(r) for r in prop_rows}
+    instances = [dict(r) for r in inst_rows]
+    res = detect_scene_collisions(map_row["layers_json"] if map_row else "", instances, props_by_id)
+    if res["has_collision"]:
+        res["suggested_placement"] = get_suggested_placement(project_id)
+    return res
+
+
+@router.get("/{project_id}/{prop_id}/variants")
+def list_prop_variants(project_id: str, prop_id: str):
+    conn = get_db()
+    prop = conn.execute("SELECT * FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)).fetchone()
+    if not prop:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop not found")
+    rows = conn.execute(
+        "SELECT * FROM prop_variants WHERE prop_id = ? AND project_id = ? ORDER BY achieved_triangles DESC",
+        (prop_id, project_id),
+    ).fetchall()
+    conn.close()
+
+    orig_stats = json.loads(prop["geometry_stats_json"] or "{}")
+    variants = [{
+        "id": "original",
+        "variant_name": "original",
+        "target_triangles": orig_stats.get("triangle_count", 0),
+        "achieved_triangles": orig_stats.get("triangle_count", 0),
+        "achieved_vertices": orig_stats.get("vertex_count", 0),
+        "file_size_bytes": orig_stats.get("file_size_bytes", 0),
+        "runtime_ms": 0.0,
+        "algorithm": "original_immutable",
+        "has_vertex_colors": orig_stats.get("has_vertex_colors", False),
+        "has_normals": False,
+        "bbox_deviation": 0.0,
+        "mesh_url": f"/api/props/{project_id}/{prop_id}/mesh",
+    }]
+    for r in rows:
+        variants.append({
+            "id": r["id"],
+            "variant_name": r["variant_name"],
+            "target_triangles": r["target_triangles"],
+            "achieved_triangles": r["achieved_triangles"],
+            "achieved_vertices": r["achieved_vertices"],
+            "file_size_bytes": r["file_size_bytes"],
+            "runtime_ms": r["runtime_ms"],
+            "algorithm": r["algorithm"],
+            "has_vertex_colors": bool(r["has_vertex_colors"]),
+            "has_normals": bool(r["has_normals"]),
+            "bbox_deviation": r["bbox_deviation"],
+            "mesh_url": f"/api/props/{project_id}/{prop_id}/variants/{r['variant_name']}/mesh",
+        })
+    return variants
+
+
+@router.post("/{project_id}/{prop_id}/optimize")
+def optimize_prop_mesh(project_id: str, prop_id: str, payload: Dict[str, Any]):
+    """
+    Generates a derived render-ready (with vertex normals) or QEM-simplified variant
+    without modifying the immutable original prop.glb.
+    """
+    variant_name = str(payload.get("variant_name", "lod_5000"))
+    target_triangles = int(payload.get("target_triangles", 5000))
+
+    conn = get_db()
+    prop = conn.execute("SELECT * FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)).fetchone()
+    if not prop or not prop["mesh_path"]:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop or reconstructed mesh not found")
+
+    orig_path = resolve_storage_path(prop["mesh_path"])
+    if not orig_path.exists():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Original prop GLB file missing on disk")
+
+    orig_bytes = orig_path.read_bytes()
+    if variant_name == "render_ready":
+        out_bytes, meta = derive_render_ready_glb(orig_bytes)
+    else:
+        out_bytes, meta = simplify_prop_glb(orig_bytes, target_triangles)
+
+    var_dir = settings.STORAGE_DIR / "projects" / project_id / "props" / prop_id / "variants"
+    var_dir.mkdir(parents=True, exist_ok=True)
+    var_path = var_dir / f"{variant_name}.glb"
+    var_path.write_bytes(out_bytes)
+
+    var_id = f"var_{uuid.uuid4().hex[:8]}"
+    conn.execute("DELETE FROM prop_variants WHERE prop_id = ? AND project_id = ? AND variant_name = ?", (prop_id, project_id, variant_name))
+    conn.execute(
+        """
+        INSERT INTO prop_variants (
+            id, project_id, prop_id, variant_name, target_triangles, achieved_triangles,
+            achieved_vertices, file_size_bytes, runtime_ms, algorithm,
+            has_vertex_colors, has_normals, bbox_deviation, mesh_path
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            var_id, project_id, prop_id, variant_name, meta["target_triangles"],
+            meta["achieved_triangles"], meta["achieved_vertices"], meta["file_size_bytes"],
+            meta["runtime_ms"], meta["algorithm"],
+            1 if meta["has_vertex_colors"] else 0, 1 if meta["has_normals"] else 0,
+            meta["bbox_deviation"], to_storage_relative(var_path),
+        ),
+    )
+
+    job_id = f"opt_{uuid.uuid4().hex[:8]}"
+    conn.execute(
+        """
+        INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json, result_json, completed_at)
+        VALUES (?, ?, 'mesh_simplification', 'completed', 1.0, 'finished', ?, ?, CURRENT_TIMESTAMP)
+        """,
+        (job_id, project_id, json.dumps({"prop_id": prop_id, "variant_name": variant_name, "target_triangles": target_triangles}), json.dumps(meta)),
+    )
+    conn.commit()
+    conn.close()
+
+    return {
+        "id": var_id,
+        "variant_name": variant_name,
+        "mesh_url": f"/api/props/{project_id}/{prop_id}/variants/{variant_name}/mesh",
+        **meta,
+    }
+
+
+@router.get("/{project_id}/{prop_id}/variants/{variant_name}/mesh")
+def get_prop_variant_mesh(project_id: str, prop_id: str, variant_name: str):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT mesh_path FROM prop_variants WHERE prop_id = ? AND project_id = ? AND variant_name = ?",
+        (prop_id, project_id, variant_name),
+    ).fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(status_code=404, detail="Prop variant not found")
+    p = resolve_storage_path(row["mesh_path"])
+    if not p.exists():
+        raise HTTPException(status_code=404, detail="Prop variant file missing")
+    return FileResponse(p, media_type="model/gltf-binary", filename=f"{prop_id}_{variant_name}.glb")
+
 
 @router.get("/{project_id}/suggested-placement")
 def get_suggested_placement(project_id: str):

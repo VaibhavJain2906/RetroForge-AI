@@ -111,7 +111,9 @@ export const InspectorPanel: React.FC = () => {
               <span>Surface Relief Channels</span>
             </span>
             <span className="text-[10px] text-slate-500 font-mono">
-              {depthStatus?.provenance === 'learned_relative_depth' ? 'Learned Depth' : 'Sobel Pseudo'}
+              {activeSceneMode === 'learned_depth' && depthStatus?.has_learned_normal
+                ? 'Active: Learned Depth'
+                : 'Active: Sobel Pseudo'}
             </span>
           </div>
 

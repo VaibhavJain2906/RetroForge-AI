@@ -86,18 +86,18 @@ class BinaryGLTFBuilder:
         s_uv = side_uv or t_uv
         cf = cull_faces or {}
 
-        # Top (+Y)
+        # Top (+Y) - CCW when viewed from +Y: (+X) x (-Z) = +Y
         if not cf.get("top", False):
             self.add_quad(
-                (x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1),
+                (x0, y1, z1), (x1, y1, z1), (x1, y1, z0), (x0, y1, z0),
                 (0.0, 1.0, 0.0),
-                t_uv[0], t_uv[1], t_uv[2], t_uv[3]
+                t_uv[3], t_uv[2], t_uv[1], t_uv[0]
             )
 
-        # Bottom (-Y)
+        # Bottom (-Y) - CCW when viewed from -Y: (+X) x (+Z) = -Y
         if not cf.get("bottom", False):
             self.add_quad(
-                (x0, y0, z1), (x1, y0, z1), (x1, y0, z0), (x0, y0, z0),
+                (x0, y0, z0), (x1, y0, z0), (x1, y0, z1), (x0, y0, z1),
                 (0.0, -1.0, 0.0),
                 s_uv[0], s_uv[1], s_uv[2], s_uv[3]
             )

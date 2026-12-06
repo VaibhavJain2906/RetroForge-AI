@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { useStudio } from '../../context/StudioContext';
 import { useToast } from '../../context/ToastContext';
 import { api } from '../../services/api';
@@ -68,6 +68,80 @@ export const PropsPanel: React.FC = () => {
   const [mcResolution, setMcResolution] = useState<number>(192);
   const [seed, setSeed] = useState<number>(42);
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  // Stage 07: Variants, Collisions, and Explicit Scene Config
+  const [variantsByProp, setVariantsByProp] = useState<Record<string, any[]>>({});
+  const [customBudget, setCustomBudget] = useState<number>(2500);
+  const [collisionInfo, setCollisionInfo] = useState<any | null>(null);
+  const [sceneConfig, setSceneConfig] = useState<{
+    base_color_source: string;
+    normal_source: string;
+    prop_variants: Record<string, string>;
+    available_sources?: { ai_enhanced_tileset?: boolean; learned_relative_depth?: boolean };
+  }>({
+    base_color_source: 'original_tileset',
+    normal_source: 'sobel_pseudo_relief',
+    prop_variants: {},
+  });
+
+  const refreshStage07 = useCallback(async () => {
+    if (!activeProject) return;
+    try {
+      const [cfg, col] = await Promise.all([
+        api.getSceneConfig(activeProject.id),
+        api.checkPropCollisions(activeProject.id),
+      ]);
+      setSceneConfig(cfg);
+      setCollisionInfo(col);
+      const readyProps = propsList.filter((p) => p.availability_status === 'ready');
+      if (readyProps.length > 0) {
+        const entries = await Promise.all(
+          readyProps.map(async (p) => [p.id, await api.listPropVariants(activeProject.id, p.id)] as const)
+        );
+        setVariantsByProp(Object.fromEntries(entries));
+      }
+    } catch {
+      // Non-fatal
+    }
+  }, [activeProject, propsList]);
+
+  useEffect(() => {
+    refreshStage07();
+  }, [refreshStage07, propInstances.length]);
+
+  const handleOptimizeProp = async (propId: string, variantName: string, targetTris: number) => {
+    if (!activeProject) return;
+    try {
+      setBusyId(`opt_${propId}`);
+      const res = await api.optimizePropMesh(activeProject.id, propId, variantName, targetTris);
+      await refreshStage07();
+      addToast({
+        type: 'success',
+        title: 'Mesh Variant Built',
+        message: `${variantName}: ${res.achieved_triangles.toLocaleString()} tris (${res.runtime_ms} ms)`,
+      });
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Optimization Failed', message: err.message });
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleUpdateSceneCfg = async (patch: Partial<typeof sceneConfig>) => {
+    if (!activeProject) return;
+    const next = { ...sceneConfig, ...patch };
+    try {
+      const saved = await api.updateSceneConfig(activeProject.id, {
+        base_color_source: next.base_color_source,
+        normal_source: next.normal_source,
+        prop_variants: next.prop_variants || {},
+      });
+      setSceneConfig(saved);
+      addToast({ type: 'success', title: 'Scene Config Saved', message: `${saved.base_color_source} + ${saved.normal_source}` });
+    } catch (err: any) {
+      addToast({ type: 'error', title: 'Invalid Scene Config', message: err.message });
+    }
+  };
 
   const selectedInstance: PropInstanceRecord | undefined = propInstances.find(
     (i) => i.id === selectedInstanceId
@@ -474,8 +548,68 @@ export const PropsPanel: React.FC = () => {
               </div>
 
               {prop.availability_status === 'ready' && (
-                <div className="text-[10px] text-slate-400">
-                  {prop.geometry_stats.triangle_count} tris · {prop.geometry_stats.vertex_count} verts
+                <div className="space-y-1.5">
+                  <div className="text-[10px] text-slate-400">
+                    {prop.geometry_stats.triangle_count.toLocaleString()} tris · {prop.geometry_stats.vertex_count.toLocaleString()} verts
+                  </div>
+                  <div className="flex flex-wrap gap-1">
+                    <button
+                      onClick={() => handleOptimizeProp(prop.id, 'render_ready', prop.geometry_stats.triangle_count)}
+                      disabled={busyId === `opt_${prop.id}`}
+                      className="px-1.5 py-0.5 text-[9px] rounded bg-slate-800 hover:bg-slate-700 text-sky-300"
+                    >
+                      +Normals
+                    </button>
+                    {[10000, 5000, 1000].map((budget) => (
+                      <button
+                        key={budget}
+                        onClick={() => handleOptimizeProp(prop.id, `lod_${budget}`, budget)}
+                        disabled={busyId === `opt_${prop.id}`}
+                        className="px-1.5 py-0.5 text-[9px] rounded bg-slate-800 hover:bg-slate-700 text-amber-300"
+                      >
+                        {budget / 1000}k
+                      </button>
+                    ))}
+                    <div className="flex items-center gap-0.5">
+                      <input
+                        type="number"
+                        min={100}
+                        max={100000}
+                        value={customBudget}
+                        onChange={(e) => setCustomBudget(Number(e.target.value))}
+                        className="w-12 px-1 py-0.5 text-[9px] rounded bg-slate-950 border border-slate-800 text-slate-200"
+                      />
+                      <button
+                        onClick={() => handleOptimizeProp(prop.id, 'custom', customBudget)}
+                        disabled={busyId === `opt_${prop.id}`}
+                        className="px-1 py-0.5 text-[9px] rounded bg-slate-800 hover:bg-slate-700 text-slate-200"
+                      >
+                        Custom
+                      </button>
+                    </div>
+                  </div>
+                  {(variantsByProp[prop.id] || []).length > 1 && (
+                    <div className="text-[9px] text-slate-400 space-y-0.5 bg-slate-950/70 p-1.5 rounded border border-slate-800">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-slate-300">Active Export Variant:</span>
+                        <select
+                          value={sceneConfig.prop_variants?.[prop.id] || 'original'}
+                          onChange={(e) =>
+                            handleUpdateSceneCfg({
+                              prop_variants: { ...(sceneConfig.prop_variants || {}), [prop.id]: e.target.value },
+                            })
+                          }
+                          className="px-1 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-200 text-[9px]"
+                        >
+                          {(variantsByProp[prop.id] || []).map((v) => (
+                            <option key={v.variant_name} value={v.variant_name}>
+                              {v.variant_name} ({v.achieved_triangles.toLocaleString()} tris)
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -539,6 +673,34 @@ export const PropsPanel: React.FC = () => {
         <div className="text-[11px] font-semibold text-slate-200">
           4. Placed Scene Props ({propInstances.length})
         </div>
+        {collisionInfo?.has_collision && (
+          <div className="p-2 rounded bg-amber-950/40 border border-amber-700/50 text-[10px] text-amber-300 space-y-1">
+            <div className="font-semibold flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" /> Placement Collision Warning
+            </div>
+            {(collisionInfo.terrain_collisions || []).map((c: any, idx: number) => (
+              <div key={idx}>{c.reason}</div>
+            ))}
+            {(collisionInfo.prop_collisions || []).map((c: any, idx: number) => (
+              <div key={idx}>{c.reason}</div>
+            ))}
+            {collisionInfo.suggested_placement && selectedInstance && (
+              <button
+                onClick={() =>
+                  handleUpdateInstance({
+                    pos_x: collisionInfo.suggested_placement.pos_x,
+                    pos_z: collisionInfo.suggested_placement.pos_z,
+                    grid_x: collisionInfo.suggested_placement.grid_x,
+                    grid_y: collisionInfo.suggested_placement.grid_y,
+                  })
+                }
+                className="underline text-amber-200 hover:text-white"
+              >
+                Move selected to walkable ({collisionInfo.suggested_placement.grid_x}, {collisionInfo.suggested_placement.grid_y})
+              </button>
+            )}
+          </div>
+        )}
         {propInstances.map((inst) => (
           <div
             key={inst.id}
@@ -576,14 +738,40 @@ export const PropsPanel: React.FC = () => {
         )}
 
         {activeProject && (
-          <a
-            href={api.getCompleteSceneGlbUrl(activeProject.id, activeSceneMode)}
-            download={`${activeProject.id}_complete_scene.glb`}
-            className="w-full mt-2 inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium"
-          >
-            <Download className="w-3.5 h-3.5" />
-            Export Complete Scene GLB
-          </a>
+          <div className="pt-2 border-t border-slate-800 space-y-2">
+            <div className="text-[10px] font-semibold text-slate-300">5. Explicit Scene Export Config</div>
+            <div className="grid grid-cols-2 gap-1.5 text-[10px]">
+              <select
+                value={sceneConfig.base_color_source}
+                onChange={(e) => handleUpdateSceneCfg({ base_color_source: e.target.value })}
+                className="px-1.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-200"
+              >
+                <option value="original_tileset">Base: Original</option>
+                {sceneConfig.available_sources?.ai_enhanced_tileset && (
+                  <option value="ai_enhanced_tileset">Base: AI Diffusion</option>
+                )}
+              </select>
+              <select
+                value={sceneConfig.normal_source}
+                onChange={(e) => handleUpdateSceneCfg({ normal_source: e.target.value })}
+                className="px-1.5 py-1 rounded bg-slate-950 border border-slate-800 text-slate-200"
+              >
+                <option value="none">Normals: None</option>
+                <option value="sobel_pseudo_relief">Normals: Sobel</option>
+                {sceneConfig.available_sources?.learned_relative_depth && (
+                  <option value="learned_relative_depth">Normals: Learned Depth</option>
+                )}
+              </select>
+            </div>
+            <a
+              href={api.getConfiguredCompleteSceneUrl(activeProject.id)}
+              download={`${activeProject.id}_complete_scene.glb`}
+              className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Export Configured Scene GLB
+            </a>
+          </div>
         )}
       </div>
     </div>
