@@ -367,6 +367,12 @@ export const api = {
     return res.json();
   },
 
+  async getSuggestedPropPlacement(projectId: string): Promise<{ pos_x: number; pos_y: number; pos_z: number; grid_x: number; grid_y: number; walkable: boolean }> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/suggested-placement`);
+    if (!res.ok) return { pos_x: 0.5, pos_y: 0.0, pos_z: 0.5, grid_x: 0, grid_y: 0, walkable: true };
+    return res.json();
+  },
+
   async listPropInstances(projectId: string): Promise<any[]> {
     const res = await fetch(`${API_BASE}/props/${projectId}/instances`);
     if (!res.ok) throw new Error(`Failed to fetch prop instances (${res.status})`);

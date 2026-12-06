@@ -3,6 +3,11 @@ import math
 import struct
 from typing import Dict, Any, List, Tuple
 from app.core.mesh_validator import GLBMeshValidator
+from app.core.prop_transforms import (
+    compute_rotated_bbox,
+    get_canonical_rotation_quat,
+    quat_mul,
+)
 
 
 def _euler_deg_to_quat(rx_deg: float, ry_deg: float, rz_deg: float) -> List[float]:
@@ -143,22 +148,26 @@ def compose_complete_scene_glb(
             stats = p_info.get("stats", {})
             bsize = stats.get("bbox_size", [1.0, 1.0, 1.0])
             bmin = stats.get("bbox_min", [0.0, 0.0, 0.0])
-            max_dim = max(bsize) if bsize and max(bsize) > 1e-6 else 1.0
+            bmax = stats.get("bbox_max", [1.0, 1.0, 1.0])
+            canon_quat = get_canonical_rotation_quat(p_info.get("model_id", ""))
+            rmin, _, rsize = compute_rotated_bbox(bmin, bmax, canon_quat)
+            max_dim = max(rsize) if rsize and max(rsize) > 1e-6 else (max(bsize) if bsize and max(bsize) > 1e-6 else 1.0)
             norm_scale = 1.0 / max_dim
-            y_offset = -float(bmin[1]) * norm_scale if bmin else 0.0
+            y_offset = -float(rmin[1]) * norm_scale
 
-            imported_prop_meshes[pid] = (mesh_indices, norm_scale, y_offset)
+            imported_prop_meshes[pid] = (mesh_indices, norm_scale, y_offset, canon_quat)
 
-        mesh_indices, norm_scale, y_offset = imported_prop_meshes[pid]
+        mesh_indices, norm_scale, y_offset, canon_quat = imported_prop_meshes[pid]
         sx = float(inst.get("scale_x", 1.0)) * norm_scale
         sy = float(inst.get("scale_y", 1.0)) * norm_scale
         sz = float(inst.get("scale_z", 1.0)) * norm_scale
         ty = float(inst.get("pos_y", 0.0)) + (y_offset * float(inst.get("scale_y", 1.0)) if inst.get("ground_aligned", True) else 0.0)
-        quat = _euler_deg_to_quat(
+        user_quat = _euler_deg_to_quat(
             float(inst.get("rot_x", 0.0)),
             float(inst.get("rot_y", 0.0)),
             float(inst.get("rot_z", 0.0)),
         )
+        quat = quat_mul(user_quat, canon_quat)
 
         for m_idx in mesh_indices:
             node_idx = len(combined["nodes"])

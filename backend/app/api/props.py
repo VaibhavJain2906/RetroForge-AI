@@ -499,6 +499,56 @@ async def import_prop_bundle(
 
 # --- Scene Prop Instances & Complete Scene Export ---
 
+@router.get("/{project_id}/suggested-placement")
+def get_suggested_placement(project_id: str):
+    """
+    Finds a valid walkable floor cell from the project's normalized map occupancy
+    so default prop placement avoids walls and elevated obstacles.
+    """
+    conn = get_db()
+    map_row = conn.execute(
+        "SELECT layers_json FROM maps WHERE project_id = ? ORDER BY created_at DESC LIMIT 1",
+        (project_id,),
+    ).fetchone()
+    inst_rows = conn.execute(
+        "SELECT grid_x, grid_y, pos_x, pos_z FROM prop_instances WHERE project_id = ?",
+        (project_id,),
+    ).fetchall()
+    conn.close()
+
+    if not map_row:
+        return {"pos_x": 0.5, "pos_y": 0.0, "pos_z": 0.5, "grid_x": 0, "grid_y": 0, "walkable": True}
+
+    nm = json.loads(map_row["layers_json"])
+    w = int(nm.get("map_width", 1))
+    h = int(nm.get("map_height", 1))
+    blocked = set()
+    for layer in nm.get("layers", []):
+        if float(layer.get("elevation", 0.0)) > 0.0:
+            for t in layer.get("tiles", []):
+                if not t.get("is_empty", False):
+                    blocked.add((int(t["x"]), int(t["y"])))
+
+    occupied = {(int(r["pos_x"]), int(r["pos_z"])) for r in inst_rows}
+    walkable = [(x, z) for z in range(h) for x in range(w) if (x, z) not in blocked]
+    free_walkable = [(x, z) for (x, z) in walkable if (x, z) not in occupied]
+    candidates = free_walkable or walkable
+    if not candidates:
+        return {"pos_x": 0.5, "pos_y": 0.0, "pos_z": 0.5, "grid_x": 0, "grid_y": 0, "walkable": False}
+
+    # Prefer a walkable cell near the center of the map
+    cx, cz = w / 2.0, h / 2.0
+    best_x, best_z = min(candidates, key=lambda c: (c[0] + 0.5 - cx) ** 2 + (c[1] + 0.5 - cz) ** 2)
+    return {
+        "pos_x": round(best_x + 0.5, 2),
+        "pos_y": 0.0,
+        "pos_z": round(best_z + 0.5, 2),
+        "grid_x": best_x,
+        "grid_y": best_z,
+        "walkable": True,
+    }
+
+
 @router.get("/{project_id}/instances", response_model=List[PropInstanceRecord])
 def list_prop_instances(project_id: str):
     conn = get_db()

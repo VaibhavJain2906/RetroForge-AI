@@ -194,24 +194,27 @@ export const PropsPanel: React.FC = () => {
   const handlePlaceInScene = async (prop: PropRecord) => {
     if (!activeProject) return;
     try {
+      const spawn = await api.getSuggestedPropPlacement(activeProject.id);
       const created = await api.createPropInstance(activeProject.id, {
         prop_id: prop.id,
         label: prop.name,
-        pos_x: 0.0,
-        pos_y: 0.0,
-        pos_z: 0.0,
+        pos_x: spawn.pos_x,
+        pos_y: spawn.pos_y,
+        pos_z: spawn.pos_z,
         rot_x: 0.0,
         rot_y: 0.0,
         rot_z: 0.0,
         scale_x: 1.0,
         scale_y: 1.0,
         scale_z: 1.0,
+        grid_x: spawn.grid_x,
+        grid_y: spawn.grid_y,
         ground_aligned: true,
       });
       await refreshProps();
       setPreviewPropId(null);
       setSelectedInstanceId(created.id);
-      addToast({ type: 'success', title: 'Prop Placed', message: `${prop.name} added to scene.` });
+      addToast({ type: 'success', title: 'Prop Placed', message: `${prop.name} placed at walkable cell (${spawn.grid_x}, ${spawn.grid_y}).` });
     } catch (err: any) {
       addToast({ type: 'error', title: 'Placement Failed', message: err.message });
     }

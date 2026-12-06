@@ -15,8 +15,8 @@ interface StudioContextType {
   setActiveTileset: (tileset: TilesetData | null) => void;
   currentJob: GenerationJob | null;
   isGenerating: boolean;
-  sceneStats: { triangles: number; vertices: number; blocks?: number } | null;
-  setSceneStats: (stats: { triangles: number; vertices: number; blocks?: number } | null) => void;
+  sceneStats: { triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null;
+  setSceneStats: (stats: { triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null) => void;
   activeSceneMode: 'baseline' | 'ai_enhanced' | 'learned_depth';
   setActiveSceneMode: (mode: 'baseline' | 'ai_enhanced' | 'learned_depth') => void;
   aiJob: any | null;
@@ -78,7 +78,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [activeTileset, setActiveTileset] = useState<TilesetData | null>(null);
   const [currentJob, setCurrentJob] = useState<GenerationJob | null>(null);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
-  const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; blocks?: number } | null>(null);
+  const [sceneStats, setSceneStats] = useState<{ triangles: number; vertices: number; terrainTriangles?: number; propTriangles?: number; blocks?: number } | null>(null);
   const [activeSceneMode, setActiveSceneMode] = useState<'baseline' | 'ai_enhanced' | 'learned_depth'>('baseline');
   const [aiJob, setAiJob] = useState<any | null>(null);
   const [isExportingBundle, setIsExportingBundle] = useState<boolean>(false);
@@ -177,16 +177,41 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
     api.getSceneComparison(activeProject.id)
       .then((comp) => {
+        if (comp && comp.has_baseline) {
+          setCurrentJob({
+            id: `hydrated_base_${activeProject.id}`,
+            project_id: activeProject.id,
+            mode: 'baseline',
+            status: 'completed',
+            progress: 1.0,
+            stage: 'finished',
+            glb_url: comp.baseline?.glb_url,
+            stats: {
+              triangle_count: comp.baseline?.triangle_count || 0,
+              vertex_count: 0,
+              glb_size_bytes: 0,
+              blocks_count: 0,
+              has_texture: true,
+              has_normals: true,
+              optimization_enabled: true,
+              duration_ms: comp.baseline?.generation_time_ms || 0,
+            },
+          });
+        } else {
+          setCurrentJob(null);
+        }
         if (comp && comp.has_ai_enhanced) {
           setHasAiScene(true);
-          if (comp.ai_job) {
-            setAiJob(comp.ai_job);
+          if (comp.ai_enhanced) {
+            setAiJob(comp.ai_enhanced);
           }
         } else {
           setHasAiScene(false);
+          setAiJob(null);
         }
       })
       .catch(() => {
+        setCurrentJob(null);
         setHasAiScene(false);
       });
   }, [activeProject?.id]);

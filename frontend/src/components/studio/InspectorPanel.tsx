@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 
 export const InspectorPanel: React.FC = () => {
-  const { activeProject, activeTileset, currentJob, sceneStats, depthStatus } = useStudio();
+  const { activeProject, activeTileset, currentJob, sceneStats, depthStatus, previewPropId, activeSceneMode } = useStudio();
 
   // Synthetic or live palette swatches
   const paletteSwatches = [
@@ -69,7 +69,13 @@ export const InspectorPanel: React.FC = () => {
                 {trianglesDisplay}
               </span>
               <span className="text-[9px] text-slate-500">
-                {sceneStats ? 'Measured from scene.glb' : 'Viewport demo voxels'}
+                {previewPropId
+                  ? 'Individual Prop Preview'
+                  : sceneStats?.propTriangles
+                  ? `Terrain: ${sceneStats.terrainTriangles?.toLocaleString()} + Props: ${sceneStats.propTriangles.toLocaleString()}`
+                  : sceneStats
+                  ? `Measured from ${activeSceneMode === 'learned_depth' ? 'scene_learned_depth.glb' : activeSceneMode === 'ai_enhanced' ? 'scene_ai_enhanced.glb' : 'scene.glb'}`
+                  : 'Viewport demo voxels'}
               </span>
             </div>
 

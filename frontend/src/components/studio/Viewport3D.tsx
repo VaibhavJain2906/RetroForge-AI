@@ -81,6 +81,21 @@ export const Viewport3D: React.FC = () => {
     size: new THREE.Vector3(10, 2, 10)
   });
 
+  // Camera & Framing refs for Prop Preview <-> Terrain Restoration
+  const terrainOffsetRef = useRef<THREE.Vector3>(new THREE.Vector3(0, 0, 0));
+  const savedTerrainCameraRef = useRef<{
+    position: THREE.Vector3;
+    target: THREE.Vector3;
+    framing: { worldCenter: THREE.Vector3; maxDim: number; size: THREE.Vector3 };
+  } | null>(null);
+  const prevPreviewPropIdRef = useRef<string | null>(null);
+  const terrainCountsRef = useRef<{ triangles: number; vertices: number; blocks: number }>({
+    triangles: 0,
+    vertices: 0,
+    blocks: 0,
+  });
+  const propCountsRef = useRef<{ triangles: number; vertices: number }>({ triangles: 0, vertices: 0 });
+
   // Track whether initial camera framing has been applied
   const initialFramingAppliedRef = useRef<boolean>(false);
 
@@ -320,6 +335,33 @@ export const Viewport3D: React.FC = () => {
 
   const isModelReady = !!currentGlbUrl;
 
+  // Save & restore terrain camera state across individual prop preview transitions
+  useEffect(() => {
+    const prev = prevPreviewPropIdRef.current;
+    prevPreviewPropIdRef.current = previewPropId;
+    if (!threeRef.current) return;
+    const { camera, controls } = threeRef.current;
+
+    if (!prev && previewPropId) {
+      savedTerrainCameraRef.current = {
+        position: camera.position.clone(),
+        target: controls.target.clone(),
+        framing: {
+          worldCenter: modelFramingRef.current.worldCenter.clone(),
+          maxDim: modelFramingRef.current.maxDim,
+          size: modelFramingRef.current.size.clone(),
+        },
+      };
+      controls.minDistance = 0.4;
+      camera.near = 0.05;
+      camera.updateProjectionMatrix();
+    } else if (prev && !previewPropId) {
+      controls.minDistance = 2;
+      camera.near = 0.1;
+      camera.updateProjectionMatrix();
+    }
+  }, [previewPropId]);
+
   useEffect(() => {
     if (!isModelReady || !currentGlbUrl || !threeRef.current) {
       if (!isModelReady && threeRef.current) {
@@ -340,7 +382,7 @@ export const Viewport3D: React.FC = () => {
       currentGlbUrl,
       (gltf) => {
         if (!threeRef.current) return;
-        const { contentGroup, demoGroup, controls } = threeRef.current;
+        const { contentGroup, demoGroup, controls, camera } = threeRef.current;
 
         // Hide demo scene
         demoGroup.visible = false;
@@ -382,7 +424,6 @@ export const Viewport3D: React.FC = () => {
               const mats = Array.isArray(child.material) ? child.material : [child.material];
               mats.forEach((m: any) => {
                 m.wireframe = wireframe;
-                // Preserve crisp pixel art texture sampling on both mag and min filters
                 if (m.map) {
                   m.map.magFilter = THREE.NearestFilter;
                   m.map.minFilter = THREE.NearestFilter;
@@ -397,62 +438,99 @@ export const Viewport3D: React.FC = () => {
         });
 
         threeRef.current.activeMaterials = gltfMaterials;
-        contentGroup.add(gltf.scene);
+
+        // Apply canonical coordinate orientation for TripoSR props during preview
+        const displayRoot = new THREE.Group();
+        if (previewProp && (previewProp.model_id || '').toLowerCase().includes('triposr')) {
+          gltf.scene.quaternion.set(-0.5, -0.5, -0.5, 0.5);
+        }
+        displayRoot.add(gltf.scene);
+        contentGroup.add(displayRoot);
         contentGroup.visible = true;
 
-        // TASK 2: THREE.Box3 actual loaded GLB bounds calculation
-        const bbox = new THREE.Box3().setFromObject(gltf.scene);
+        const bbox = new THREE.Box3().setFromObject(displayRoot);
         const center = new THREE.Vector3();
         const size = new THREE.Vector3();
         bbox.getCenter(center);
         bbox.getSize(size);
 
-        // Center model horizontally and align base exactly to ground plane (y = 0)
-        gltf.scene.position.set(-center.x, -bbox.min.y, -center.z);
+        // Center horizontally and align base to ground plane (y = 0)
+        displayRoot.position.set(-center.x, -bbox.min.y, -center.z);
 
-        const worldCenter = new THREE.Vector3(0, size.y * 0.4, 0);
-        const maxDim = Math.max(size.x, size.y, size.z, 6);
-
-        modelFramingRef.current = {
-          worldCenter,
-          maxDim,
-          size
-        };
-
-        // TASK 6: Research Comparison (Preserve camera vantage point across Baseline vs AI toggle)
-        if (!initialFramingAppliedRef.current || !fixedCameraMode) {
+        if (previewProp) {
+          const propMaxDim = Math.max(size.x, size.y, size.z, 0.8) * 1.8;
+          modelFramingRef.current = {
+            worldCenter: new THREE.Vector3(0, size.y * 0.5, 0),
+            maxDim: propMaxDim,
+            size,
+          };
           applyCameraPreset('iso');
-          initialFramingAppliedRef.current = true;
         } else {
-          // In fixed comparison mode, maintain current camera orientation & target
-          controls.target.copy(worldCenter);
-          controls.update();
+          terrainOffsetRef.current.set(-center.x, 0, -center.z);
+          if (threeRef.current.propsGroup) {
+            threeRef.current.propsGroup.position.copy(terrainOffsetRef.current);
+          }
+
+          const worldCenter = new THREE.Vector3(0, size.y * 0.4, 0);
+          const maxDim = Math.max(size.x, size.y, size.z, 6);
+          modelFramingRef.current = { worldCenter, maxDim, size };
+
+          if (savedTerrainCameraRef.current) {
+            camera.position.copy(savedTerrainCameraRef.current.position);
+            controls.target.copy(savedTerrainCameraRef.current.target);
+            controls.update();
+            savedTerrainCameraRef.current = null;
+          } else if (!initialFramingAppliedRef.current || !fixedCameraMode) {
+            applyCameraPreset('iso');
+            initialFramingAppliedRef.current = true;
+          } else {
+            controls.target.copy(worldCenter);
+            controls.update();
+          }
         }
 
         setLoadedGlbUrl(currentGlbUrl);
         setIsLoadingGlb(false);
 
-        const measuredStats = {
-          triangles: Math.round(totalTriangles),
-          vertices: Math.round(totalVertices),
-          blocks: currentJob?.stats?.blocks_count || Math.round(totalTriangles / 12)
-        };
-        setSceneStats(measuredStats);
-
+        const tris = Math.round(totalTriangles);
+        const verts = Math.round(totalVertices);
         if (previewProp) {
+          setSceneStats({
+            triangles: tris,
+            vertices: verts,
+            terrainTriangles: 0,
+            propTriangles: tris,
+          });
           setProvenanceLabel(
             `Prop Preview (${previewProp.name}) • ${previewProp.provenance} • ${previewProp.model_id || 'N/A'}`
           );
-        } else if (activeSceneMode === 'learned_depth') {
-          setProvenanceLabel(
-            `Learned Relative Depth GLB (scene_learned_depth.glb) • Depth Anything V2 Small • Tangent Normals`
-          );
-        } else if (activeSceneMode === 'ai_enhanced') {
-          setProvenanceLabel(
-            `AI-Enhanced GLB (scene_ai_enhanced.glb) • ${aiJob?.model_id || 'runwayml/stable-diffusion-v1-5'} • Loaded via Three.js GLTFLoader`
-          );
         } else {
-          setProvenanceLabel('Backend Generated GLB (scene.glb) • Sobel Pseudo-Relief • Loaded via Three.js GLTFLoader');
+          terrainCountsRef.current = {
+            triangles: tris,
+            vertices: verts,
+            blocks: currentJob?.stats?.blocks_count || Math.round(tris / 12),
+          };
+          const pTris = propCountsRef.current.triangles;
+          const pVerts = propCountsRef.current.vertices;
+          setSceneStats({
+            triangles: tris + pTris,
+            vertices: verts + pVerts,
+            terrainTriangles: tris,
+            propTriangles: pTris,
+            blocks: terrainCountsRef.current.blocks,
+          });
+
+          if (activeSceneMode === 'learned_depth') {
+            setProvenanceLabel(
+              `Learned Relative Depth GLB (scene_learned_depth.glb) • Depth Anything V2 Small • Tangent Normals`
+            );
+          } else if (activeSceneMode === 'ai_enhanced') {
+            setProvenanceLabel(
+              `AI-Enhanced GLB (scene_ai_enhanced.glb) • ${aiJob?.model_id || 'runwayml/stable-diffusion-v1-5'} • Loaded via Three.js GLTFLoader`
+            );
+          } else {
+            setProvenanceLabel('Backend Generated GLB (scene.glb) • Sobel Pseudo-Relief • Loaded via Three.js GLTFLoader');
+          }
         }
       },
       undefined,
@@ -463,7 +541,7 @@ export const Viewport3D: React.FC = () => {
         setProvenanceLabel('In-Browser Demonstration Scene (GLB loading fallback)');
       }
     );
-  }, [isModelReady, currentGlbUrl, activeSceneMode, applyCameraPreset, fixedCameraMode]);
+  }, [isModelReady, currentGlbUrl, activeSceneMode, previewPropId, applyCameraPreset, fixedCameraMode]);
 
   // 3b. Render placed Prop Instances in the 3D scene (hidden during individual prop preview)
   useEffect(() => {
@@ -474,40 +552,81 @@ export const Viewport3D: React.FC = () => {
     }
     if (!activeProject || previewPropId || propInstances.length === 0) {
       propsGroup.visible = false;
+      propCountsRef.current = { triangles: 0, vertices: 0 };
+      if (!previewPropId && terrainCountsRef.current.triangles > 0) {
+        setSceneStats({
+          triangles: terrainCountsRef.current.triangles,
+          vertices: terrainCountsRef.current.vertices,
+          terrainTriangles: terrainCountsRef.current.triangles,
+          propTriangles: 0,
+          blocks: terrainCountsRef.current.blocks,
+        });
+      }
       return;
     }
+
     propsGroup.visible = true;
+    propsGroup.position.copy(terrainOffsetRef.current);
     const loader = new GLTFLoader();
     let cancelled = false;
+    let accumTris = 0;
+    let accumVerts = 0;
 
     propInstances.forEach((inst) => {
       const prop = propsList.find((p) => p.id === inst.prop_id);
       if (!prop || !prop.mesh_url) return;
       loader.load(api.getPropMeshUrl(activeProject.id, prop.id), (gltf) => {
         if (cancelled || !threeRef.current) return;
-        const obj = gltf.scene;
-        const box = new THREE.Box3().setFromObject(obj);
+        const raw = gltf.scene;
+        raw.traverse((c: any) => {
+          if (c.isMesh && c.geometry) {
+            if (c.geometry.index) accumTris += c.geometry.index.count / 3;
+            else if (c.geometry.attributes.position) accumTris += c.geometry.attributes.position.count / 3;
+            if (c.geometry.attributes.position) accumVerts += c.geometry.attributes.position.count;
+          }
+        });
+
+        const orientedGroup = new THREE.Group();
+        if ((prop.model_id || '').toLowerCase().includes('triposr')) {
+          raw.quaternion.set(-0.5, -0.5, -0.5, 0.5);
+        }
+        orientedGroup.add(raw);
+
+        const box = new THREE.Box3().setFromObject(orientedGroup);
         const size = new THREE.Vector3();
         box.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z, 1e-4);
         const normScale = 1.0 / maxDim;
         const yOffset = inst.ground_aligned ? -box.min.y * normScale * inst.scale_y : 0.0;
 
-        obj.scale.set(normScale * inst.scale_x, normScale * inst.scale_y, normScale * inst.scale_z);
-        obj.position.set(inst.pos_x, inst.pos_y + yOffset, inst.pos_z);
-        obj.rotation.set(
+        orientedGroup.scale.set(normScale * inst.scale_x, normScale * inst.scale_y, normScale * inst.scale_z);
+        orientedGroup.position.set(inst.pos_x, inst.pos_y + yOffset, inst.pos_z);
+        orientedGroup.rotation.set(
           THREE.MathUtils.degToRad(inst.rot_x),
           THREE.MathUtils.degToRad(inst.rot_y),
           THREE.MathUtils.degToRad(inst.rot_z)
         );
-        threeRef.current.propsGroup.add(obj);
+        threeRef.current.propsGroup.add(orientedGroup);
+
+        const pTris = Math.round(accumTris);
+        const pVerts = Math.round(accumVerts);
+        propCountsRef.current = { triangles: pTris, vertices: pVerts };
+        if (terrainCountsRef.current.triangles > 0) {
+          setSceneStats({
+            triangles: terrainCountsRef.current.triangles + pTris,
+            vertices: terrainCountsRef.current.vertices + pVerts,
+            terrainTriangles: terrainCountsRef.current.triangles,
+            propTriangles: pTris,
+            blocks: terrainCountsRef.current.blocks,
+          });
+        }
       });
     });
 
     return () => {
       cancelled = true;
     };
-  }, [activeProject, propInstances, propsList, previewPropId]);
+  }, [activeProject, propInstances, propsList, previewPropId, setSceneStats]);
 
   // 4. Sync Wireframe Toggle
   useEffect(() => {
