@@ -1,0 +1,35 @@
+{
+  "env_id": "env_crypt_6x5",
+  "views": [
+    "iso",
+    "front",
+    "side",
+    "top"
+  ],
+  "view_metrics": {
+    "iso": {
+      "ssim": 0.999754,
+      "mean_abs_rgb_diff": 0.021676,
+      "max_abs_rgb_diff": 62,
+      "pct_pixels_differing": 0.3242
+    },
+    "front": {
+      "ssim": 0.999841,
+      "mean_abs_rgb_diff": 0.006449,
+      "max_abs_rgb_diff": 65,
+      "pct_pixels_differing": 0.1279
+    },
+    "side": {
+      "ssim": 0.999972,
+      "mean_abs_rgb_diff": 0.003011,
+      "max_abs_rgb_diff": 12,
+      "pct_pixels_differing": 0.1067
+    },
+    "top": {
+      "ssim": 0.999569,
+      "mean_abs_rgb_diff": 0.038627,
+      "max_abs_rgb_diff": 62,
+      "pct_pixels_differing": 0.2388
+    }
+  }
+}
