@@ -1,0 +1,994 @@
+{
+  "stage": "08B",
+  "environment": {
+    "timestamp_utc": "2026-12-06T10:07:37.449247+00:00",
+    "os": "macOS-26.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python_version": "3.10.9",
+    "git_revision": "abcf2b9",
+    "dependencies": {
+      "numpy": "2.2.6",
+      "PIL": "12.3.0",
+      "fastapi": "0.162.5",
+      "pydantic": "2.14.4",
+      "fast_simplification": "0.2.0"
+    }
+  },
+  "hardware": {
+    "device": "cuda",
+    "gpu_model": "Tesla T4",
+    "vram_total_gb": 14.56,
+    "vram_free_gb": 10.97,
+    "cuda_capability": [
+      7,
+      5
+    ],
+    "cuda_version": "13.0",
+    "pytorch_version": "2.14.1+cu130",
+    "diffusers_version": "0.43.0"
+  },
+  "model_id": "runwayml/stable-diffusion-v1-5",
+  "balanced_dataset": false,
+  "dataset_balance_note": "Unbalanced partial visual dataset: 17/36 unflagged outputs and 19 safety-filtered black replacement outputs. Visual metrics exclude filtered runs; missing cells are recorded as null.",
+  "audit": {
+    "total_planned": 36,
+    "total_recorded": 36,
+    "completed_unflagged_count": 17,
+    "safety_filtered_count": 19,
+    "runtime_failed_count": 0,
+    "invalid_output_count": 0,
+    "missing_count": 0,
+    "missing_ids": [],
+    "duplicate_count": 0,
+    "duplicate_ids": [],
+    "safety_filter_evidence": "Historical safety-filter classification is supported by Google Colab console safety-checker warnings and verified all-zero RGB pixel arrays (rgb_max == 0)."
+  },
+  "computational_analysis": {
+    "model_load_time_s": 31.1205,
+    "warmup_time_s": 3.1116,
+    "all_inference_attempts": {
+      "count": 36,
+      "inference_time_s": {
+        "mean": 3.4289,
+        "median": 3.4404,
+        "std": 1.1882,
+        "min": 1.8038,
+        "max": 5.132
+      },
+      "total_inference_time_s": 123.4407,
+      "preprocess_time_s": {
+        "mean": 0.0007,
+        "median": 0.0007,
+        "std": 0.0002,
+        "min": 0.0005,
+        "max": 0.0015
+      },
+      "postprocess_time_s": {
+        "mean": 0.001,
+        "median": 0.0007,
+        "std": 0.0008,
+        "min": 0.0004,
+        "max": 0.0027
+      },
+      "peak_vram_mb": {
+        "mean": 3257.2,
+        "median": 3257.2,
+        "std": 0.0,
+        "min": 3257.2,
+        "max": 3257.2
+      }
+    },
+    "completed_unflagged": {
+      "count": 17,
+      "inference_time_s": {
+        "mean": 3.4095,
+        "median": 3.3398,
+        "std": 1.2466,
+        "min": 1.8038,
+        "max": 5.132
+      },
+      "total_inference_time_s": 57.9621,
+      "preprocess_time_s": {
+        "mean": 0.0007,
+        "median": 0.0007,
+        "std": 0.0002,
+        "min": 0.0005,
+        "max": 0.0015
+      },
+      "postprocess_time_s": {
+        "mean": 0.0016,
+        "median": 0.002,
+        "std": 0.0007,
+        "min": 0.0006,
+        "max": 0.0027
+      },
+      "peak_vram_mb": {
+        "mean": 3257.2,
+        "median": 3257.2,
+        "std": 0.0,
+        "min": 3257.2,
+        "max": 3257.2
+      }
+    },
+    "safety_filtered": {
+      "count": 19,
+      "inference_time_s": {
+        "mean": 3.4462,
+        "median": 3.4456,
+        "std": 1.1676,
+        "min": 1.9376,
+        "max": 5.071
+      },
+      "total_inference_time_s": 65.4786,
+      "preprocess_time_s": {
+        "mean": 0.0007,
+        "median": 0.0007,
+        "std": 0.0001,
+        "min": 0.0006,
+        "max": 0.0011
+      },
+      "postprocess_time_s": {
+        "mean": 0.0005,
+        "median": 0.0005,
+        "std": 0.0001,
+        "min": 0.0004,
+        "max": 0.0007
+      },
+      "peak_vram_mb": {
+        "mean": 3257.2,
+        "median": 3257.2,
+        "std": 0.0,
+        "min": 3257.2,
+        "max": 3257.2
+      }
+    },
+    "by_denoising_strength": {
+      "strength_0.2": {
+        "configured_steps": 30,
+        "actual_denoising_steps": 6,
+        "count": 12,
+        "inference_time_s": {
+          "mean": 2.0103,
+          "median": 2.0084,
+          "std": 0.1406,
+          "min": 1.8038,
+          "max": 2.2038
+        },
+        "total_inference_time_s": 24.1231,
+        "preprocess_time_s": {
+          "mean": 0.0008,
+          "median": 0.0006,
+          "std": 0.0003,
+          "min": 0.0005,
+          "max": 0.0015
+        },
+        "postprocess_time_s": {
+          "mean": 0.0011,
+          "median": 0.0008,
+          "std": 0.0008,
+          "min": 0.0004,
+          "max": 0.0024
+        },
+        "peak_vram_mb": {
+          "mean": 3257.2,
+          "median": 3257.2,
+          "std": 0.0,
+          "min": 3257.2,
+          "max": 3257.2
+        }
+      },
+      "strength_0.4": {
+        "configured_steps": 30,
+        "actual_denoising_steps": 12,
+        "count": 12,
+        "inference_time_s": {
+          "mean": 3.4392,
+          "median": 3.4404,
+          "std": 0.2314,
+          "min": 3.069,
+          "max": 3.7716
+        },
+        "total_inference_time_s": 41.2698,
+        "preprocess_time_s": {
+          "mean": 0.0007,
+          "median": 0.0007,
+          "std": 0.0001,
+          "min": 0.0006,
+          "max": 0.0011
+        },
+        "postprocess_time_s": {
+          "mean": 0.0009,
+          "median": 0.0006,
+          "std": 0.0007,
+          "min": 0.0004,
+          "max": 0.0027
+        },
+        "peak_vram_mb": {
+          "mean": 3257.2,
+          "median": 3257.2,
+          "std": 0.0,
+          "min": 3257.2,
+          "max": 3257.2
+        }
+      },
+      "strength_0.6": {
+        "configured_steps": 30,
+        "actual_denoising_steps": 18,
+        "count": 12,
+        "inference_time_s": {
+          "mean": 4.8373,
+          "median": 4.875,
+          "std": 0.2434,
+          "min": 4.4178,
+          "max": 5.132
+        },
+        "total_inference_time_s": 58.0478,
+        "preprocess_time_s": {
+          "mean": 0.0007,
+          "median": 0.0007,
+          "std": 0.0001,
+          "min": 0.0005,
+          "max": 0.0008
+        },
+        "postprocess_time_s": {
+          "mean": 0.0011,
+          "median": 0.0007,
+          "std": 0.0008,
+          "min": 0.0004,
+          "max": 0.0023
+        },
+        "peak_vram_mb": {
+          "mean": 3257.2,
+          "median": 3257.2,
+          "std": 0.0,
+          "min": 3257.2,
+          "max": 3257.2
+        }
+      }
+    }
+  },
+  "grouped_by_asset_and_strength": {
+    "env_crypt_6x5": {
+      "strength_0.2": {
+        "n_total": 3,
+        "n_unflagged": 3,
+        "n_safety_filtered": 0,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.9934,
+          "median": 0.9932,
+          "std": 0.0012,
+          "min": 0.9923,
+          "max": 0.9947
+        },
+        "ciede2000_opaque": {
+          "mean": 2.2392,
+          "median": 2.2599,
+          "std": 0.1918,
+          "min": 2.0379,
+          "max": 2.4197
+        },
+        "edge_preservation": {
+          "mean": 0.9866,
+          "median": 0.9871,
+          "std": 0.0023,
+          "min": 0.984,
+          "max": 0.9886
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 1.0478,
+          "median": 1.056,
+          "std": 0.0382,
+          "min": 1.0061,
+          "max": 1.0812
+        },
+        "output_size_bytes": {
+          "mean": 2260.6667,
+          "median": 2206.0,
+          "std": 100.8084,
+          "min": 2199.0,
+          "max": 2377.0
+        }
+      },
+      "strength_0.4": {
+        "n_total": 3,
+        "n_unflagged": 3,
+        "n_safety_filtered": 0,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.9721,
+          "median": 0.973,
+          "std": 0.0026,
+          "min": 0.9692,
+          "max": 0.9741
+        },
+        "ciede2000_opaque": {
+          "mean": 2.8241,
+          "median": 2.9143,
+          "std": 0.17,
+          "min": 2.628,
+          "max": 2.9301
+        },
+        "edge_preservation": {
+          "mean": 0.9368,
+          "median": 0.9369,
+          "std": 0.0048,
+          "min": 0.9319,
+          "max": 0.9415
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 1.1502,
+          "median": 1.0886,
+          "std": 0.1072,
+          "min": 1.0881,
+          "max": 1.274
+        },
+        "output_size_bytes": {
+          "mean": 2153.6667,
+          "median": 2166.0,
+          "std": 22.2336,
+          "min": 2128.0,
+          "max": 2167.0
+        }
+      },
+      "strength_0.6": {
+        "n_total": 3,
+        "n_unflagged": 2,
+        "n_safety_filtered": 1,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.8498,
+          "median": 0.8498,
+          "std": 0.0614,
+          "min": 0.8064,
+          "max": 0.8932
+        },
+        "ciede2000_opaque": {
+          "mean": 5.8089,
+          "median": 5.8089,
+          "std": 0.6604,
+          "min": 5.3419,
+          "max": 6.2759
+        },
+        "edge_preservation": {
+          "mean": 0.7156,
+          "median": 0.7156,
+          "std": 0.0793,
+          "min": 0.6596,
+          "max": 0.7716
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 1.1567,
+          "median": 1.1567,
+          "std": 0.4323,
+          "min": 0.8511,
+          "max": 1.4624
+        },
+        "output_size_bytes": {
+          "mean": 2260.0,
+          "median": 2260.0,
+          "std": 53.7401,
+          "min": 2222.0,
+          "max": 2298.0
+        }
+      }
+    },
+    "env_stone_crypt_16x16": {
+      "strength_0.2": {
+        "n_total": 3,
+        "n_unflagged": 0,
+        "n_safety_filtered": 3,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": null,
+        "ssim": null,
+        "ciede2000_opaque": null,
+        "edge_preservation": null,
+        "alpha_iou": null,
+        "tile_boundary_l1_ratio": null,
+        "output_size_bytes": null
+      },
+      "strength_0.4": {
+        "n_total": 3,
+        "n_unflagged": 0,
+        "n_safety_filtered": 3,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": null,
+        "ssim": null,
+        "ciede2000_opaque": null,
+        "edge_preservation": null,
+        "alpha_iou": null,
+        "tile_boundary_l1_ratio": null,
+        "output_size_bytes": null
+      },
+      "strength_0.6": {
+        "n_total": 3,
+        "n_unflagged": 0,
+        "n_safety_filtered": 3,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": null,
+        "ssim": null,
+        "ciede2000_opaque": null,
+        "edge_preservation": null,
+        "alpha_iou": null,
+        "tile_boundary_l1_ratio": null,
+        "output_size_bytes": null
+      }
+    },
+    "env_forest_village_24x24": {
+      "strength_0.2": {
+        "n_total": 3,
+        "n_unflagged": 3,
+        "n_safety_filtered": 0,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.998,
+          "median": 0.9981,
+          "std": 0.0003,
+          "min": 0.9977,
+          "max": 0.9981
+        },
+        "ciede2000_opaque": {
+          "mean": 2.3775,
+          "median": 2.4438,
+          "std": 0.3683,
+          "min": 1.9805,
+          "max": 2.7081
+        },
+        "edge_preservation": {
+          "mean": 0.9928,
+          "median": 0.9924,
+          "std": 0.0026,
+          "min": 0.9904,
+          "max": 0.9955
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 0.9799,
+          "median": 0.957,
+          "std": 0.0489,
+          "min": 0.9467,
+          "max": 1.036
+        },
+        "output_size_bytes": {
+          "mean": 6516.0,
+          "median": 6469.0,
+          "std": 184.0571,
+          "min": 6360.0,
+          "max": 6719.0
+        }
+      },
+      "strength_0.4": {
+        "n_total": 3,
+        "n_unflagged": 2,
+        "n_safety_filtered": 1,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.9874,
+          "median": 0.9874,
+          "std": 0.0007,
+          "min": 0.987,
+          "max": 0.9879
+        },
+        "ciede2000_opaque": {
+          "mean": 3.8286,
+          "median": 3.8286,
+          "std": 0.4875,
+          "min": 3.4839,
+          "max": 4.1734
+        },
+        "edge_preservation": {
+          "mean": 0.9432,
+          "median": 0.9432,
+          "std": 0.0181,
+          "min": 0.9305,
+          "max": 0.956
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 1.0219,
+          "median": 1.0219,
+          "std": 0.0202,
+          "min": 1.0076,
+          "max": 1.0362
+        },
+        "output_size_bytes": {
+          "mean": 6911.5,
+          "median": 6911.5,
+          "std": 91.2168,
+          "min": 6847.0,
+          "max": 6976.0
+        }
+      },
+      "strength_0.6": {
+        "n_total": 3,
+        "n_unflagged": 3,
+        "n_safety_filtered": 0,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.9176,
+          "median": 0.9257,
+          "std": 0.0331,
+          "min": 0.8813,
+          "max": 0.9459
+        },
+        "ciede2000_opaque": {
+          "mean": 11.0032,
+          "median": 12.2767,
+          "std": 2.3738,
+          "min": 8.2644,
+          "max": 12.4686
+        },
+        "edge_preservation": {
+          "mean": 0.6991,
+          "median": 0.7178,
+          "std": 0.0946,
+          "min": 0.5965,
+          "max": 0.7829
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 1.0086,
+          "median": 1.1252,
+          "std": 0.3855,
+          "min": 0.5783,
+          "max": 1.3223
+        },
+        "output_size_bytes": {
+          "mean": 6663.6667,
+          "median": 5983.0,
+          "std": 1179.8154,
+          "min": 5982.0,
+          "max": 8026.0
+        }
+      }
+    },
+    "env_retro_ruins_16x16": {
+      "strength_0.2": {
+        "n_total": 3,
+        "n_unflagged": 0,
+        "n_safety_filtered": 3,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": null,
+        "ssim": null,
+        "ciede2000_opaque": null,
+        "edge_preservation": null,
+        "alpha_iou": null,
+        "tile_boundary_l1_ratio": null,
+        "output_size_bytes": null
+      },
+      "strength_0.4": {
+        "n_total": 3,
+        "n_unflagged": 0,
+        "n_safety_filtered": 3,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": null,
+        "ssim": null,
+        "ciede2000_opaque": null,
+        "edge_preservation": null,
+        "alpha_iou": null,
+        "tile_boundary_l1_ratio": null,
+        "output_size_bytes": null
+      },
+      "strength_0.6": {
+        "n_total": 3,
+        "n_unflagged": 1,
+        "n_safety_filtered": 2,
+        "n_runtime_failed": 0,
+        "n_invalid_output": 0,
+        "all_alpha_exact_match": true,
+        "ssim": {
+          "mean": 0.9499,
+          "median": 0.9499,
+          "std": 0.0,
+          "min": 0.9499,
+          "max": 0.9499
+        },
+        "ciede2000_opaque": {
+          "mean": 9.6349,
+          "median": 9.6349,
+          "std": 0.0,
+          "min": 9.6349,
+          "max": 9.6349
+        },
+        "edge_preservation": {
+          "mean": 0.8917,
+          "median": 0.8917,
+          "std": 0.0,
+          "min": 0.8917,
+          "max": 0.8917
+        },
+        "alpha_iou": {
+          "mean": 1.0,
+          "median": 1.0,
+          "std": 0.0,
+          "min": 1.0,
+          "max": 1.0
+        },
+        "tile_boundary_l1_ratio": {
+          "mean": 0.5831,
+          "median": 0.5831,
+          "std": 0.0,
+          "min": 0.5831,
+          "max": 0.5831
+        },
+        "output_size_bytes": {
+          "mean": 6309.0,
+          "median": 6309.0,
+          "std": 0.0,
+          "min": 6309.0,
+          "max": 6309.0
+        }
+      }
+    }
+  },
+  "asset_totals": {
+    "env_crypt_6x5": {
+      "n_total": 9,
+      "n_unflagged": 8,
+      "n_safety_filtered": 1,
+      "ssim": {
+        "mean": 0.9495,
+        "median": 0.9736,
+        "std": 0.0665,
+        "min": 0.8064,
+        "max": 0.9947
+      },
+      "ciede2000_opaque": {
+        "mean": 3.351,
+        "median": 2.7712,
+        "std": 1.5671,
+        "min": 2.0379,
+        "max": 6.2759
+      },
+      "edge_preservation": {
+        "mean": 0.9001,
+        "median": 0.9392,
+        "std": 0.12,
+        "min": 0.6596,
+        "max": 0.9886
+      },
+      "alpha_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "tile_boundary_l1_ratio": {
+        "mean": 1.1134,
+        "median": 1.0846,
+        "std": 0.1826,
+        "min": 0.8511,
+        "max": 1.4624
+      },
+      "output_size_bytes": {
+        "mean": 2220.375,
+        "median": 2202.5,
+        "std": 80.6774,
+        "min": 2128.0,
+        "max": 2377.0
+      }
+    },
+    "env_stone_crypt_16x16": {
+      "n_total": 9,
+      "n_unflagged": 0,
+      "n_safety_filtered": 9,
+      "ssim": null,
+      "ciede2000_opaque": null,
+      "edge_preservation": null,
+      "alpha_iou": null,
+      "tile_boundary_l1_ratio": null,
+      "output_size_bytes": null
+    },
+    "env_forest_village_24x24": {
+      "n_total": 9,
+      "n_unflagged": 8,
+      "n_safety_filtered": 1,
+      "ssim": {
+        "mean": 0.9652,
+        "median": 0.9874,
+        "std": 0.0434,
+        "min": 0.8813,
+        "max": 0.9981
+      },
+      "ciede2000_opaque": {
+        "mean": 5.9749,
+        "median": 3.8286,
+        "std": 4.4024,
+        "min": 1.9805,
+        "max": 12.4686
+      },
+      "edge_preservation": {
+        "mean": 0.8702,
+        "median": 0.9432,
+        "std": 0.152,
+        "min": 0.5965,
+        "max": 0.9955
+      },
+      "alpha_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "tile_boundary_l1_ratio": {
+        "mean": 1.0012,
+        "median": 1.0218,
+        "std": 0.2086,
+        "min": 0.5783,
+        "max": 1.3223
+      },
+      "output_size_bytes": {
+        "mean": 6670.25,
+        "median": 6594.0,
+        "std": 659.861,
+        "min": 5982.0,
+        "max": 8026.0
+      }
+    },
+    "env_retro_ruins_16x16": {
+      "n_total": 9,
+      "n_unflagged": 1,
+      "n_safety_filtered": 8,
+      "ssim": {
+        "mean": 0.9499,
+        "median": 0.9499,
+        "std": 0.0,
+        "min": 0.9499,
+        "max": 0.9499
+      },
+      "ciede2000_opaque": {
+        "mean": 9.6349,
+        "median": 9.6349,
+        "std": 0.0,
+        "min": 9.6349,
+        "max": 9.6349
+      },
+      "edge_preservation": {
+        "mean": 0.8917,
+        "median": 0.8917,
+        "std": 0.0,
+        "min": 0.8917,
+        "max": 0.8917
+      },
+      "alpha_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "tile_boundary_l1_ratio": {
+        "mean": 0.5831,
+        "median": 0.5831,
+        "std": 0.0,
+        "min": 0.5831,
+        "max": 0.5831
+      },
+      "output_size_bytes": {
+        "mean": 6309.0,
+        "median": 6309.0,
+        "std": 0.0,
+        "min": 6309.0,
+        "max": 6309.0
+      }
+    }
+  },
+  "overall_visual_by_strength": {
+    "strength_0.2": {
+      "n_total": 12,
+      "n_unflagged": 6,
+      "n_safety_filtered": 6,
+      "ssim": {
+        "mean": 0.9957,
+        "median": 0.9962,
+        "std": 0.0026,
+        "min": 0.9923,
+        "max": 0.9981
+      },
+      "ciede2000_opaque": {
+        "mean": 2.3083,
+        "median": 2.3398,
+        "std": 0.2733,
+        "min": 1.9805,
+        "max": 2.7081
+      },
+      "edge_preservation": {
+        "mean": 0.9897,
+        "median": 0.9895,
+        "std": 0.004,
+        "min": 0.984,
+        "max": 0.9955
+      },
+      "alpha_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "tile_boundary_l1_ratio": {
+        "mean": 1.0138,
+        "median": 1.0211,
+        "std": 0.054,
+        "min": 0.9467,
+        "max": 1.0812
+      },
+      "output_size_bytes": {
+        "mean": 4388.3333,
+        "median": 4368.5,
+        "std": 2334.518,
+        "min": 2199.0,
+        "max": 6719.0
+      }
+    },
+    "strength_0.4": {
+      "n_total": 12,
+      "n_unflagged": 5,
+      "n_safety_filtered": 7,
+      "ssim": {
+        "mean": 0.9782,
+        "median": 0.9741,
+        "std": 0.0086,
+        "min": 0.9692,
+        "max": 0.9879
+      },
+      "ciede2000_opaque": {
+        "mean": 3.2259,
+        "median": 2.9301,
+        "std": 0.6136,
+        "min": 2.628,
+        "max": 4.1734
+      },
+      "edge_preservation": {
+        "mean": 0.9393,
+        "median": 0.9369,
+        "std": 0.0103,
+        "min": 0.9305,
+        "max": 0.956
+      },
+      "alpha_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "tile_boundary_l1_ratio": {
+        "mean": 1.0989,
+        "median": 1.0881,
+        "std": 0.1039,
+        "min": 1.0076,
+        "max": 1.274
+      },
+      "output_size_bytes": {
+        "mean": 4056.8,
+        "median": 2167.0,
+        "std": 2606.4191,
+        "min": 2128.0,
+        "max": 6976.0
+      }
+    },
+    "strength_0.6": {
+      "n_total": 12,
+      "n_unflagged": 6,
+      "n_safety_filtered": 6,
+      "ssim": {
+        "mean": 0.9004,
+        "median": 0.9094,
+        "std": 0.0537,
+        "min": 0.8064,
+        "max": 0.9499
+      },
+      "ciede2000_opaque": {
+        "mean": 9.0437,
+        "median": 8.9496,
+        "std": 2.9834,
+        "min": 5.3419,
+        "max": 12.4686
+      },
+      "edge_preservation": {
+        "mean": 0.7367,
+        "median": 0.7447,
+        "std": 0.1033,
+        "min": 0.5965,
+        "max": 0.8917
+      },
+      "alpha_iou": {
+        "mean": 1.0,
+        "median": 1.0,
+        "std": 0.0,
+        "min": 1.0,
+        "max": 1.0
+      },
+      "tile_boundary_l1_ratio": {
+        "mean": 0.9871,
+        "median": 0.9881,
+        "std": 0.3758,
+        "min": 0.5783,
+        "max": 1.4624
+      },
+      "output_size_bytes": {
+        "mean": 5136.6667,
+        "median": 5982.5,
+        "std": 2354.009,
+        "min": 2222.0,
+        "max": 8026.0
+      }
+    }
+  },
+  "contact_sheets": [
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_crypt_6x5_seed42.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_crypt_6x5_seed123.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_crypt_6x5_seed456.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_stone_crypt_16x16_seed42.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_stone_crypt_16x16_seed123.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_stone_crypt_16x16_seed456.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_forest_village_24x24_seed42.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_forest_village_24x24_seed123.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_forest_village_24x24_seed456.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_retro_ruins_16x16_seed42.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_retro_ruins_16x16_seed123.png",
+    "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/contact_sheets/contact_env_retro_ruins_16x16_seed456.png"
+  ],
+  "terrain_3d_render_hook": "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/renders_3d/terrain_3d_render_hook.json",
+  "audited_manifest_path": "/Users/ambrish/Downloads/Gen Ai/RetroForge-AI/research/results/stage08b/audited_results_manifest.json"
+}

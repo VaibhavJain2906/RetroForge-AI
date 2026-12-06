@@ -1,0 +1,204 @@
+{
+  "model_load_time_s": 31.1205,
+  "warmup_time_s": 3.1116,
+  "all_inference_attempts": {
+    "count": 36,
+    "inference_time_s": {
+      "mean": 3.4289,
+      "median": 3.4404,
+      "std": 1.1882,
+      "min": 1.8038,
+      "max": 5.132
+    },
+    "total_inference_time_s": 123.4407,
+    "preprocess_time_s": {
+      "mean": 0.0007,
+      "median": 0.0007,
+      "std": 0.0002,
+      "min": 0.0005,
+      "max": 0.0015
+    },
+    "postprocess_time_s": {
+      "mean": 0.001,
+      "median": 0.0007,
+      "std": 0.0008,
+      "min": 0.0004,
+      "max": 0.0027
+    },
+    "peak_vram_mb": {
+      "mean": 3257.2,
+      "median": 3257.2,
+      "std": 0.0,
+      "min": 3257.2,
+      "max": 3257.2
+    }
+  },
+  "completed_unflagged": {
+    "count": 17,
+    "inference_time_s": {
+      "mean": 3.4095,
+      "median": 3.3398,
+      "std": 1.2466,
+      "min": 1.8038,
+      "max": 5.132
+    },
+    "total_inference_time_s": 57.9621,
+    "preprocess_time_s": {
+      "mean": 0.0007,
+      "median": 0.0007,
+      "std": 0.0002,
+      "min": 0.0005,
+      "max": 0.0015
+    },
+    "postprocess_time_s": {
+      "mean": 0.0016,
+      "median": 0.002,
+      "std": 0.0007,
+      "min": 0.0006,
+      "max": 0.0027
+    },
+    "peak_vram_mb": {
+      "mean": 3257.2,
+      "median": 3257.2,
+      "std": 0.0,
+      "min": 3257.2,
+      "max": 3257.2
+    }
+  },
+  "safety_filtered": {
+    "count": 19,
+    "inference_time_s": {
+      "mean": 3.4462,
+      "median": 3.4456,
+      "std": 1.1676,
+      "min": 1.9376,
+      "max": 5.071
+    },
+    "total_inference_time_s": 65.4786,
+    "preprocess_time_s": {
+      "mean": 0.0007,
+      "median": 0.0007,
+      "std": 0.0001,
+      "min": 0.0006,
+      "max": 0.0011
+    },
+    "postprocess_time_s": {
+      "mean": 0.0005,
+      "median": 0.0005,
+      "std": 0.0001,
+      "min": 0.0004,
+      "max": 0.0007
+    },
+    "peak_vram_mb": {
+      "mean": 3257.2,
+      "median": 3257.2,
+      "std": 0.0,
+      "min": 3257.2,
+      "max": 3257.2
+    }
+  },
+  "by_denoising_strength": {
+    "strength_0.2": {
+      "configured_steps": 30,
+      "actual_denoising_steps": 6,
+      "count": 12,
+      "inference_time_s": {
+        "mean": 2.0103,
+        "median": 2.0084,
+        "std": 0.1406,
+        "min": 1.8038,
+        "max": 2.2038
+      },
+      "total_inference_time_s": 24.1231,
+      "preprocess_time_s": {
+        "mean": 0.0008,
+        "median": 0.0006,
+        "std": 0.0003,
+        "min": 0.0005,
+        "max": 0.0015
+      },
+      "postprocess_time_s": {
+        "mean": 0.0011,
+        "median": 0.0008,
+        "std": 0.0008,
+        "min": 0.0004,
+        "max": 0.0024
+      },
+      "peak_vram_mb": {
+        "mean": 3257.2,
+        "median": 3257.2,
+        "std": 0.0,
+        "min": 3257.2,
+        "max": 3257.2
+      }
+    },
+    "strength_0.4": {
+      "configured_steps": 30,
+      "actual_denoising_steps": 12,
+      "count": 12,
+      "inference_time_s": {
+        "mean": 3.4392,
+        "median": 3.4404,
+        "std": 0.2314,
+        "min": 3.069,
+        "max": 3.7716
+      },
+      "total_inference_time_s": 41.2698,
+      "preprocess_time_s": {
+        "mean": 0.0007,
+        "median": 0.0007,
+        "std": 0.0001,
+        "min": 0.0006,
+        "max": 0.0011
+      },
+      "postprocess_time_s": {
+        "mean": 0.0009,
+        "median": 0.0006,
+        "std": 0.0007,
+        "min": 0.0004,
+        "max": 0.0027
+      },
+      "peak_vram_mb": {
+        "mean": 3257.2,
+        "median": 3257.2,
+        "std": 0.0,
+        "min": 3257.2,
+        "max": 3257.2
+      }
+    },
+    "strength_0.6": {
+      "configured_steps": 30,
+      "actual_denoising_steps": 18,
+      "count": 12,
+      "inference_time_s": {
+        "mean": 4.8373,
+        "median": 4.875,
+        "std": 0.2434,
+        "min": 4.4178,
+        "max": 5.132
+      },
+      "total_inference_time_s": 58.0478,
+      "preprocess_time_s": {
+        "mean": 0.0007,
+        "median": 0.0007,
+        "std": 0.0001,
+        "min": 0.0005,
+        "max": 0.0008
+      },
+      "postprocess_time_s": {
+        "mean": 0.0011,
+        "median": 0.0007,
+        "std": 0.0008,
+        "min": 0.0004,
+        "max": 0.0023
+      },
+      "peak_vram_mb": {
+        "mean": 3257.2,
+        "median": 3257.2,
+        "std": 0.0,
+        "min": 3257.2,
+        "max": 3257.2
+      }
+    }
+  }
+}

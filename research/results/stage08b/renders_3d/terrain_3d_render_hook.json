@@ -1,0 +1,126 @@
+{
+  "stage": "08B",
+  "purpose": "3d_terrain_controlled_render_hook",
+  "texture_count": 17,
+  "entries": [
+    {
+      "experiment_id": "exp_s08b_01",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.2,
+      "seed": 42,
+      "texture_rel_path": "outputs/exp_s08b_01.png"
+    },
+    {
+      "experiment_id": "exp_s08b_02",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.2,
+      "seed": 123,
+      "texture_rel_path": "outputs/exp_s08b_02.png"
+    },
+    {
+      "experiment_id": "exp_s08b_03",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.2,
+      "seed": 456,
+      "texture_rel_path": "outputs/exp_s08b_03.png"
+    },
+    {
+      "experiment_id": "exp_s08b_04",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.4,
+      "seed": 42,
+      "texture_rel_path": "outputs/exp_s08b_04.png"
+    },
+    {
+      "experiment_id": "exp_s08b_05",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.4,
+      "seed": 123,
+      "texture_rel_path": "outputs/exp_s08b_05.png"
+    },
+    {
+      "experiment_id": "exp_s08b_06",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.4,
+      "seed": 456,
+      "texture_rel_path": "outputs/exp_s08b_06.png"
+    },
+    {
+      "experiment_id": "exp_s08b_07",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.6,
+      "seed": 42,
+      "texture_rel_path": "outputs/exp_s08b_07.png"
+    },
+    {
+      "experiment_id": "exp_s08b_08",
+      "asset_id": "env_crypt_6x5",
+      "denoising_strength": 0.6,
+      "seed": 123,
+      "texture_rel_path": "outputs/exp_s08b_08.png"
+    },
+    {
+      "experiment_id": "exp_s08b_19",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.2,
+      "seed": 42,
+      "texture_rel_path": "outputs/exp_s08b_19.png"
+    },
+    {
+      "experiment_id": "exp_s08b_20",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.2,
+      "seed": 123,
+      "texture_rel_path": "outputs/exp_s08b_20.png"
+    },
+    {
+      "experiment_id": "exp_s08b_21",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.2,
+      "seed": 456,
+      "texture_rel_path": "outputs/exp_s08b_21.png"
+    },
+    {
+      "experiment_id": "exp_s08b_22",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.4,
+      "seed": 42,
+      "texture_rel_path": "outputs/exp_s08b_22.png"
+    },
+    {
+      "experiment_id": "exp_s08b_24",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.4,
+      "seed": 456,
+      "texture_rel_path": "outputs/exp_s08b_24.png"
+    },
+    {
+      "experiment_id": "exp_s08b_25",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.6,
+      "seed": 42,
+      "texture_rel_path": "outputs/exp_s08b_25.png"
+    },
+    {
+      "experiment_id": "exp_s08b_26",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.6,
+      "seed": 123,
+      "texture_rel_path": "outputs/exp_s08b_26.png"
+    },
+    {
+      "experiment_id": "exp_s08b_27",
+      "asset_id": "env_forest_village_24x24",
+      "denoising_strength": 0.6,
+      "seed": 456,
+      "texture_rel_path": "outputs/exp_s08b_27.png"
+    },
+    {
+      "experiment_id": "exp_s08b_36",
+      "asset_id": "env_retro_ruins_16x16",
+      "denoising_strength": 0.6,
+      "seed": 456,
+      "texture_rel_path": "outputs/exp_s08b_36.png"
+    }
+  ]
+}

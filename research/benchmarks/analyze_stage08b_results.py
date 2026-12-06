@@ -1,7 +1,7 @@
-"""Offline Stage 08B result validation, quantitative analysis, contact sheets, and 3D render hook.
+"""Offline Stage 08B result auditing, visual/computational analysis, and contact sheets.
 
-Executes NO GPU inference and generates NO synthetic/placeholder results.
-Processes genuine `stage08b_diffusion_results.zip` outputs produced on Google Colab.
+Executes NO GPU inference, generates NO synthetic/placeholder results, and never modifies
+the immutable original result archive.
 """
 
 from __future__ import annotations
@@ -39,10 +39,25 @@ from research.benchmarks.runner import (
 
 MAX_RESULT_ENTRIES = 256
 MAX_RESULT_UNCOMPRESSED_BYTES = 100 * 1024 * 1024
+HISTORICAL_FILTER_NOTE = (
+    "Historical safety-filter classification is supported by Google Colab console "
+    "safety-checker warnings and verified all-zero RGB pixel arrays (rgb_max == 0)."
+)
 
 
 class BundleValidationError(ValueError):
     """Raised when a Stage 08B result bundle fails security or integrity checks."""
+
+
+def _resolve_asset_path(filename: str) -> Path:
+    """Resolve a Stage 08B tileset path across `sample_assets/` and `sample_assets/environments/`."""
+    direct = REPO_ROOT / "sample_assets" / filename
+    if direct.exists():
+        return direct
+    nested = REPO_ROOT / "sample_assets" / "environments" / filename
+    if nested.exists():
+        return nested
+    raise FileNotFoundError(f"Could not locate tileset '{filename}' under sample_assets/")
 
 
 def safe_extract_results_zip(zip_path: Path, dest_dir: Path) -> Path:
@@ -142,7 +157,6 @@ def evaluate_tileset_pair(
     alpha_iou = silhouette_iou(alpha_orig > 0, alpha_out > 0)
     alpha_exact_match = bool(np.array_equal(alpha_orig, alpha_out))
 
-    # Zero out fully transparent pixels for structural/edge comparisons so background filler never skews
     orig_masked = np.where(opaque_mask[:, :, None], orig_rgb, 0)
     out_masked = np.where(opaque_mask[:, :, None], out_rgb, 0)
 
@@ -170,11 +184,19 @@ def evaluate_tileset_pair(
     }
 
 
-def validate_results_manifest(
+def _compute_actual_steps(rec: Dict[str, Any], planned: Dict[str, Any]) -> int:
+    if rec.get("actual_denoising_steps") is not None:
+        return int(rec["actual_denoising_steps"])
+    steps = int(rec.get("num_inference_steps", planned.get("num_inference_steps", 30)))
+    strength = float(rec.get("denoising_strength", planned.get("denoising_strength", 0.4)))
+    return int(steps * strength)
+
+
+def audit_and_classify_runs(
     results_root: Path,
     matrix_json: Path,
 ) -> Tuple[Dict[str, Any], List[Dict[str, Any]], Dict[str, Any]]:
-    """Validate `results_manifest.json` against the planned Stage 08B experiment matrix."""
+    """Audit every run into `completed_unflagged`, `safety_filtered`, `runtime_failed`, or `invalid_output`."""
     manifest_path = results_root / "results_manifest.json"
     if not manifest_path.exists():
         raise BundleValidationError("Missing results_manifest.json in result archive")
@@ -186,8 +208,14 @@ def validate_results_manifest(
     runs = results_manifest.get("runs", [])
     seen_ids = set()
     duplicate_ids: List[str] = []
-    valid_runs: List[Dict[str, Any]] = []
-    failed_runs: List[str] = []
+    audited_runs: List[Dict[str, Any]] = []
+
+    counts = {
+        "completed_unflagged": 0,
+        "safety_filtered": 0,
+        "runtime_failed": 0,
+        "invalid_output": 0,
+    }
 
     for rec in runs:
         eid = rec.get("experiment_id")
@@ -199,58 +227,131 @@ def validate_results_manifest(
         if eid not in planned_by_id:
             raise BundleValidationError(f"Unexpected experiment_id in results: {eid}")
 
-        if rec.get("status") != "completed":
-            failed_runs.append(eid)
+        planned = planned_by_id[eid]
+        actual_steps = _compute_actual_steps(rec, planned)
+        base_entry = {
+            **rec,
+            "configured_steps": int(rec.get("num_inference_steps", planned.get("num_inference_steps", 30))),
+            "actual_denoising_steps": actual_steps,
+        }
+
+        if rec.get("status") == "failed":
+            counts["runtime_failed"] += 1
+            audited_runs.append(
+                {
+                    **base_entry,
+                    "classification": "runtime_failed",
+                    "output_usable": False,
+                    "rgb_max": None,
+                }
+            )
             continue
 
-        planned = planned_by_id[eid]
         if rec.get("input_sha256") and rec["input_sha256"] != planned["input_sha256"]:
             raise BundleValidationError(f"Input SHA-256 mismatch on {eid}")
 
         out_rel = rec.get("output_rel_path", "")
-        out_file = (results_root / out_rel).resolve()
-        if not out_file.exists():
-            raise BundleValidationError(f"Missing output file for {eid}: {out_rel}")
+        out_file = (results_root / out_rel).resolve() if out_rel else None
+        if out_file is None or not out_file.exists():
+            counts["invalid_output"] += 1
+            audited_runs.append(
+                {
+                    **base_entry,
+                    "classification": "invalid_output",
+                    "output_usable": False,
+                    "rgb_max": None,
+                    "audit_reason": f"Missing output file: {out_rel}",
+                }
+            )
+            continue
 
         actual_out_sha = sha256_bytes(out_file.read_bytes())
         if rec.get("output_sha256") and actual_out_sha != rec["output_sha256"]:
             raise BundleValidationError(f"Output SHA-256 mismatch for {eid}")
 
-        valid_runs.append(rec)
+        try:
+            with Image.open(out_file) as im:
+                rgba = np.array(im.convert("RGBA"), dtype=np.uint8)
+        except Exception as exc:
+            counts["invalid_output"] += 1
+            audited_runs.append(
+                {
+                    **base_entry,
+                    "classification": "invalid_output",
+                    "output_usable": False,
+                    "rgb_max": None,
+                    "audit_reason": f"Image decode failed: {exc}",
+                }
+            )
+            continue
+
+        expected_shape = (int(planned["input_height"]), int(planned["input_width"]), 4)
+        if rgba.shape != expected_shape:
+            counts["invalid_output"] += 1
+            audited_runs.append(
+                {
+                    **base_entry,
+                    "classification": "invalid_output",
+                    "output_usable": False,
+                    "rgb_max": int(rgba[:, :, :3].max()),
+                    "audit_reason": f"Dimension mismatch: {rgba.shape} != {expected_shape}",
+                }
+            )
+            continue
+
+        rgb_max = int(rgba[:, :, :3].max())
+        manifest_flagged = bool(rec.get("safety_filter_triggered", False))
+        if manifest_flagged or rgb_max == 0:
+            counts["safety_filtered"] += 1
+            audited_runs.append(
+                {
+                    **base_entry,
+                    "classification": "safety_filtered",
+                    "output_usable": False,
+                    "rgb_max": rgb_max,
+                    "safety_filter_triggered": True,
+                    "safety_filter_detected_by": (
+                        "manifest_flag" if manifest_flagged else "all_zero_rgb_audit"
+                    ),
+                }
+            )
+        else:
+            counts["completed_unflagged"] += 1
+            audited_runs.append(
+                {
+                    **base_entry,
+                    "classification": "completed_unflagged",
+                    "output_usable": True,
+                    "rgb_max": rgb_max,
+                    "safety_filter_triggered": False,
+                }
+            )
 
     missing_ids = sorted(set(planned_by_id.keys()) - seen_ids)
     audit = {
         "total_planned": len(planned_by_id),
-        "completed_verified": len(valid_runs),
-        "failed_count": len(failed_runs),
-        "failed_ids": failed_runs,
+        "total_recorded": len(audited_runs),
+        "completed_unflagged_count": counts["completed_unflagged"],
+        "safety_filtered_count": counts["safety_filtered"],
+        "runtime_failed_count": counts["runtime_failed"],
+        "invalid_output_count": counts["invalid_output"],
         "missing_count": len(missing_ids),
         "missing_ids": missing_ids,
         "duplicate_count": len(duplicate_ids),
         "duplicate_ids": duplicate_ids,
+        "safety_filter_evidence": HISTORICAL_FILTER_NOTE,
     }
-    return results_manifest, valid_runs, audit
-
-
-def _resolve_asset_path(filename: str) -> Path:
-    """Resolve a Stage 08B tileset path across `sample_assets/` and `sample_assets/environments/`."""
-    direct = REPO_ROOT / "sample_assets" / filename
-    if direct.exists():
-        return direct
-    nested = REPO_ROOT / "sample_assets" / "environments" / filename
-    if nested.exists():
-        return nested
-    raise FileNotFoundError(f"Could not locate tileset '{filename}' under sample_assets/")
+    return results_manifest, audited_runs, audit
 
 
 def generate_contact_sheets(
     matrix_data: Dict[str, Any],
     results_root: Path,
-    valid_runs_by_id: Dict[str, Dict[str, Any]],
+    audited_by_id: Dict[str, Dict[str, Any]],
     out_dir: Path,
     target_cell_px: int = 256,
 ) -> List[str]:
-    """Generate crisp nearest-neighbor contact sheets: Original | 0.2 | 0.4 | 0.6 per asset & seed."""
+    """Generate crisp nearest-neighbor contact sheets for all 4 tilesets, clearly labeling filtered runs."""
     out_dir.mkdir(parents=True, exist_ok=True)
     generated_paths: List[str] = []
 
@@ -264,7 +365,7 @@ def generate_contact_sheets(
             orig_rgba = im.convert("RGBA")
 
         for seed in seeds:
-            panels: List[Tuple[str, Image.Image]] = [("Original", orig_rgba)]
+            panels: List[Tuple[str, Optional[Image.Image], str]] = [("Original", orig_rgba, "original")]
             for s in strengths:
                 matching = [
                     e
@@ -276,10 +377,16 @@ def generate_contact_sheets(
                 if not matching:
                     continue
                 eid = matching[0]["experiment_id"]
-                rec = valid_runs_by_id.get(eid)
-                if rec:
+                rec = audited_by_id.get(eid)
+                if not rec:
+                    panels.append((f"s={s:.1f} [MISSING]", None, "missing"))
+                elif rec["classification"] == "completed_unflagged":
                     with Image.open(results_root / rec["output_rel_path"]) as rim:
-                        panels.append((f"s={s:.1f} (seed {seed})", rim.convert("RGBA")))
+                        panels.append((f"s={s:.1f} (seed {seed})", rim.convert("RGBA"), "ok"))
+                elif rec["classification"] == "safety_filtered":
+                    panels.append((f"s={s:.1f} [FILTERED]", None, "filtered"))
+                else:
+                    panels.append((f"s={s:.1f} [{rec['classification'].upper()}]", None, "failed"))
 
             if len(panels) <= 1:
                 continue
@@ -291,15 +398,25 @@ def generate_contact_sheets(
             sheet = Image.new("RGBA", (canvas_w, canvas_h), (18, 24, 38, 255))
             draw = ImageDraw.Draw(sheet)
 
-            for i, (label, panel_img) in enumerate(panels):
+            for i, (label, panel_img, state) in enumerate(panels):
                 x0 = pad + i * (target_cell_px + pad)
                 y0 = pad + header_h
-                draw.text((x0, pad + 4), label, fill=(226, 232, 240, 255))
-                # Checkerboard behind transparent pixels so alpha boundaries remain visible
-                scaled = panel_img.resize((target_cell_px, target_cell_px), Image.Resampling.NEAREST)
-                bg = Image.new("RGBA", (target_cell_px, target_cell_px), (40, 48, 66, 255))
-                bg.alpha_composite(scaled)
-                sheet.paste(bg, (x0, y0))
+                label_color = (248, 113, 113, 255) if state != "ok" and state != "original" else (226, 232, 240, 255)
+                draw.text((x0, pad + 4), label, fill=label_color)
+
+                if panel_img is not None:
+                    scaled = panel_img.resize((target_cell_px, target_cell_px), Image.Resampling.NEAREST)
+                    bg = Image.new("RGBA", (target_cell_px, target_cell_px), (40, 48, 66, 255))
+                    bg.alpha_composite(scaled)
+                    sheet.paste(bg, (x0, y0))
+                else:
+                    # Explicit filtered/failed notice panel (never a synthetic placeholder image)
+                    panel = Image.new("RGBA", (target_cell_px, target_cell_px), (15, 18, 28, 255))
+                    pdraw = ImageDraw.Draw(panel)
+                    pdraw.rectangle([0, 0, target_cell_px - 1, target_cell_px - 1], outline=(239, 68, 68, 255), width=2)
+                    msg = "SAFETY FILTERED\n(Black Output)" if state == "filtered" else state.upper()
+                    pdraw.text((20, target_cell_px // 2 - 14), msg, fill=(248, 113, 113, 255))
+                    sheet.paste(panel, (x0, y0))
 
             out_file = out_dir / f"contact_{asset_id}_seed{seed}.png"
             sheet.save(out_file, format="PNG")
@@ -309,19 +426,15 @@ def generate_contact_sheets(
 
 
 def build_3d_terrain_render_manifest(
-    valid_runs: List[Dict[str, Any]],
+    unflagged_runs: List[Dict[str, Any]],
     out_dir: Path,
 ) -> Path:
-    """Prepare a controlled 3D terrain comparison manifest for Playwright Three.js rendering.
-
-    Invokes no synthetic rendering when no real GPU outputs exist; records exact texture paths
-    for downstream controlled 3D terrain evaluation once real Colab outputs are imported.
-    """
+    """Prepare a controlled 3D terrain comparison manifest strictly for unflagged outputs."""
     out_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "stage": "08B",
         "purpose": "3d_terrain_controlled_render_hook",
-        "texture_count": len(valid_runs),
+        "texture_count": len(unflagged_runs),
         "entries": [
             {
                 "experiment_id": r["experiment_id"],
@@ -330,7 +443,7 @@ def build_3d_terrain_render_manifest(
                 "seed": r["seed"],
                 "texture_rel_path": r["output_rel_path"],
             }
-            for r in valid_runs
+            for r in unflagged_runs
         ],
     }
     hook_path = out_dir / "terrain_3d_render_hook.json"
@@ -343,21 +456,37 @@ def analyze_stage08b_bundle(
     matrix_json: Path,
     out_dir: Path,
 ) -> Dict[str, Any]:
-    """Run complete Stage 08B offline validation, metrics, grouping, and contact-sheet generation."""
+    """Run audited Stage 08B validation, unflagged-only visual metrics, and all-run computational analysis."""
     extract_dir = out_dir / "_extracted_results"
     results_root = safe_extract_results_zip(results_zip, extract_dir)
-    results_manifest, valid_runs, audit = validate_results_manifest(results_root, matrix_json)
+    results_manifest, audited_runs, audit = audit_and_classify_runs(results_root, matrix_json)
+
+    # Write separate audited manifest without touching original results_manifest.json
+    audited_manifest = {
+        "manifest_version": "1.0.0",
+        "stage": "08B",
+        "audit_summary": audit,
+        "model_id": results_manifest.get("model_id"),
+        "model_revision": results_manifest.get("model_revision"),
+        "model_load_time_s": results_manifest.get("model_load_time_s"),
+        "warmup_time_s": results_manifest.get("warmup_time_s"),
+        "hardware": results_manifest.get("hardware", {}),
+        "runs": audited_runs,
+    }
+    out_dir.mkdir(parents=True, exist_ok=True)
+    audited_manifest_path = out_dir / "audited_results_manifest.json"
+    audited_manifest_path.write_text(json.dumps(audited_manifest, indent=2), encoding="utf-8")
 
     matrix_data = json.loads(matrix_json.read_text(encoding="utf-8"))
     planned_by_id = {e["experiment_id"]: e for e in matrix_data["experiments"]}
     assets_by_id = {a["asset_id"]: a for a in matrix_data["assets"]}
+    audited_by_id = {r["experiment_id"]: r for r in audited_runs}
 
-    raw_rows: List[Dict[str, Any]] = []
-    valid_by_id: Dict[str, Dict[str, Any]] = {}
-
-    for rec in valid_runs:
+    # 1. Visual metrics ONLY for completed_unflagged runs
+    visual_rows: List[Dict[str, Any]] = []
+    unflagged_runs = [r for r in audited_runs if r["classification"] == "completed_unflagged"]
+    for rec in unflagged_runs:
         eid = rec["experiment_id"]
-        valid_by_id[eid] = rec
         planned = planned_by_id[eid]
         asset_info = assets_by_id[planned["asset_id"]]
         orig_path = _resolve_asset_path(asset_info["filename"])
@@ -369,84 +498,193 @@ def analyze_stage08b_bundle(
             tile_w=int(planned["tile_width"]),
             tile_h=int(planned["tile_height"]),
         )
-        row = {
-            "experiment_id": eid,
-            "asset_id": planned["asset_id"],
-            "denoising_strength": float(planned["denoising_strength"]),
-            "seed": int(planned["seed"]),
-            "input_width": int(planned["input_width"]),
-            "input_height": int(planned["input_height"]),
-            "inference_time_s": float(rec.get("inference_time_s", 0.0)),
-            "preprocess_time_s": float(rec.get("preprocess_time_s", 0.0)),
-            "postprocess_time_s": float(rec.get("postprocess_time_s", 0.0)),
-            "peak_vram_mb": float(rec.get("peak_vram_mb", 0.0)),
-            "output_size_bytes": int(rec.get("output_size_bytes", out_path.stat().st_size)),
-            **metrics,
-        }
-        raw_rows.append(row)
+        visual_rows.append(
+            {
+                "experiment_id": eid,
+                "asset_id": planned["asset_id"],
+                "denoising_strength": float(planned["denoising_strength"]),
+                "seed": int(planned["seed"]),
+                "input_width": int(planned["input_width"]),
+                "input_height": int(planned["input_height"]),
+                "alpha_restoration_enforced": True,
+                "output_size_bytes": int(rec.get("output_size_bytes", out_path.stat().st_size)),
+                **metrics,
+            }
+        )
 
-    # Group by (asset_id, denoising_strength) across seeds
-    grouped: Dict[str, Any] = {}
-    metric_keys = [
+    # 2. Computational metrics across ALL inference attempts (unflagged + safety_filtered)
+    comp_rows: List[Dict[str, Any]] = []
+    for rec in audited_runs:
+        if rec["classification"] not in ("completed_unflagged", "safety_filtered"):
+            continue
+        eid = rec["experiment_id"]
+        planned = planned_by_id[eid]
+        comp_rows.append(
+            {
+                "experiment_id": eid,
+                "asset_id": planned["asset_id"],
+                "classification": rec["classification"],
+                "denoising_strength": float(planned["denoising_strength"]),
+                "configured_steps": int(rec["configured_steps"]),
+                "actual_denoising_steps": int(rec["actual_denoising_steps"]),
+                "seed": int(planned["seed"]),
+                "preprocess_time_s": float(rec.get("preprocess_time_s", 0.0)),
+                "inference_time_s": float(rec.get("inference_time_s", 0.0)),
+                "postprocess_time_s": float(rec.get("postprocess_time_s", 0.0)),
+                "peak_vram_mb": float(rec.get("peak_vram_mb", 0.0)),
+                "output_size_bytes": int(rec.get("output_size_bytes", 0)),
+            }
+        )
+
+    # Grouped visual statistics with explicit sample counts & null for missing cells
+    visual_metric_keys = [
         "ssim",
         "ciede2000_opaque",
         "edge_preservation",
         "alpha_iou",
         "tile_boundary_l1_ratio",
-        "inference_time_s",
-        "peak_vram_mb",
         "output_size_bytes",
     ]
+    grouped_visual: Dict[str, Any] = {}
     for asset_id in assets_by_id:
-        grouped[asset_id] = {}
+        grouped_visual[asset_id] = {}
         for strength in [0.2, 0.4, 0.6]:
-            subset = [
+            cell_all = [
                 r
-                for r in raw_rows
+                for r in audited_runs
+                if r.get("asset_id") == asset_id
+                and abs(float(r.get("denoising_strength", -1.0)) - strength) < 1e-6
+            ]
+            cell_vis = [
+                r
+                for r in visual_rows
                 if r["asset_id"] == asset_id and abs(r["denoising_strength"] - strength) < 1e-6
             ]
-            if not subset:
-                continue
             key = f"strength_{strength:.1f}"
-            grouped[asset_id][key] = {
-                "seed_count": len(subset),
-                "all_alpha_exact_match": all(r["alpha_exact_match"] for r in subset),
-                **{mk: summarize_series([float(r[mk]) for r in subset]) for mk in metric_keys},
+            n_unflagged = len(cell_vis)
+            cell_entry: Dict[str, Any] = {
+                "n_total": len(cell_all),
+                "n_unflagged": n_unflagged,
+                "n_safety_filtered": sum(1 for r in cell_all if r["classification"] == "safety_filtered"),
+                "n_runtime_failed": sum(1 for r in cell_all if r["classification"] == "runtime_failed"),
+                "n_invalid_output": sum(1 for r in cell_all if r["classification"] == "invalid_output"),
+                "all_alpha_exact_match": (
+                    all(r["alpha_exact_match"] for r in cell_vis) if n_unflagged > 0 else None
+                ),
+            }
+            for mk in visual_metric_keys:
+                cell_entry[mk] = (
+                    summarize_series([float(r[mk]) for r in cell_vis]) if n_unflagged > 0 else None
+                )
+            grouped_visual[asset_id][key] = cell_entry
+
+    # Asset-level & strength-level summaries (unflagged only)
+    asset_totals: Dict[str, Any] = {}
+    for asset_id in assets_by_id:
+        a_all = [r for r in audited_runs if r.get("asset_id") == asset_id]
+        a_vis = [r for r in visual_rows if r["asset_id"] == asset_id]
+        asset_totals[asset_id] = {
+            "n_total": len(a_all),
+            "n_unflagged": len(a_vis),
+            "n_safety_filtered": sum(1 for r in a_all if r["classification"] == "safety_filtered"),
+            **{
+                mk: (summarize_series([float(r[mk]) for r in a_vis]) if a_vis else None)
+                for mk in visual_metric_keys
+            },
+        }
+
+    overall_visual_by_strength: Dict[str, Any] = {}
+    for strength in [0.2, 0.4, 0.6]:
+        s_all = [r for r in audited_runs if abs(float(r.get("denoising_strength", -1.0)) - strength) < 1e-6]
+        s_vis = [r for r in visual_rows if abs(r["denoising_strength"] - strength) < 1e-6]
+        overall_visual_by_strength[f"strength_{strength:.1f}"] = {
+            "n_total": len(s_all),
+            "n_unflagged": len(s_vis),
+            "n_safety_filtered": sum(1 for r in s_all if r["classification"] == "safety_filtered"),
+            **{
+                mk: (summarize_series([float(r[mk]) for r in s_vis]) if s_vis else None)
+                for mk in visual_metric_keys
+            },
+        }
+
+    # Computational summaries (all 36 attempts, split by classification & strength)
+    def _comp_summary(rows: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
+        if not rows:
+            return None
+        return {
+            "count": len(rows),
+            "inference_time_s": summarize_series([r["inference_time_s"] for r in rows]),
+            "total_inference_time_s": round(float(sum(r["inference_time_s"] for r in rows)), 4),
+            "preprocess_time_s": summarize_series([r["preprocess_time_s"] for r in rows]),
+            "postprocess_time_s": summarize_series([r["postprocess_time_s"] for r in rows]),
+            "peak_vram_mb": summarize_series([r["peak_vram_mb"] for r in rows]),
+        }
+
+    comp_by_strength: Dict[str, Any] = {}
+    for strength in [0.2, 0.4, 0.6]:
+        s_rows = [r for r in comp_rows if abs(r["denoising_strength"] - strength) < 1e-6]
+        if s_rows:
+            comp_by_strength[f"strength_{strength:.1f}"] = {
+                "configured_steps": s_rows[0]["configured_steps"],
+                "actual_denoising_steps": s_rows[0]["actual_denoising_steps"],
+                **_comp_summary(s_rows),
             }
 
-    overall_by_strength: Dict[str, Any] = {}
-    for strength in [0.2, 0.4, 0.6]:
-        subset = [r for r in raw_rows if abs(r["denoising_strength"] - strength) < 1e-6]
-        if subset:
-            overall_by_strength[f"strength_{strength:.1f}"] = {
-                "run_count": len(subset),
-                **{mk: summarize_series([float(r[mk]) for r in subset]) for mk in metric_keys},
-            }
+    computational_summary = {
+        "model_load_time_s": results_manifest.get("model_load_time_s"),
+        "warmup_time_s": results_manifest.get("warmup_time_s"),
+        "all_inference_attempts": _comp_summary(comp_rows),
+        "completed_unflagged": _comp_summary(
+            [r for r in comp_rows if r["classification"] == "completed_unflagged"]
+        ),
+        "safety_filtered": _comp_summary(
+            [r for r in comp_rows if r["classification"] == "safety_filtered"]
+        ),
+        "by_denoising_strength": comp_by_strength,
+    }
 
     contact_sheets = generate_contact_sheets(
         matrix_data=matrix_data,
         results_root=results_root,
-        valid_runs_by_id=valid_by_id,
+        audited_by_id=audited_by_id,
         out_dir=out_dir / "contact_sheets",
     )
-    hook_path = build_3d_terrain_render_manifest(valid_runs, out_dir / "renders_3d")
+    hook_path = build_3d_terrain_render_manifest(unflagged_runs, out_dir / "renders_3d")
 
+    balanced_dataset = audit["safety_filtered_count"] == 0 and audit["runtime_failed_count"] == 0 and audit["invalid_output_count"] == 0 and audit["missing_count"] == 0
     summary = {
         "stage": "08B",
         "environment": collect_environment_metadata(REPO_ROOT),
         "hardware": results_manifest.get("hardware", {}),
         "model_id": results_manifest.get("model_id"),
-        "model_load_time_s": results_manifest.get("model_load_time_s"),
-        "warmup_time_s": results_manifest.get("warmup_time_s"),
+        "balanced_dataset": balanced_dataset,
+        "dataset_balance_note": (
+            "Complete balanced 36-run dataset."
+            if balanced_dataset
+            else (
+                f"Unbalanced partial visual dataset: {audit['completed_unflagged_count']}/{audit['total_planned']} "
+                f"unflagged outputs and {audit['safety_filtered_count']} safety-filtered black replacement outputs. "
+                "Visual metrics exclude filtered runs; missing cells are recorded as null."
+            )
+        ),
         "audit": audit,
-        "grouped_by_asset_and_strength": grouped,
-        "overall_by_strength": overall_by_strength,
+        "computational_analysis": computational_summary,
+        "grouped_by_asset_and_strength": grouped_visual,
+        "asset_totals": asset_totals,
+        "overall_visual_by_strength": overall_visual_by_strength,
         "contact_sheets": contact_sheets,
         "terrain_3d_render_hook": str(hook_path),
+        "audited_manifest_path": str(audited_manifest_path),
     }
 
-    written = write_csv_and_json(out_dir, "stage08b_diffusion_metrics", raw_rows, summary)
-    return {"written": written, "audit": audit, "summary": summary}
+    written_visual = write_csv_and_json(out_dir, "stage08b_diffusion_metrics", visual_rows, summary)
+    written_comp = write_csv_and_json(out_dir, "stage08b_computational", comp_rows, computational_summary)
+    return {
+        "written": {**written_visual, "computational_csv": written_comp["raw_csv"], "computational_json": written_comp["summary_json"]},
+        "audit": audit,
+        "summary": summary,
+        "audited_manifest": audited_manifest,
+    }
 
 
 def main() -> None:
@@ -467,7 +705,7 @@ def main() -> None:
         "--out-dir",
         type=Path,
         default=REPO_ROOT / "research" / "results" / "stage08b",
-        help="Output directory for CSV, JSON summary, and contact sheets.",
+        help="Output directory for audited manifest, CSV/JSON summaries, and contact sheets.",
     )
     args = parser.parse_args()
     result = analyze_stage08b_bundle(args.results_zip, args.matrix_json, args.out_dir)

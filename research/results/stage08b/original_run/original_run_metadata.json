@@ -1,0 +1,13 @@
+{
+  "archive_filename": "stage08b_diffusion_results.zip",
+  "archive_sha256": "310f46bf89eb7673465af724e6f189908b38041c922b2ee437a8c61ecc4f8d14",
+  "archive_size_bytes": 87267,
+  "unpacked_dir": "research/results/stage08b/original_run/unpacked",
+  "total_runs": 36,
+  "completed_unflagged_count": 17,
+  "safety_filtered_count": 19,
+  "runtime_failed_count": 0,
+  "invalid_output_count": 0,
+  "safety_filter_evidence": "Historical safety-filter classification is supported by Google Colab console NSFW safety-checker warnings during batch execution and verified all-zero RGB pixel arrays (rgb_max == 0) in all 19 flagged outputs.",
+  "notes": "Immutable archive of the first genuine Stage 08B 36-run Google Colab Tesla T4 experiment. Do not modify or overwrite."
+}

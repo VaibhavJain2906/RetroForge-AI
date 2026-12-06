@@ -50,6 +50,10 @@ def test_benchmark_notebook_json_ast_and_protocol():
     assert "torch.cuda.synchronize()" in joined
     assert "load_existing_runs" in joined
     assert "WARMUP_TIME_S" in joined
+    assert "nsfw_content_detected" in joined
+    assert "actual_denoising_steps" in joined
+    assert "SCHEDULER_CONFIG" in joined
+    assert "DEPENDENCY_VERSIONS" in joined
     assert "except Exception as exc:" in joined
 
 
@@ -160,8 +164,34 @@ def test_offline_analysis_pipeline_with_synthetic_fixture(tmp_path: Path):
             }
         )
 
-    # Add one failed run to test missing/failed tracking
-    failed_exp = matrix["experiments"][6]
+    # Add one black safety-filtered run (rgb_max == 0) and one runtime_failed run
+    filtered_exp = matrix["experiments"][6]
+    filtered_rel = f"outputs/{filtered_exp['experiment_id']}.png"
+    filtered_path = synth_dir / filtered_rel
+    src_filtered = _resolve_asset_path(assets_by_id[filtered_exp["asset_id"]]["filename"])
+    with Image.open(src_filtered) as im:
+        black_rgba = np.zeros((im.height, im.width, 4), dtype=np.uint8)
+        black_rgba[:, :, 3] = np.array(im.convert("RGBA"))[:, :, 3]
+        Image.fromarray(black_rgba, mode="RGBA").save(filtered_path)
+    runs.append(
+        {
+            "experiment_id": filtered_exp["experiment_id"],
+            "asset_id": filtered_exp["asset_id"],
+            "input_sha256": filtered_exp["input_sha256"],
+            "denoising_strength": filtered_exp["denoising_strength"],
+            "seed": filtered_exp["seed"],
+            "status": "completed",
+            "output_rel_path": filtered_rel,
+            "output_sha256": hashlib.sha256(filtered_path.read_bytes()).hexdigest(),
+            "output_size_bytes": filtered_path.stat().st_size,
+            "inference_time_s": 4.5,
+            "preprocess_time_s": 0.02,
+            "postprocess_time_s": 0.02,
+            "peak_vram_mb": 2150.0,
+        }
+    )
+
+    failed_exp = matrix["experiments"][7]
     runs.append(
         {
             "experiment_id": failed_exp["experiment_id"],
@@ -194,11 +224,21 @@ def test_offline_analysis_pipeline_with_synthetic_fixture(tmp_path: Path):
     analysis_out = tmp_path / "analysis_out"
     res = analyze_stage08b_bundle(result_zip, MATRIX_JSON_PATH, analysis_out)
 
-    assert res["audit"]["completed_verified"] == 6
-    assert res["audit"]["failed_count"] == 1
-    assert res["audit"]["missing_count"] == 29
+    assert res["audit"]["completed_unflagged_count"] == 6
+    assert res["audit"]["safety_filtered_count"] == 1
+    assert res["audit"]["runtime_failed_count"] == 1
+    assert res["audit"]["missing_count"] == 28
+    assert res["summary"]["balanced_dataset"] is False
+    # Computational analysis covers all 7 inference attempts (6 unflagged + 1 safety-filtered)
+    assert res["summary"]["computational_analysis"]["all_inference_attempts"]["count"] == 7
+    assert res["summary"]["computational_analysis"]["safety_filtered"]["count"] == 1
+    # Unobserved asset/strength cell must be None (null), never 0
+    assert res["summary"]["grouped_by_asset_and_strength"]["env_stone_crypt_16x16"]["strength_0.2"]["ssim"] is None
     assert Path(res["written"]["raw_csv"]).exists()
     assert Path(res["written"]["raw_json"]).exists()
     assert Path(res["written"]["summary_json"]).exists()
-    assert len(res["summary"]["contact_sheets"]) == 3
+    assert Path(res["written"]["computational_csv"]).exists()
+    assert Path(res["written"]["computational_json"]).exists()
+    assert Path(res["summary"]["audited_manifest_path"]).exists()
+    assert len(res["summary"]["contact_sheets"]) == 12
     assert Path(res["summary"]["terrain_3d_render_hook"]).exists()
