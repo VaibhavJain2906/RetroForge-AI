@@ -1,0 +1,160 @@
+{
+  "benchmark": "rq5_preliminary_chest_simplification",
+  "note": "Single-object preliminary study on genuine TripoSR treasure chest; surface distance is relative to original TripoSR output, not ground-truth 3D.",
+  "sampling_method": "area_weighted_uniform_triangle",
+  "sample_count": 5000,
+  "seed": 42,
+  "warmup_runs": 1,
+  "measured_runs": 5,
+  "environment": {
+    "timestamp_utc": "2026-12-06T09:50:26.939945+00:00",
+    "os": "macOS-26.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "processor": "arm",
+    "python_version": "3.10.9",
+    "git_revision": "62ba880",
+    "dependencies": {
+      "numpy": "2.2.6",
+      "PIL": "12.3.0",
+      "fastapi": "0.162.5",
+      "pydantic": "2.14.4",
+      "fast_simplification": "0.2.0"
+    }
+  },
+  "results": {
+    "original": {
+      "achieved_triangles": 127744,
+      "achieved_vertices": 63874,
+      "file_size_bytes": 2555904,
+      "runtime_ms": {
+        "mean": 0.0,
+        "median": 0.0,
+        "std": 0.0,
+        "min": 0.0,
+        "max": 0.0
+      },
+      "bbox_deviation": 0.0,
+      "surface_distance": {
+        "mean_a_to_b": 0.0,
+        "mean_b_to_a": 0.0,
+        "bidirectional_chamfer": 0.0,
+        "hausdorff_approx": 0.0,
+        "sample_count": 5000,
+        "seed": 42
+      },
+      "has_vertex_colors": true,
+      "has_normals": false,
+      "triangle_reduction_pct": 0.0,
+      "size_reduction_pct": 0.0,
+      "output_sha256": "07719be660ffcfbb7caf760f53ce3ac923f366742997b4e78fb820a2768dd488"
+    },
+    "render_ready": {
+      "achieved_triangles": 127744,
+      "achieved_vertices": 63874,
+      "file_size_bytes": 3322500,
+      "runtime_ms": {
+        "mean": 18.288,
+        "median": 18.3,
+        "std": 0.1352,
+        "min": 18.13,
+        "max": 18.46
+      },
+      "bbox_deviation": 0.0,
+      "surface_distance": {
+        "mean_a_to_b": 0.009574,
+        "mean_b_to_a": 0.009614,
+        "bidirectional_chamfer": 0.009594,
+        "hausdorff_approx": 0.032618,
+        "sample_count": 5000,
+        "seed": 42,
+        "scale_diagonal": 1.58952
+      },
+      "has_vertex_colors": true,
+      "has_normals": true,
+      "triangle_reduction_pct": 0.0,
+      "size_reduction_pct": -29.9931,
+      "output_sha256": "55123c1a85c6b4f2d3c13d1a0ec47d62b95e104a08e21abfbdb348c2ddc676fd"
+    },
+    "lod_10000": {
+      "achieved_triangles": 10000,
+      "achieved_vertices": 5002,
+      "file_size_bytes": 261140,
+      "runtime_ms": {
+        "mean": 702.004,
+        "median": 702.89,
+        "std": 2.8373,
+        "min": 698.26,
+        "max": 704.6
+      },
+      "bbox_deviation": 0.002051,
+      "surface_distance": {
+        "mean_a_to_b": 0.009697,
+        "mean_b_to_a": 0.009632,
+        "bidirectional_chamfer": 0.009665,
+        "hausdorff_approx": 0.02993,
+        "sample_count": 5000,
+        "seed": 42,
+        "scale_diagonal": 1.58952
+      },
+      "has_vertex_colors": true,
+      "has_normals": true,
+      "triangle_reduction_pct": 92.1718,
+      "size_reduction_pct": 89.7829,
+      "output_sha256": "9f0a4cadb9b832e4e0037ed8ae128ca982ab477acfb043baa1f97afdc938b6c9"
+    },
+    "lod_5000": {
+      "achieved_triangles": 5000,
+      "achieved_vertices": 2502,
+      "file_size_bytes": 131136,
+      "runtime_ms": {
+        "mean": 372.432,
+        "median": 372.25,
+        "std": 0.846,
+        "min": 371.54,
+        "max": 373.62
+      },
+      "bbox_deviation": 0.001873,
+      "surface_distance": {
+        "mean_a_to_b": 0.009525,
+        "mean_b_to_a": 0.00955,
+        "bidirectional_chamfer": 0.009538,
+        "hausdorff_approx": 0.030687,
+        "sample_count": 5000,
+        "seed": 42,
+        "scale_diagonal": 1.58952
+      },
+      "has_vertex_colors": true,
+      "has_normals": true,
+      "triangle_reduction_pct": 96.0859,
+      "size_reduction_pct": 94.8693,
+      "output_sha256": "7e63e65f7b565378d962e2ca762a1e7711a58eda197105256509bc5bd17c2650"
+    },
+    "lod_1000": {
+      "achieved_triangles": 1000,
+      "achieved_vertices": 502,
+      "file_size_bytes": 27128,
+      "runtime_ms": {
+        "mean": 109.894,
+        "median": 109.74,
+        "std": 0.5417,
+        "min": 109.2,
+        "max": 110.52
+      },
+      "bbox_deviation": 0.001725,
+      "surface_distance": {
+        "mean_a_to_b": 0.009677,
+        "mean_b_to_a": 0.009527,
+        "bidirectional_chamfer": 0.009602,
+        "hausdorff_approx": 0.032012,
+        "sample_count": 5000,
+        "seed": 42,
+        "scale_diagonal": 1.58952
+      },
+      "has_vertex_colors": true,
+      "has_normals": true,
+      "triangle_reduction_pct": 99.2172,
+      "size_reduction_pct": 98.9386,
+      "output_sha256": "b0954857fb4b4ac74c79f409797a9e79326b8397661d86ab056ddec3f64a0cae"
+    }
+  }
+}

@@ -1,0 +1,119 @@
+{
+  "manifest_version": "1.0.0",
+  "stage": "08A",
+  "created_at": "2026-12-06",
+  "license": "MIT",
+  "environments": [
+    {
+      "asset_id": "env_crypt_6x5",
+      "name": "Original 6x5 Crypt",
+      "map_path": "sample_assets/crypt_dungeon_6x5.json",
+      "map_sha256": "614b549c6e303c9af104f010b66b4bd3d85b5640a8d61f21894fd56631c7488f",
+      "tileset_path": "sample_assets/crypt_tileset_32x32.png",
+      "tileset_sha256": "05b762343fad5c2e96bf67b25fa113aa25044fb04b6df4faa60677bc91ab2095",
+      "map_dimensions": "6x5",
+      "layers": 2,
+      "tileset_dimensions": "32x32",
+      "complexity": "Low (regression baseline, asymmetric 2-layer dungeon)",
+      "intended_use": "RQ1 procedural benchmark, regression baseline",
+      "category": "research_input"
+    },
+    {
+      "asset_id": "env_stone_crypt_16x16",
+      "name": "Stone Crypt 16x16",
+      "map_path": "sample_assets/environments/stone_crypt_16x16.json",
+      "map_sha256": "d43ad367bbf14d2910fe96c6b572f64fe8894a1d4607bb802a06b733363d314b",
+      "tileset_path": "sample_assets/environments/stone_crypt_tileset_64x64.png",
+      "tileset_sha256": "81e51d4431cd671b8a232d13fdb5dab7b422a0c6f3ae6bd3d0f683fe639a98d8",
+      "map_dimensions": "16x16",
+      "layers": 2,
+      "tileset_dimensions": "64x64",
+      "complexity": "Medium (4 rooms, corridors, 4 interior pillars)",
+      "intended_use": "RQ1, RQ2, RQ3 multi-room dungeon evaluation",
+      "category": "research_input"
+    },
+    {
+      "asset_id": "env_forest_village_24x24",
+      "name": "Forest Village 24x24",
+      "map_path": "sample_assets/environments/forest_village_24x24.json",
+      "map_sha256": "9ab0a5f2cbe35b0197341740f46384a4fc7ca9142fe02748b0925211961828e9",
+      "tileset_path": "sample_assets/environments/forest_village_tileset_64x64.png",
+      "tileset_sha256": "3d8c42c7762c40c31fcf249108dbf43c302e5650eb0b0d692c4989c0c4808812",
+      "map_dimensions": "24x24",
+      "layers": 2,
+      "tileset_dimensions": "64x64",
+      "complexity": "High (576 cells, grass/paths/water/cottages/hedges)",
+      "intended_use": "RQ1 scaling benchmark, RQ2 outdoor palette evaluation",
+      "category": "research_input"
+    },
+    {
+      "asset_id": "env_retro_ruins_16x16",
+      "name": "Retro Ruins 16x16",
+      "map_path": "sample_assets/environments/retro_ruins_16x16.json",
+      "map_sha256": "17ef6157c3c2a8eba8ae6b54e576cbf006c2d57e15da4e61eb0bc62f1e78142e",
+      "tileset_path": "sample_assets/environments/retro_ruins_tileset_64x64.png",
+      "tileset_sha256": "d5faa6ae935eb73feae2f5b827cec287bdd984194fed508fd7dfef756821e152",
+      "map_dimensions": "16x16",
+      "layers": 3,
+      "tileset_dimensions": "64x64",
+      "complexity": "Medium-High (3 elevation layers: ground, platforms, pillars)",
+      "intended_use": "RQ1 multi-layer culling benchmark, RQ3 elevation relief",
+      "category": "research_input"
+    }
+  ],
+  "props": [
+    {
+      "asset_id": "prop_treasure_chest",
+      "name": "Treasure Chest Sprite",
+      "path": "sample_assets/props/treasure_chest_24x24.png",
+      "sha256": "04f33aeccd782f80a1a1dc0ae3f57176d1b4c378a16ae5fa216dd9d38880c515",
+      "dimensions": "24x24 RGBA",
+      "category": "Treasure chest",
+      "complexity": "Low-Medium (compact boxy silhouette, gold band & lock)",
+      "intended_use": "RQ4 & RQ5 preliminary prop reconstruction & simplification",
+      "dataset_role": "research_input"
+    },
+    {
+      "asset_id": "prop_stone_pillar",
+      "name": "Stone Pillar Sprite",
+      "path": "sample_assets/props/stone_pillar_16x32.png",
+      "sha256": "a953aa040331c7adcbbd645fc6383da106f6940b67e612b5f0b024aa60452ecc",
+      "dimensions": "16x32 RGBA",
+      "category": "Pillar",
+      "complexity": "Medium (tall vertical column, capital/base, moss)",
+      "intended_use": "RQ4 & RQ5 Stage 08B GPU batch evaluation",
+      "dataset_role": "research_input"
+    },
+    {
+      "asset_id": "prop_pine_tree",
+      "name": "Pine Tree Sprite",
+      "path": "sample_assets/props/pine_tree_32x32.png",
+      "sha256": "f53b4c09f6a88e74fcd911494fe4b00a1fc97b495ba35176b00cf595618b67fe",
+      "dimensions": "32x32 RGBA",
+      "category": "Tree",
+      "complexity": "High (multi-tiered foliage, concave silhouette)",
+      "intended_use": "RQ4 & RQ5 Stage 08B GPU batch evaluation",
+      "dataset_role": "research_input"
+    }
+  ],
+  "development_fixtures": [
+    {
+      "asset_id": "dev_sample_stage05_bundle",
+      "path": "sample_assets/sample_stage05.rfjob.zip",
+      "dataset_role": "development_fixture",
+      "note": "CI/CD bundle security & reassociation test fixture; excluded from research tables"
+    },
+    {
+      "asset_id": "dev_sample_stage06a_bundle",
+      "path": "sample_assets/sample_stage06a_depth_bundle.zip",
+      "dataset_role": "development_fixture",
+      "note": "CI/CD depth import test fixture; excluded from research tables"
+    },
+    {
+      "asset_id": "dev_tampered_stage06a_bundle",
+      "path": "sample_assets/tampered_stage06a_bundle.zip",
+      "dataset_role": "development_fixture",
+      "note": "Negative security test fixture (SHA-256 tamper rejection)"
+    }
+  ]
+}

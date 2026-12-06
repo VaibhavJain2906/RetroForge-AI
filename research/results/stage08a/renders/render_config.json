@@ -1,0 +1,113 @@
+{
+  "resolution": [
+    640,
+    640
+  ],
+  "fov_deg": 45,
+  "tone_mapping": "ACESFilmicToneMapping",
+  "exposure": 1.15,
+  "background_hex": "#060913",
+  "canonical_quaternion_xyzw": [
+    -0.5,
+    -0.5,
+    -0.5,
+    0.5
+  ],
+  "lights": {
+    "hemisphere": {
+      "sky": "#ffffff",
+      "ground": "#334155",
+      "intensity": 1.2
+    },
+    "key": {
+      "color": "#fff5eb",
+      "intensity": 1.8,
+      "position": [
+        5,
+        8,
+        5
+      ]
+    },
+    "fill": {
+      "color": "#dbeafe",
+      "intensity": 1.0,
+      "position": [
+        -5,
+        4,
+        -5
+      ]
+    }
+  },
+  "views": {
+    "front": {
+      "position": [
+        0.0,
+        0.5,
+        2.2
+      ],
+      "target": [
+        0.0,
+        0.5,
+        0.0
+      ]
+    },
+    "side": {
+      "position": [
+        2.2,
+        0.5,
+        0.0
+      ],
+      "target": [
+        0.0,
+        0.5,
+        0.0
+      ]
+    },
+    "top": {
+      "position": [
+        0.0,
+        2.5,
+        0.001
+      ],
+      "target": [
+        0.0,
+        0.5,
+        0.0
+      ]
+    },
+    "iso": {
+      "position": [
+        1.6,
+        1.35,
+        1.6
+      ],
+      "target": [
+        0.0,
+        0.45,
+        0.0
+      ]
+    }
+  },
+  "variants": [
+    [
+      "original",
+      "/api/props/proj_c75d3c5b/prop_chest_sample/mesh"
+    ],
+    [
+      "render_ready",
+      "/api/props/proj_c75d3c5b/prop_chest_sample/variants/render_ready/mesh"
+    ],
+    [
+      "lod_10000",
+      "/api/props/proj_c75d3c5b/prop_chest_sample/variants/lod_10000/mesh"
+    ],
+    [
+      "lod_5000",
+      "/api/props/proj_c75d3c5b/prop_chest_sample/variants/lod_5000/mesh"
+    ],
+    [
+      "lod_1000",
+      "/api/props/proj_c75d3c5b/prop_chest_sample/variants/lod_1000/mesh"
+    ]
+  ]
+}
