@@ -1,0 +1,667 @@
+import hashlib
+import io
+import json
+import shutil
+import uuid
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
+from fastapi.responses import FileResponse, Response
+from PIL import Image
+
+from app.config import settings
+from app.core.mesh_validator import GLBMeshValidator
+from app.core.prop_preprocessing import preprocess_prop_image
+from app.core.providers.colab_prop_provider import ColabPropProvider, PropSecurityError
+from app.core.scene_composer import compose_complete_scene_glb
+from app.database import get_db
+from app.schemas.props import (
+    ExportPropBundleRequest,
+    ImportPropBundleResponse,
+    PropCategory,
+    PropCropRequest,
+    PropInstanceCreate,
+    PropInstanceRecord,
+    PropInstanceUpdate,
+    PropMeshStats,
+    PropPreprocessingConfig,
+    PropProviderAvailability,
+    PropRecord,
+    PropRenameRequest,
+)
+
+router = APIRouter(prefix="/props", tags=["props"])
+prop_provider = ColabPropProvider()
+
+PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
+MAX_PROP_UPLOAD_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def _row_to_prop_record(row: Any) -> PropRecord:
+    pid = row["project_id"]
+    prop_id = row["id"]
+    prep = PropPreprocessingConfig.model_validate(json.loads(row["preprocessing_json"] or "{}"))
+    stats = PropMeshStats.model_validate(json.loads(row["geometry_stats_json"] or "{}"))
+    mesh_exists = bool(row["mesh_path"]) and Path(row["mesh_path"]).exists()
+    prev_exists = bool(row["preview_path"]) and Path(row["preview_path"]).exists()
+    return PropRecord(
+        id=prop_id,
+        project_id=pid,
+        name=row["name"],
+        category=row["category"],
+        source_type=row["source_type"],
+        source_image_url=f"/api/props/{pid}/{prop_id}/source-image",
+        source_image_sha256=row["source_image_sha256"],
+        preprocessing=prep,
+        model_id=row["model_id"] or "",
+        job_id=row["job_id"] or "",
+        mesh_url=f"/api/props/{pid}/{prop_id}/mesh" if mesh_exists else None,
+        preview_url=f"/api/props/{pid}/{prop_id}/preview" if prev_exists else None,
+        geometry_stats=stats,
+        provenance=row["provenance"],
+        availability_status=row["availability_status"],
+        created_at=str(row["created_at"] or ""),
+    )
+
+
+def _row_to_instance_record(row: Any) -> PropInstanceRecord:
+    return PropInstanceRecord(
+        id=row["id"],
+        project_id=row["project_id"],
+        prop_id=row["prop_id"],
+        label=row["label"] or "",
+        pos_x=float(row["pos_x"]),
+        pos_y=float(row["pos_y"]),
+        pos_z=float(row["pos_z"]),
+        rot_x=float(row["rot_x"]),
+        rot_y=float(row["rot_y"]),
+        rot_z=float(row["rot_z"]),
+        scale_x=float(row["scale_x"]),
+        scale_y=float(row["scale_y"]),
+        scale_z=float(row["scale_z"]),
+        grid_x=row["grid_x"],
+        grid_y=row["grid_y"],
+        ground_aligned=bool(row["ground_aligned"]),
+        created_at=str(row["created_at"] or ""),
+    )
+
+
+@router.get("/providers", response_model=List[PropProviderAvailability])
+def list_prop_providers():
+    """Returns available single-image 3D prop reconstruction providers."""
+    return [
+        PropProviderAvailability(**prop_provider.availability()),
+        PropProviderAvailability(
+            id="local_triposr",
+            name="Local TripoSR GPU Inference",
+            available=False,
+            description="Requires local NVIDIA CUDA GPU (>= 6 GB VRAM) and TripoSR weights.",
+            provenance="ai_reconstructed_prop",
+            model_id="stabilityai/TripoSR",
+            license="MIT",
+            gpu_model=None,
+            reason="No local CUDA GPU or TripoSR checkpoint installed. Use Google Colab .rfpjob.zip workflow.",
+        ),
+    ]
+
+
+@router.post("/{project_id}/upload", response_model=PropRecord)
+async def upload_prop_image(
+    project_id: str,
+    file: UploadFile = File(...),
+    name: str = Form("Unnamed Prop"),
+    category: PropCategory = Form("Other"),
+    preserve_transparency: bool = Form(True),
+    center_object: bool = Form(True),
+    padding_px: int = Form(8),
+    preserve_aspect_ratio: bool = Form(True),
+    upscale_factor: int = Form(4),
+    remove_background: bool = Form(False),
+):
+    conn = get_db()
+    proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+    if not proj:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    raw = await file.read()
+    if not raw or len(raw) > MAX_PROP_UPLOAD_BYTES:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Empty or oversized prop image (max 10 MB).")
+    if not raw.startswith(PNG_MAGIC):
+        conn.close()
+        raise HTTPException(status_code=400, detail="Invalid PNG signature: only PNG files are accepted.")
+
+    try:
+        img = Image.open(io.BytesIO(raw))
+        img.verify()
+        img = Image.open(io.BytesIO(raw))
+        if img.width < 4 or img.height < 4 or img.width > 2048 or img.height > 2048:
+            raise ValueError("Prop image dimensions must be between 4x4 and 2048x2048.")
+    except Exception as e:
+        conn.close()
+        raise HTTPException(status_code=400, detail=f"Corrupt or unsupported PNG image: {e}")
+
+    cfg = PropPreprocessingConfig(
+        preserve_transparency=preserve_transparency,
+        center_object=center_object,
+        padding_px=max(0, min(128, padding_px)),
+        preserve_aspect_ratio=preserve_aspect_ratio,
+        upscale_factor=max(1, min(16, upscale_factor)),
+        remove_background=remove_background,
+    )
+    processed_img, updated_cfg = preprocess_prop_image(img, cfg)
+
+    prop_id = f"prop_{uuid.uuid4().hex[:8]}"
+    prop_dir = settings.STORAGE_DIR / "projects" / project_id / "props" / prop_id
+    prop_dir.mkdir(parents=True, exist_ok=True)
+    src_path = prop_dir / "source_preprocessed.png"
+
+    buf = io.BytesIO()
+    processed_img.save(buf, format="PNG")
+    png_bytes = buf.getvalue()
+    src_path.write_bytes(png_bytes)
+    sha256_hex = hashlib.sha256(png_bytes).hexdigest()
+
+    conn.execute(
+        """
+        INSERT INTO props (
+            id, project_id, name, category, source_type, source_image_path,
+            source_image_sha256, preprocessing_json, provenance, availability_status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            prop_id,
+            project_id,
+            name.strip() or "Unnamed Prop",
+            category,
+            "uploaded_png",
+            str(src_path),
+            sha256_hex,
+            updated_cfg.model_dump_json(),
+            "pending_reconstruction",
+            "pending",
+        ),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM props WHERE id = ?", (prop_id,)).fetchone()
+    conn.close()
+    return _row_to_prop_record(row)
+
+
+@router.post("/{project_id}/crop-from-tileset", response_model=PropRecord)
+def crop_prop_from_tileset(project_id: str, req: PropCropRequest):
+    conn = get_db()
+    proj = conn.execute("SELECT id FROM projects WHERE id = ?", (project_id,)).fetchone()
+    if not proj:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    if req.source_kind == "ai_enhanced_tileset":
+        src_file = settings.STORAGE_DIR / "projects" / project_id / "ai_enhanced_tileset.png"
+        source_type = "diffusion_tileset_crop"
+    else:
+        ts_row = conn.execute("SELECT filepath FROM tilesets WHERE project_id = ?", (project_id,)).fetchone()
+        if not ts_row or not Path(ts_row["filepath"]).exists():
+            conn.close()
+            raise HTTPException(status_code=400, detail="Project has no uploaded tileset.")
+        src_file = Path(ts_row["filepath"])
+        source_type = "tileset_crop"
+
+    if not src_file.exists():
+        conn.close()
+        raise HTTPException(status_code=400, detail=f"Source texture '{req.source_kind}' not found.")
+
+    base_img = Image.open(src_file).convert("RGBA")
+    if req.x + req.width > base_img.width or req.y + req.height > base_img.height:
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"Crop box ({req.x},{req.y},{req.width},{req.height}) exceeds image bounds ({base_img.width}x{base_img.height}).",
+        )
+
+    cropped = base_img.crop((req.x, req.y, req.x + req.width, req.y + req.height))
+    cfg = PropPreprocessingConfig(
+        preserve_transparency=req.preserve_transparency,
+        center_object=req.center_object,
+        padding_px=req.padding_px,
+        preserve_aspect_ratio=req.preserve_aspect_ratio,
+        upscale_factor=req.upscale_factor,
+        remove_background=req.remove_background,
+    )
+    processed_img, updated_cfg = preprocess_prop_image(cropped, cfg)
+    updated_cfg.operations_applied.insert(0, f"tileset_crop({req.source_kind}:{req.x},{req.y},{req.width}x{req.height})")
+
+    prop_id = f"prop_{uuid.uuid4().hex[:8]}"
+    prop_dir = settings.STORAGE_DIR / "projects" / project_id / "props" / prop_id
+    prop_dir.mkdir(parents=True, exist_ok=True)
+    src_path = prop_dir / "source_preprocessed.png"
+
+    buf = io.BytesIO()
+    processed_img.save(buf, format="PNG")
+    png_bytes = buf.getvalue()
+    src_path.write_bytes(png_bytes)
+    sha256_hex = hashlib.sha256(png_bytes).hexdigest()
+
+    conn.execute(
+        """
+        INSERT INTO props (
+            id, project_id, name, category, source_type, source_image_path,
+            source_image_sha256, preprocessing_json, provenance, availability_status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            prop_id,
+            project_id,
+            req.name.strip() or "Cropped Prop",
+            req.category,
+            source_type,
+            str(src_path),
+            sha256_hex,
+            updated_cfg.model_dump_json(),
+            "pending_reconstruction",
+            "pending",
+        ),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM props WHERE id = ?", (prop_id,)).fetchone()
+    conn.close()
+    return _row_to_prop_record(row)
+
+
+@router.get("/{project_id}", response_model=List[PropRecord])
+def list_project_props(project_id: str):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM props WHERE project_id = ? ORDER BY created_at DESC", (project_id,)
+    ).fetchall()
+    conn.close()
+    return [_row_to_prop_record(r) for r in rows]
+
+
+@router.get("/{project_id}/{prop_id}/source-image")
+def get_prop_source_image(project_id: str, prop_id: str):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT source_image_path FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    conn.close()
+    if not row or not Path(row["source_image_path"]).exists():
+        raise HTTPException(status_code=404, detail="Prop source image not found")
+    return FileResponse(row["source_image_path"], media_type="image/png")
+
+
+@router.get("/{project_id}/{prop_id}/mesh")
+def get_prop_mesh(project_id: str, prop_id: str):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT mesh_path FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    conn.close()
+    if not row or not row["mesh_path"] or not Path(row["mesh_path"]).exists():
+        raise HTTPException(status_code=404, detail="Reconstructed prop mesh not found")
+    return FileResponse(
+        row["mesh_path"],
+        media_type="model/gltf-binary",
+        filename=f"{prop_id}.glb",
+    )
+
+
+@router.get("/{project_id}/{prop_id}/preview")
+def get_prop_preview(project_id: str, prop_id: str):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT preview_path FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    conn.close()
+    if not row or not row["preview_path"] or not Path(row["preview_path"]).exists():
+        raise HTTPException(status_code=404, detail="Prop preview not found")
+    return FileResponse(row["preview_path"], media_type="image/png")
+
+
+@router.patch("/{project_id}/{prop_id}", response_model=PropRecord)
+def rename_prop(project_id: str, prop_id: str, req: PropRenameRequest):
+    conn = get_db()
+    cur = conn.execute(
+        "UPDATE props SET name = ? WHERE id = ? AND project_id = ?",
+        (req.name.strip(), prop_id, project_id),
+    )
+    conn.commit()
+    if cur.rowcount == 0:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop not found")
+    row = conn.execute("SELECT * FROM props WHERE id = ?", (prop_id,)).fetchone()
+    conn.close()
+    return _row_to_prop_record(row)
+
+
+@router.delete("/{project_id}/{prop_id}")
+def delete_prop(project_id: str, prop_id: str):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT id FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop not found")
+    conn.execute("DELETE FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id))
+    conn.commit()
+    conn.close()
+
+    prop_dir = settings.STORAGE_DIR / "projects" / project_id / "props" / prop_id
+    if prop_dir.exists():
+        shutil.rmtree(prop_dir, ignore_errors=True)
+    return {"deleted": True, "prop_id": prop_id}
+
+
+@router.post("/{project_id}/{prop_id}/export-bundle")
+def export_prop_bundle(project_id: str, prop_id: str, req: ExportPropBundleRequest):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    if not row or not Path(row["source_image_path"]).exists():
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop asset or source image not found")
+
+    if not prop_provider.validate_request(req.model_dump()):
+        conn.close()
+        raise HTTPException(status_code=400, detail="Invalid reconstruction parameters")
+
+    img = Image.open(row["source_image_path"])
+    img.load()
+    prep_cfg = json.loads(row["preprocessing_json"] or "{}")
+
+    job_id, zip_bytes = prop_provider.prepare_job(
+        project_id=project_id,
+        prop_id=prop_id,
+        params=req.model_dump(),
+        prop_img=img,
+        prop_filename=f"{prop_id}_input.png",
+        source_type=row["source_type"],
+        preprocessing_cfg=prep_cfg,
+    )
+
+    conn.execute(
+        """
+        INSERT INTO generation_jobs (id, project_id, mode, status, progress, stage, params_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (job_id, project_id, "prop_reconstruction", "exported_bundle", 0.5, "awaiting_colab_prop_worker", req.model_dump_json()),
+    )
+    conn.commit()
+    conn.close()
+
+    return Response(
+        content=zip_bytes,
+        media_type="application/zip",
+        headers={
+            "Content-Disposition": f'attachment; filename="{job_id}.rfpjob.zip"',
+            "X-Prop-Job-Id": job_id,
+        },
+    )
+
+
+@router.post("/{project_id}/{prop_id}/import-bundle", response_model=ImportPropBundleResponse)
+async def import_prop_bundle(
+    project_id: str,
+    prop_id: str,
+    file: UploadFile = File(...),
+    expected_job_id: Optional[str] = Form(None),
+):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT id FROM props WHERE id = ? AND project_id = ?", (prop_id, project_id)
+    ).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop not found")
+
+    bundle_bytes = await file.read()
+    try:
+        res = prop_provider.import_results(
+            project_id=project_id,
+            prop_id=prop_id,
+            bundle_bytes=bundle_bytes,
+            expected_job_id=expected_job_id,
+        )
+    except PropSecurityError as e:
+        conn.close()
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        conn.close()
+        raise HTTPException(status_code=500, detail=f"Failed to import prop bundle: {e}")
+
+    stats: PropMeshStats = res["geometry_stats"]
+    conn.execute(
+        """
+        UPDATE props SET
+            model_id = ?,
+            job_id = ?,
+            mesh_path = ?,
+            preview_path = ?,
+            geometry_stats_json = ?,
+            provenance = ?,
+            availability_status = 'ready'
+        WHERE id = ? AND project_id = ?
+        """,
+        (
+            res["model_id"],
+            res["job_id"],
+            res["mesh_path"],
+            res["preview_path"],
+            stats.model_dump_json(),
+            res["provenance"],
+            prop_id,
+            project_id,
+        ),
+    )
+
+    conn.execute(
+        """
+        INSERT OR REPLACE INTO generation_jobs (id, project_id, mode, status, progress, stage, result_json)
+        VALUES (?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            res["job_id"],
+            project_id,
+            "prop_reconstruction",
+            "completed",
+            1.0,
+            "completed",
+            json.dumps({
+                "prop_id": prop_id,
+                "model_id": res["model_id"],
+                "provenance": res["provenance"],
+                "geometry_stats": stats.model_dump(),
+                "inference_time_seconds": res["inference_time_seconds"],
+                "hardware": res["hardware"],
+            }),
+        ),
+    )
+    conn.commit()
+    conn.close()
+
+    return ImportPropBundleResponse(
+        success=True,
+        job_id=res["job_id"],
+        project_id=project_id,
+        prop_id=prop_id,
+        model_id=res["model_id"],
+        provenance=res["provenance"],
+        mesh_url=f"/api/props/{project_id}/{prop_id}/mesh",
+        preview_url=f"/api/props/{project_id}/{prop_id}/preview" if res["preview_path"] else None,
+        geometry_stats=stats,
+        inference_time_seconds=res["inference_time_seconds"],
+        hardware=res["hardware"],
+    )
+
+
+# --- Scene Prop Instances & Complete Scene Export ---
+
+@router.get("/{project_id}/instances", response_model=List[PropInstanceRecord])
+def list_prop_instances(project_id: str):
+    conn = get_db()
+    rows = conn.execute(
+        "SELECT * FROM prop_instances WHERE project_id = ? ORDER BY created_at ASC", (project_id,)
+    ).fetchall()
+    conn.close()
+    return [_row_to_instance_record(r) for r in rows]
+
+
+@router.post("/{project_id}/instances", response_model=PropInstanceRecord)
+def create_prop_instance(project_id: str, req: PropInstanceCreate):
+    conn = get_db()
+    prop_row = conn.execute(
+        "SELECT id, name, availability_status FROM props WHERE id = ? AND project_id = ?",
+        (req.prop_id, project_id),
+    ).fetchone()
+    if not prop_row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop asset not found in project")
+    if prop_row["availability_status"] != "ready":
+        conn.close()
+        raise HTTPException(status_code=400, detail="Prop has no validated 3D mesh yet.")
+
+    inst_id = f"inst_{uuid.uuid4().hex[:8]}"
+    conn.execute(
+        """
+        INSERT INTO prop_instances (
+            id, project_id, prop_id, label, pos_x, pos_y, pos_z,
+            rot_x, rot_y, rot_z, scale_x, scale_y, scale_z, grid_x, grid_y, ground_aligned
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            inst_id,
+            project_id,
+            req.prop_id,
+            req.label or prop_row["name"],
+            req.pos_x,
+            req.pos_y,
+            req.pos_z,
+            req.rot_x,
+            req.rot_y,
+            req.rot_z,
+            req.scale_x,
+            req.scale_y,
+            req.scale_z,
+            req.grid_x,
+            req.grid_y,
+            1 if req.ground_aligned else 0,
+        ),
+    )
+    conn.commit()
+    row = conn.execute("SELECT * FROM prop_instances WHERE id = ?", (inst_id,)).fetchone()
+    conn.close()
+    return _row_to_instance_record(row)
+
+
+@router.patch("/{project_id}/instances/{instance_id}", response_model=PropInstanceRecord)
+def update_prop_instance(project_id: str, instance_id: str, req: PropInstanceUpdate):
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM prop_instances WHERE id = ? AND project_id = ?", (instance_id, project_id)
+    ).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="Prop instance not found")
+
+    updates = req.model_dump(exclude_unset=True)
+    if updates:
+        cols = []
+        vals = []
+        for k, v in updates.items():
+            cols.append(f"{k} = ?")
+            vals.append((1 if v else 0) if k == "ground_aligned" else v)
+        vals.extend([instance_id, project_id])
+        conn.execute(
+            f"UPDATE prop_instances SET {', '.join(cols)} WHERE id = ? AND project_id = ?",
+            vals,
+        )
+        conn.commit()
+
+    updated = conn.execute("SELECT * FROM prop_instances WHERE id = ?", (instance_id,)).fetchone()
+    conn.close()
+    return _row_to_instance_record(updated)
+
+
+@router.delete("/{project_id}/instances/{instance_id}")
+def delete_prop_instance(project_id: str, instance_id: str):
+    conn = get_db()
+    cur = conn.execute(
+        "DELETE FROM prop_instances WHERE id = ? AND project_id = ?", (instance_id, project_id)
+    )
+    conn.commit()
+    conn.close()
+    if cur.rowcount == 0:
+        raise HTTPException(status_code=404, detail="Prop instance not found")
+    return {"deleted": True, "instance_id": instance_id}
+
+
+@router.get("/{project_id}/complete-scene-glb")
+def export_complete_scene_glb(
+    project_id: str,
+    terrain_mode: str = Query("baseline", pattern="^(baseline|ai_enhanced|learned_depth)$"),
+):
+    """
+    Composes and exports a complete self-contained GLB 2.0 scene combining the
+    project's terrain GLB (baseline, AI-enhanced, or learned-depth) with all
+    placed prop instances and their user-defined transforms.
+    """
+    gen_dir = settings.GENERATED_DIR / project_id
+    terrain_map = {
+        "baseline": gen_dir / "scene.glb",
+        "ai_enhanced": gen_dir / "scene_ai_enhanced.glb",
+        "learned_depth": gen_dir / "scene_learned_depth.glb",
+    }
+    terrain_path = terrain_map[terrain_mode]
+    if not terrain_path.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"Terrain GLB for mode '{terrain_mode}' not found. Generate the terrain scene first.",
+        )
+
+    conn = get_db()
+    inst_rows = conn.execute(
+        "SELECT * FROM prop_instances WHERE project_id = ? ORDER BY created_at ASC", (project_id,)
+    ).fetchall()
+
+    prop_assets: Dict[str, Dict[str, Any]] = {}
+    instances = [dict(r) for r in inst_rows]
+    for inst in instances:
+        pid = inst["prop_id"]
+        if pid not in prop_assets:
+            p_row = conn.execute(
+                "SELECT * FROM props WHERE id = ? AND project_id = ?", (pid, project_id)
+            ).fetchone()
+            if p_row and p_row["mesh_path"] and Path(p_row["mesh_path"]).exists():
+                prop_assets[pid] = {
+                    "glb_bytes": Path(p_row["mesh_path"]).read_bytes(),
+                    "stats": json.loads(p_row["geometry_stats_json"] or "{}"),
+                    "provenance": p_row["provenance"],
+                    "model_id": p_row["model_id"],
+                }
+    conn.close()
+
+    composed_bytes = compose_complete_scene_glb(
+        terrain_glb_bytes=terrain_path.read_bytes(),
+        prop_assets=prop_assets,
+        instances=instances,
+        scene_provenance={
+            "project_id": project_id,
+            "terrain_mode": terrain_mode,
+            "prop_instance_count": len(instances),
+            "unique_prop_count": len(prop_assets),
+        },
+    )
+
+    # Validate composed GLB before returning
+    GLBMeshValidator.validate(composed_bytes)
+
+    return Response(
+        content=composed_bytes,
+        media_type="model/gltf-binary",
+        headers={
+            "Content-Disposition": f'attachment; filename="{project_id}_complete_scene.glb"'
+        },
+    )

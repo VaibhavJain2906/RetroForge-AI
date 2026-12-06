@@ -221,14 +221,17 @@ def test_sample_reassociation_positive_and_negative():
         assert "incompatible with recognized sample geometry" in str(e)
 
 
-def test_genuine_colab_bundle_import_and_scene_assembly():
-    """Verifies that the actual Tesla T4 Google Colab result bundle imports and builds a valid GLB."""
+def test_genuine_colab_bundle_import_and_scene_assembly(tmp_path, monkeypatch):
+    """Verifies that the actual Tesla T4 Google Colab result bundle imports and builds a valid GLB in isolated storage."""
+    from app.config import settings
+    monkeypatch.setattr(settings, "STORAGE_DIR", tmp_path)
+
     real_bundle_path = Path(__file__).resolve().parent.parent.parent / "notebooks" / "result_bundle_rfjob_ebf23c1e.zip"
     if not real_bundle_path.exists():
         return
 
     provider = ColabBundleProvider()
-    target_project = "proj_c75d3c5b"
+    target_project = "proj_isolated_stage05_test"
     bundle_bytes = real_bundle_path.read_bytes()
 
     res = provider.import_results(

@@ -29,7 +29,10 @@ export const Viewport3D: React.FC = () => {
     setActiveSceneMode,
     hasAiScene,
     aiJob,
-    depthStatus
+    depthStatus,
+    propsList,
+    propInstances,
+    previewPropId
   } = useStudio();
   const mountRef = useRef<HTMLDivElement | null>(null);
 
@@ -57,6 +60,7 @@ export const Viewport3D: React.FC = () => {
     gridHelper: THREE.GridHelper;
     rootGroup: THREE.Group;
     contentGroup: THREE.Group;
+    propsGroup: THREE.Group;
     demoGroup: THREE.Group;
     activeMaterials: THREE.Material[];
     keyLight: THREE.DirectionalLight;
@@ -179,6 +183,9 @@ export const Viewport3D: React.FC = () => {
     const contentGroup = new THREE.Group();
     rootGroup.add(contentGroup);
 
+    const propsGroup = new THREE.Group();
+    rootGroup.add(propsGroup);
+
     const demoGroup = new THREE.Group();
     rootGroup.add(demoGroup);
 
@@ -220,6 +227,7 @@ export const Viewport3D: React.FC = () => {
       gridHelper,
       rootGroup,
       contentGroup,
+      propsGroup,
       demoGroup,
       activeMaterials: demoMaterials,
       keyLight,
@@ -299,12 +307,15 @@ export const Viewport3D: React.FC = () => {
   }, [autoRotate]);
 
   // 3. Real GLTF Scene Loader with THREE.Box3 Centering & Ground Alignment
+  const previewProp = previewPropId ? propsList.find((p) => p.id === previewPropId) : undefined;
   const currentGlbUrl = activeProject
-    ? (activeSceneMode === 'learned_depth' && depthStatus?.has_learned_glb
-      ? api.getLearnedGlbUrl(activeProject.id)
-      : (activeSceneMode === 'ai_enhanced' && hasAiScene
-        ? api.getAiGlbDownloadUrl(activeProject.id)
-        : (currentJob?.status === 'completed' ? api.getGlbDownloadUrl(activeProject.id) : null)))
+    ? (previewProp && previewProp.mesh_url
+      ? api.getPropMeshUrl(activeProject.id, previewProp.id)
+      : (activeSceneMode === 'learned_depth' && depthStatus?.has_learned_glb
+        ? api.getLearnedGlbUrl(activeProject.id)
+        : (activeSceneMode === 'ai_enhanced' && hasAiScene
+          ? api.getAiGlbDownloadUrl(activeProject.id)
+          : (currentJob?.status === 'completed' ? api.getGlbDownloadUrl(activeProject.id) : null))))
     : null;
 
   const isModelReady = !!currentGlbUrl;
@@ -428,7 +439,11 @@ export const Viewport3D: React.FC = () => {
         };
         setSceneStats(measuredStats);
 
-        if (activeSceneMode === 'learned_depth') {
+        if (previewProp) {
+          setProvenanceLabel(
+            `Prop Preview (${previewProp.name}) • ${previewProp.provenance} • ${previewProp.model_id || 'N/A'}`
+          );
+        } else if (activeSceneMode === 'learned_depth') {
           setProvenanceLabel(
             `Learned Relative Depth GLB (scene_learned_depth.glb) • Depth Anything V2 Small • Tangent Normals`
           );
@@ -449,6 +464,50 @@ export const Viewport3D: React.FC = () => {
       }
     );
   }, [isModelReady, currentGlbUrl, activeSceneMode, applyCameraPreset, fixedCameraMode]);
+
+  // 3b. Render placed Prop Instances in the 3D scene (hidden during individual prop preview)
+  useEffect(() => {
+    if (!threeRef.current) return;
+    const { propsGroup } = threeRef.current;
+    while (propsGroup.children.length > 0) {
+      propsGroup.remove(propsGroup.children[0]);
+    }
+    if (!activeProject || previewPropId || propInstances.length === 0) {
+      propsGroup.visible = false;
+      return;
+    }
+    propsGroup.visible = true;
+    const loader = new GLTFLoader();
+    let cancelled = false;
+
+    propInstances.forEach((inst) => {
+      const prop = propsList.find((p) => p.id === inst.prop_id);
+      if (!prop || !prop.mesh_url) return;
+      loader.load(api.getPropMeshUrl(activeProject.id, prop.id), (gltf) => {
+        if (cancelled || !threeRef.current) return;
+        const obj = gltf.scene;
+        const box = new THREE.Box3().setFromObject(obj);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z, 1e-4);
+        const normScale = 1.0 / maxDim;
+        const yOffset = inst.ground_aligned ? -box.min.y * normScale * inst.scale_y : 0.0;
+
+        obj.scale.set(normScale * inst.scale_x, normScale * inst.scale_y, normScale * inst.scale_z);
+        obj.position.set(inst.pos_x, inst.pos_y + yOffset, inst.pos_z);
+        obj.rotation.set(
+          THREE.MathUtils.degToRad(inst.rot_x),
+          THREE.MathUtils.degToRad(inst.rot_y),
+          THREE.MathUtils.degToRad(inst.rot_z)
+        );
+        threeRef.current.propsGroup.add(obj);
+      });
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProject, propInstances, propsList, previewPropId]);
 
   // 4. Sync Wireframe Toggle
   useEffect(() => {

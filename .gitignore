@@ -4,10 +4,12 @@
 
 # Virtual Environments
 .venv/
+.venv_mac/
 venv/
 env/
 ENV/
 backend/.venv/
+backend/.venv_mac/
 backend/venv/
 backend/env/
 

@@ -277,5 +277,135 @@ export const api = {
 
   getLearnedGlbUrl(projectId: string): string {
     return `${API_BASE}/depth/${projectId}/learned-glb`;
+  },
+
+  // STAGE 06B: Single-Image 3D Prop Reconstruction & Scene Composition API
+  async getPropProviders(): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/props/providers`);
+    if (!res.ok) throw new Error(`Failed to fetch prop providers (${res.status})`);
+    return res.json();
+  },
+
+  async listProps(projectId: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/props/${projectId}`);
+    if (!res.ok) throw new Error(`Failed to fetch props (${res.status})`);
+    return res.json();
+  },
+
+  async uploadProp(projectId: string, formData: FormData): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/upload`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Prop upload failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async cropPropFromTileset(projectId: string, payload: Record<string, any>): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/crop-from-tileset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Prop crop failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async renameProp(projectId: string, propId: string, name: string): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name }),
+    });
+    if (!res.ok) throw new Error(`Rename prop failed (${res.status})`);
+    return res.json();
+  },
+
+  async deleteProp(projectId: string, propId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error(`Delete prop failed (${res.status})`);
+  },
+
+  async exportPropBundle(
+    projectId: string,
+    propId: string,
+    params: Record<string, any>
+  ): Promise<{ blob: Blob; filename: string }> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}/export-bundle`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Prop bundle export failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const disposition = res.headers.get('Content-Disposition') || '';
+    const match = disposition.match(/filename="?([^"]+)"?/);
+    const filename = match ? match[1] : `${propId}.rfpjob.zip`;
+    return { blob, filename };
+  },
+
+  async importPropBundle(projectId: string, propId: string, file: File): Promise<any> {
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await fetch(`${API_BASE}/props/${projectId}/${propId}/import-bundle`, {
+      method: 'POST',
+      body: formData,
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Prop bundle import failed (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async listPropInstances(projectId: string): Promise<any[]> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/instances`);
+    if (!res.ok) throw new Error(`Failed to fetch prop instances (${res.status})`);
+    return res.json();
+  },
+
+  async createPropInstance(projectId: string, payload: Record<string, any>): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/instances`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.detail || `Failed to place prop instance (${res.status})`);
+    }
+    return res.json();
+  },
+
+  async updatePropInstance(projectId: string, instanceId: string, payload: Record<string, any>): Promise<any> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/instances/${instanceId}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) throw new Error(`Failed to update prop instance (${res.status})`);
+    return res.json();
+  },
+
+  async deletePropInstance(projectId: string, instanceId: string): Promise<void> {
+    const res = await fetch(`${API_BASE}/props/${projectId}/instances/${instanceId}`, { method: 'DELETE' });
+    if (!res.ok) throw new Error(`Failed to delete prop instance (${res.status})`);
+  },
+
+  getPropMeshUrl(projectId: string, propId: string): string {
+    return `${API_BASE}/props/${projectId}/${propId}/mesh`;
+  },
+
+  getCompleteSceneGlbUrl(projectId: string, terrainMode: 'baseline' | 'ai_enhanced' | 'learned_depth'): string {
+    return `${API_BASE}/props/${projectId}/complete-scene-glb?terrain_mode=${terrainMode}`;
   }
 };

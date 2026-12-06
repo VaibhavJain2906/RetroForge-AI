@@ -18,8 +18,10 @@ import {
   CheckCircle2,
   AlertTriangle,
   Info,
-  Compass
+  Compass,
+  Box
 } from 'lucide-react';
+import { PropsPanel } from './PropsPanel';
 
 export const SettingsPanel: React.FC = () => {
   const { 
@@ -46,7 +48,7 @@ export const SettingsPanel: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const depthFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [mode, setMode] = useState<'baseline' | 'genai' | 'depth'>('baseline');
+  const [mode, setMode] = useState<'baseline' | 'genai' | 'depth' | 'props'>('baseline');
   const [extrusionScale, setExtrusionScale] = useState<number>(1.2);
   const [reliefStrength, setReliefStrength] = useState<number>(1.0);
   const [greedyMeshing, setGreedyMeshing] = useState<boolean>(true);
@@ -145,6 +147,18 @@ export const SettingsPanel: React.FC = () => {
         >
           <Compass className="w-3 h-3" />
           <span>Depth</span>
+        </button>
+
+        <button
+          onClick={() => setMode('props')}
+          className={`flex-1 py-1.5 rounded-lg text-[11px] font-semibold flex items-center justify-center space-x-1 transition-all ${
+            mode === 'props'
+              ? 'bg-cyan-600/20 text-cyan-400 border border-cyan-500/40 shadow-sm'
+              : 'text-slate-400 hover:text-white hover:bg-slate-900'
+          }`}
+        >
+          <Box className="w-3 h-3" />
+          <span>Props</span>
         </button>
       </div>
 
@@ -357,7 +371,7 @@ export const SettingsPanel: React.FC = () => {
               </Button>
             </div>
           </div>
-        ) : (
+        ) : mode === 'depth' ? (
           /* Learned Relative Depth & Tangent Normals */
           <div className="space-y-4">
             <div className="p-3 rounded-xl bg-amber-950/30 border border-amber-800/40 space-y-1">
@@ -516,6 +530,8 @@ export const SettingsPanel: React.FC = () => {
               </Button>
             </div>
           </div>
+        ) : (
+          <PropsPanel />
         )}
       </div>
 

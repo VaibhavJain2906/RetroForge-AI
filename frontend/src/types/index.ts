@@ -144,3 +144,78 @@ export interface ToastMessage {
   message?: string;
   durationMs?: number;
 }
+
+export type PropCategory =
+  | 'Tree'
+  | 'Rock'
+  | 'Barrel'
+  | 'Treasure chest'
+  | 'Pillar'
+  | 'Furniture'
+  | 'Other';
+
+export interface PropMeshStats {
+  vertex_count: number;
+  triangle_count: number;
+  connected_components: number;
+  bbox_min: number[];
+  bbox_max: number[];
+  bbox_size: number[];
+  material_count: number;
+  texture_resolution?: number[] | null;
+  file_size_bytes: number;
+  is_watertight?: boolean | null;
+  has_vertex_colors: boolean;
+  has_uvs: boolean;
+}
+
+export interface PropRecord {
+  id: string;
+  project_id: string;
+  name: string;
+  category: PropCategory;
+  source_type: 'uploaded_png' | 'tileset_crop' | 'diffusion_tileset_crop';
+  source_image_url: string;
+  source_image_sha256: string;
+  preprocessing: Record<string, any>;
+  model_id: string;
+  job_id: string;
+  mesh_url?: string | null;
+  preview_url?: string | null;
+  geometry_stats: PropMeshStats;
+  provenance: 'procedural_prop' | 'ai_reconstructed_prop' | 'synthetic_test_fixture' | 'pending_reconstruction';
+  availability_status: 'pending' | 'ready' | 'failed';
+  created_at: string;
+}
+
+export interface PropInstanceRecord {
+  id: string;
+  project_id: string;
+  prop_id: string;
+  label: string;
+  pos_x: number;
+  pos_y: number;
+  pos_z: number;
+  rot_x: number;
+  rot_y: number;
+  rot_z: number;
+  scale_x: number;
+  scale_y: number;
+  scale_z: number;
+  grid_x?: number | null;
+  grid_y?: number | null;
+  ground_aligned: boolean;
+  created_at: string;
+}
+
+export interface PropProviderAvailability {
+  id: string;
+  name: string;
+  available: boolean;
+  description: string;
+  provenance: string;
+  model_id: string;
+  license: string;
+  gpu_model?: string | null;
+  reason?: string | null;
+}

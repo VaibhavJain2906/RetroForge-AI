@@ -5,7 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.database import init_db
-from app.api import projects, tilesets, maps, generation, evaluation, genai, depth
+from app.api import projects, tilesets, maps, generation, evaluation, genai, depth, props
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -61,6 +61,7 @@ app.include_router(generation.router, prefix=settings.API_V1_STR)
 app.include_router(evaluation.router, prefix=settings.API_V1_STR)
 app.include_router(genai.router, prefix=settings.API_V1_STR)
 app.include_router(depth.router, prefix=settings.API_V1_STR)
+app.include_router(props.router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def root():

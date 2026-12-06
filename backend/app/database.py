@@ -97,5 +97,53 @@ def init_db():
     )
     """)
 
+    # Stage 06B: Props Asset Library table (immutable original reconstructed meshes)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS props (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'Other',
+        source_type TEXT NOT NULL DEFAULT 'uploaded_png',
+        source_image_path TEXT NOT NULL,
+        source_image_sha256 TEXT NOT NULL,
+        preprocessing_json TEXT DEFAULT '{}',
+        model_id TEXT DEFAULT '',
+        job_id TEXT DEFAULT '',
+        mesh_path TEXT DEFAULT '',
+        preview_path TEXT DEFAULT '',
+        geometry_stats_json TEXT DEFAULT '{}',
+        provenance TEXT NOT NULL DEFAULT 'pending_reconstruction',
+        availability_status TEXT DEFAULT 'pending',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE
+    )
+    """)
+
+    # Stage 06B: Scene Prop Instances (placement & transforms separate from immutable prop)
+    cursor.execute("""
+    CREATE TABLE IF NOT EXISTS prop_instances (
+        id TEXT PRIMARY KEY,
+        project_id TEXT NOT NULL,
+        prop_id TEXT NOT NULL,
+        label TEXT DEFAULT '',
+        pos_x REAL DEFAULT 0.0,
+        pos_y REAL DEFAULT 0.0,
+        pos_z REAL DEFAULT 0.0,
+        rot_x REAL DEFAULT 0.0,
+        rot_y REAL DEFAULT 0.0,
+        rot_z REAL DEFAULT 0.0,
+        scale_x REAL DEFAULT 1.0,
+        scale_y REAL DEFAULT 1.0,
+        scale_z REAL DEFAULT 1.0,
+        grid_x INTEGER,
+        grid_y INTEGER,
+        ground_aligned BOOLEAN DEFAULT 1,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE CASCADE,
+        FOREIGN KEY (prop_id) REFERENCES props(id) ON DELETE CASCADE
+    )
+    """)
+
     conn.commit()
     conn.close()

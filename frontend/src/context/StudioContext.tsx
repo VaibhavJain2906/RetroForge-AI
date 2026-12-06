@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
-import { Project, StudioView, SystemHealth, TilesetData, GenerationJob } from '../types';
+import { Project, StudioView, SystemHealth, TilesetData, GenerationJob, PropRecord, PropInstanceRecord, PropProviderAvailability } from '../types';
 import { api } from '../services/api';
 import { useToast } from './ToastContext';
 
@@ -30,6 +30,14 @@ interface StudioContextType {
   depthStrength: number;
   setActiveNormalMode: (mode: 'sobel' | 'learned_depth') => void;
   setDepthStrength: (strength: number) => void;
+  propsList: PropRecord[];
+  propInstances: PropInstanceRecord[];
+  propProviders: PropProviderAvailability[];
+  previewPropId: string | null;
+  setPreviewPropId: (id: string | null) => void;
+  selectedInstanceId: string | null;
+  setSelectedInstanceId: (id: string | null) => void;
+  refreshProps: () => Promise<void>;
   exportDepthBundle: (params: {
     input_source: 'original_tileset' | 'ai_enhanced_tileset';
     model_id?: string;
@@ -81,7 +89,30 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [isImportingDepthBundle, setIsImportingDepthBundle] = useState<boolean>(false);
   const [activeNormalMode, setActiveNormalMode] = useState<'sobel' | 'learned_depth'>('sobel');
   const [depthStrength, setDepthStrength] = useState<number>(1.5);
+  const [propsList, setPropsList] = useState<PropRecord[]>([]);
+  const [propInstances, setPropInstances] = useState<PropInstanceRecord[]>([]);
+  const [propProviders, setPropProviders] = useState<PropProviderAvailability[]>([]);
+  const [previewPropId, setPreviewPropId] = useState<string | null>(null);
+  const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const { addToast } = useToast();
+
+  const refreshProps = useCallback(async () => {
+    if (!activeProject) {
+      setPropsList([]);
+      setPropInstances([]);
+      return;
+    }
+    try {
+      const [pList, iList] = await Promise.all([
+        api.listProps(activeProject.id),
+        api.listPropInstances(activeProject.id),
+      ]);
+      setPropsList(pList);
+      setPropInstances(iList);
+    } catch {
+      // Non-fatal
+    }
+  }, [activeProject]);
 
   const refreshProjects = useCallback(async () => {
     try {
@@ -112,8 +143,15 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           message: 'Could not connect to FastAPI server at http://127.0.0.1:8000',
         });
       });
+    api.getPropProviders().then(setPropProviders).catch(() => {});
     refreshProjects();
   }, [addToast, refreshProjects]);
+
+  useEffect(() => {
+    refreshProps();
+    setPreviewPropId(null);
+    setSelectedInstanceId(null);
+  }, [activeProject?.id, refreshProps]);
 
   // Load project tileset automatically when active project changes
   useEffect(() => {
@@ -456,6 +494,14 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         depthStrength,
         setActiveNormalMode,
         setDepthStrength,
+        propsList,
+        propInstances,
+        propProviders,
+        previewPropId,
+        setPreviewPropId,
+        selectedInstanceId,
+        setSelectedInstanceId,
+        refreshProps,
         exportDepthBundle,
         importDepthBundle,
         refreshDepthStatus,
