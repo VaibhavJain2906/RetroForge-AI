@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+<text x="60.0" y="54.1" font-size="26" font-weight="bold" fill="#0F172A">Figure 2: Experimental Dataset Overview (4 Environments, 3 Props)</text>
+<text x="60.0" y="81.6" font-size="16" font-weight="normal" fill="#475569">Source: research/DATASET_MANIFEST.json</text>
+<text x="80.0" y="167.0" font-size="20" font-weight="bold" fill="#0072B2">Environments (Tileset &amp; Tiled JSON)</text>
+<rect x="80.0" y="195.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="226.6" font-size="16" font-weight="normal" fill="#0F172A">env_crypt_6x5 | Map: 6x5 (2 layers) | Tileset: 32x32 | Low (regression baseline, asymmetric 2-layer dungeon)</text>
+<rect x="80.0" y="275.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="306.6" font-size="16" font-weight="normal" fill="#0F172A">env_stone_crypt_16x16 | Map: 16x16 (2 layers) | Tileset: 64x64 | Medium (4 rooms, corridors, 4 interior pillars)</text>
+<rect x="80.0" y="355.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="386.6" font-size="16" font-weight="normal" fill="#0F172A">env_forest_village_24x24 | Map: 24x24 (2 layers) | Tileset: 64x64 | High (576 cells, grass/paths/water/cottages/hedges)</text>
+<rect x="80.0" y="435.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="466.6" font-size="16" font-weight="normal" fill="#0F172A">env_retro_ruins_16x16 | Map: 16x16 (3 layers) | Tileset: 64x64 | Medium-High (3 elevation layers: ground, platforms, pillars)</text>
+<text x="80.0" y="562.0" font-size="20" font-weight="bold" fill="#009E73">Sample Props (RGBA Sprites, MIT License)</text>
+<rect x="80.0" y="590.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="621.6" font-size="16" font-weight="normal" fill="#0F172A">prop_treasure_chest (Treasure chest) | 24x24 RGBA | Low-Medium (compact boxy silhouette, gold band &amp; lock)</text>
+<rect x="80.0" y="670.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="701.6" font-size="16" font-weight="normal" fill="#0F172A">prop_stone_pillar (Pillar) | 16x32 RGBA | Medium (tall vertical column, capital/base, moss)</text>
+<rect x="80.0" y="750.0" width="1440.0" height="65.0" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+<text x="100.0" y="781.6" font-size="16" font-weight="normal" fill="#0F172A">prop_pine_tree (Tree) | 32x32 RGBA | High (multi-tiered foliage, concave silhouette)</text>
+</svg>

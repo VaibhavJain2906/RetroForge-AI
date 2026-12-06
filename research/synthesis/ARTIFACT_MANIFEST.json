@@ -1,0 +1,286 @@
+{
+  "manifest_version": "1.0.0",
+  "stage": "08F",
+  "artifacts": [
+    {
+      "path": "research/synthesis/CLAIM_EVIDENCE_MATRIX.md",
+      "size_bytes": 3233,
+      "sha256": "565921fabb5ba84d783131f05b30c24f47971526f974362ddf882a5c04f2309f"
+    },
+    {
+      "path": "research/synthesis/FIGURE_INDEX.md",
+      "size_bytes": 1842,
+      "sha256": "0629947cea570619e7331cc183b97712842a467f81aa6786bd254b6294174c4f"
+    },
+    {
+      "path": "research/synthesis/INTEGRITY_AUDIT_LOG.json",
+      "size_bytes": 4061,
+      "sha256": "d87d7079562de0f850107bcd6e66c45d9b5a17fcfcbad90e46db75474a305655"
+    },
+    {
+      "path": "research/synthesis/MASTER_RESULTS.csv",
+      "size_bytes": 46230,
+      "sha256": "621ac5b0518d23dd842609c9f56e0522cc78b5db522c16e5c5a5a22b98ed5c57"
+    },
+    {
+      "path": "research/synthesis/MASTER_RESULTS.json",
+      "size_bytes": 79281,
+      "sha256": "1a8f5cb117082dfe67ae7c7c252d12c33ce2e604062de4f8f2358662b632f76b"
+    },
+    {
+      "path": "research/synthesis/REPRODUCIBILITY_GUIDE.md",
+      "size_bytes": 1332,
+      "sha256": "987a2dd88dfb2e5adfcb69f8a6bbb2fd28f2ebc58a0d5e491862f33450be2de6"
+    },
+    {
+      "path": "research/synthesis/RESEARCH_LIMITATIONS.md",
+      "size_bytes": 2128,
+      "sha256": "b968072dd674953f3bc20228c90accb4c8b947df0827c3d1d85d2d6aeb153f45"
+    },
+    {
+      "path": "research/synthesis/STATISTICAL_ANALYSIS_PLAN.md",
+      "size_bytes": 1619,
+      "sha256": "6f60590eeade36c8c492bf7f33f38f8edaad719ed16618d0f9ac55fccb57cbbe"
+    },
+    {
+      "path": "research/synthesis/TABLE_INDEX.md",
+      "size_bytes": 1458,
+      "sha256": "56a91dc60361ec6161c3fffd89b0c07561783947f1b1b6c03828b2ab9e3b48b7"
+    },
+    {
+      "path": "research/synthesis/figures/fig01_architecture.png",
+      "size_bytes": 39337,
+      "sha256": "f08b9cd26a59f108c5f3e1267501dda50293e251f35dda5c779783033aa3ceed"
+    },
+    {
+      "path": "research/synthesis/figures/fig01_architecture.svg",
+      "size_bytes": 3413,
+      "sha256": "f7c89aa5aef758bbb393206de748fb4c5712ef659dcfb080595fb61377a48874"
+    },
+    {
+      "path": "research/synthesis/figures/fig02_dataset_overview.png",
+      "size_bytes": 43056,
+      "sha256": "aa8ad721535434c779a080126ba01edcef41a0ed8a70b7925825efd076148fb6"
+    },
+    {
+      "path": "research/synthesis/figures/fig02_dataset_overview.svg",
+      "size_bytes": 2759,
+      "sha256": "d14f4a3efd73bdc3b46b745ef2ff3a97ba94144b9ef7f257065abd7aa96732e6"
+    },
+    {
+      "path": "research/synthesis/figures/fig03_procedural_culling.png",
+      "size_bytes": 29027,
+      "sha256": "680d33f982c177184c5d51ed6c559315d6ab12cf815dbb5b1679e281949b540e"
+    },
+    {
+      "path": "research/synthesis/figures/fig03_procedural_culling.svg",
+      "size_bytes": 4292,
+      "sha256": "bc0491bcda0f5f124088c8b6381d2fcbc1e935382cfa00c16d221c28085b10d7"
+    },
+    {
+      "path": "research/synthesis/figures/fig04_diffusion_strength_tradeoff.png",
+      "size_bytes": 27532,
+      "sha256": "6d6e2618878fbd13574d9e884d0355dfa0460f017e460407b0c616a995bae930"
+    },
+    {
+      "path": "research/synthesis/figures/fig04_diffusion_strength_tradeoff.svg",
+      "size_bytes": 3858,
+      "sha256": "6185be5607a8fb54b271357c290c9d601f5eec23b17e03e43119b9c2c72ee123"
+    },
+    {
+      "path": "research/synthesis/figures/fig05_diffusion_availability_matrix.png",
+      "size_bytes": 27299,
+      "sha256": "5f86081ebeaca0b9913f29e587328d3d8a086da32f980f77691bbebfc9f4c951"
+    },
+    {
+      "path": "research/synthesis/figures/fig05_diffusion_availability_matrix.svg",
+      "size_bytes": 5330,
+      "sha256": "59db92d01237dba494b4d4f69eb80ec071966a0373b92034bf52e6440be8702e"
+    },
+    {
+      "path": "research/synthesis/figures/fig06_depth_and_normal_comparison.png",
+      "size_bytes": 29847,
+      "sha256": "f519305a5335048de89ba5e99788d9f84850a446539de6d9980240382eb3891d"
+    },
+    {
+      "path": "research/synthesis/figures/fig06_depth_and_normal_comparison.svg",
+      "size_bytes": 3878,
+      "sha256": "3fdba8360d96c056a6335b202fe2cd0c94a9a7d4f39fbf1f7d6a61362edc831e"
+    },
+    {
+      "path": "research/synthesis/figures/fig07_boundary_vs_interior_angles.png",
+      "size_bytes": 29422,
+      "sha256": "8f6bb99e8091982c1ad2544fc9da3626fdb73daf32b67240f9d4322ec22c2d0f"
+    },
+    {
+      "path": "research/synthesis/figures/fig07_boundary_vs_interior_angles.svg",
+      "size_bytes": 3935,
+      "sha256": "dce3a54f82fcfc41625828bb3032034704e98389efcf0fded9de8aa5c05e290c"
+    },
+    {
+      "path": "research/synthesis/figures/fig08_prop_multiview_comparison.png",
+      "size_bytes": 32590,
+      "sha256": "4f8c4d73ebf1244338ee850aa969868c0058717ea928e4b0a32efd96b5cf0b2d"
+    },
+    {
+      "path": "research/synthesis/figures/fig08_prop_multiview_comparison.svg",
+      "size_bytes": 5427,
+      "sha256": "1ac57cf422d5cbe9b97841914cd349126d5c2ab0ba46b31d2b1669b820ce18b3"
+    },
+    {
+      "path": "research/synthesis/figures/fig09_prop_preprocessing_comparison.png",
+      "size_bytes": 30643,
+      "sha256": "044553a1818928e3e442746b232044668ba29f2c85be064da262ca886d0c59e4"
+    },
+    {
+      "path": "research/synthesis/figures/fig09_prop_preprocessing_comparison.svg",
+      "size_bytes": 4592,
+      "sha256": "123db2c7694b7ce4c9594158e43fbac8a66e7ae6af380acb757b85ea9b054441"
+    },
+    {
+      "path": "research/synthesis/figures/fig10_mesh_pareto_tradeoff.png",
+      "size_bytes": 24872,
+      "sha256": "36db75008df96000d3b325d7024c06a0ed67c12fba6ba00cba76a0a88434a9f7"
+    },
+    {
+      "path": "research/synthesis/figures/fig10_mesh_pareto_tradeoff.svg",
+      "size_bytes": 5932,
+      "sha256": "d4ebe3a211cdcf653c52a36ecb046f5b545798be07145e6d7fbebc92e36d54f9"
+    },
+    {
+      "path": "research/synthesis/figures/fig11_complete_scene_optimization.png",
+      "size_bytes": 28560,
+      "sha256": "b1e08bfccfda7a952b777270a45fdc3f1d3066b6819ceb5571dcdad7a31118f4"
+    },
+    {
+      "path": "research/synthesis/figures/fig11_complete_scene_optimization.svg",
+      "size_bytes": 4272,
+      "sha256": "e199a650da489ed8039c16021100ace5b155279d94d60909bdc1db351fc604c4"
+    },
+    {
+      "path": "research/synthesis/figures/fig12_decision_framework.png",
+      "size_bytes": 42656,
+      "sha256": "f453955ca9c1a941221e410b726417b15888a43caa73a36bc14d5fe40cc89233"
+    },
+    {
+      "path": "research/synthesis/figures/fig12_decision_framework.svg",
+      "size_bytes": 2781,
+      "sha256": "4b7a0b5170d56ba45c04bcbb6571914868a449e819d38d2973caf448131d81ff"
+    },
+    {
+      "path": "research/synthesis/scripts/build_master_inventory_and_audit.py",
+      "size_bytes": 11651,
+      "sha256": "2898c536a8bf108e55543c8b8e777f6cc5cf43e2d24a629acca4a8955c6ab4ce"
+    },
+    {
+      "path": "research/synthesis/scripts/generate_publication_figures.py",
+      "size_bytes": 19806,
+      "sha256": "8a896398a57ceb1ca8efac35b7dd18dbbfcd0a55cd5d7edf7d5a6b4920eafcd2"
+    },
+    {
+      "path": "research/synthesis/scripts/generate_publication_tables.py",
+      "size_bytes": 10409,
+      "sha256": "ab0f4cf5a86987389a34c154dfb017630952217af91176a8460d9c41e200ae2d"
+    },
+    {
+      "path": "research/synthesis/tables/table01_dataset_characteristics.csv",
+      "size_bytes": 488,
+      "sha256": "473f2f1c64c266148c472f1b21e52233d29e6a7d97e8652fc0fdbca3f13fafdd"
+    },
+    {
+      "path": "research/synthesis/tables/table01_dataset_characteristics.md",
+      "size_bytes": 692,
+      "sha256": "70a7c2b3c950ece1bc0e5cafdf57943632f3ca74f63d83a20322c9a72cc82808"
+    },
+    {
+      "path": "research/synthesis/tables/table02_experimental_configurations.csv",
+      "size_bytes": 677,
+      "sha256": "e2698dc9836976112d156d981029c7da8618dd7ca8a920bb9e2578f320512ccd"
+    },
+    {
+      "path": "research/synthesis/tables/table02_experimental_configurations.md",
+      "size_bytes": 861,
+      "sha256": "7bfd3763bf4046bad260b9d010dca6dbddf01a2e5c5e2fe364d3464fc78e58b9"
+    },
+    {
+      "path": "research/synthesis/tables/table03_procedural_geometry_results.csv",
+      "size_bytes": 359,
+      "sha256": "0dbcbb2c1a9bfac596a131cf2870318aa71fb8d4ceeb83549e65f9c5b80f2584"
+    },
+    {
+      "path": "research/synthesis/tables/table03_procedural_geometry_results.md",
+      "size_bytes": 554,
+      "sha256": "b64b8823588e1c290a4ab8e022338a7193ea842b268e4f398726af03cab1d0a9"
+    },
+    {
+      "path": "research/synthesis/tables/table04_diffusion_results.csv",
+      "size_bytes": 446,
+      "sha256": "8fda7d37eec635d4985e67c0bfcc124b9ec5711c8d9b1315c275a8633b9dad01"
+    },
+    {
+      "path": "research/synthesis/tables/table04_diffusion_results.md",
+      "size_bytes": 758,
+      "sha256": "030c068bd1a0b02cfc65644dee07fe98394afb105db9f2ab47a06fb4f12c2442"
+    },
+    {
+      "path": "research/synthesis/tables/table05_depth_estimation_results.csv",
+      "size_bytes": 615,
+      "sha256": "08935eed626838ea5b7c91684302fa0ea2304d517dbc52bb36c2b8370d22066e"
+    },
+    {
+      "path": "research/synthesis/tables/table05_depth_estimation_results.md",
+      "size_bytes": 858,
+      "sha256": "9d8968a61d78e22bfebe5646ca46a029a6f8338b2161fc14fac57b0ac468c4fd"
+    },
+    {
+      "path": "research/synthesis/tables/table06_reconstruction_results.csv",
+      "size_bytes": 1447,
+      "sha256": "48b89e79557a9a4e5c57bbf69bdb423e04aeec65b6998c5c90e7d464f8ca94b7"
+    },
+    {
+      "path": "research/synthesis/tables/table06_reconstruction_results.md",
+      "size_bytes": 1945,
+      "sha256": "5a1260eb232413847efb6092f6ae1e64c47b71b334f24128ef2214214860302c"
+    },
+    {
+      "path": "research/synthesis/tables/table07_mesh_optimization_results.csv",
+      "size_bytes": 378,
+      "sha256": "603f4c4dc669725492d732bc4534ca2984f9d18276443012ea103add9cbb9a84"
+    },
+    {
+      "path": "research/synthesis/tables/table07_mesh_optimization_results.md",
+      "size_bytes": 619,
+      "sha256": "5cc75c61fc4a90cb28fd9bdab9602d031a6c90fb9c361e1b832f4fc5d78d69a3"
+    },
+    {
+      "path": "research/synthesis/tables/table08_complete_scene_exports.csv",
+      "size_bytes": 289,
+      "sha256": "8b80d0de7a6ff16a52a99cbcf03f7f79801f0753536f11439c77ebb3d4a06950"
+    },
+    {
+      "path": "research/synthesis/tables/table08_complete_scene_exports.md",
+      "size_bytes": 482,
+      "sha256": "c139e4f29c6a4b132d91f54bd380019cb727e58b36879216a73cce4b9e90e561"
+    },
+    {
+      "path": "research/synthesis/tables/table09_hardware_software_config.csv",
+      "size_bytes": 583,
+      "sha256": "f3c2c4be878355f6e8f9d131ef7f8dbe8c67aa7aa7c26e7d1049b95a90d5ef01"
+    },
+    {
+      "path": "research/synthesis/tables/table09_hardware_software_config.md",
+      "size_bytes": 668,
+      "sha256": "5bf989eff635fe5a6b420b2089c04f47eea3a073271e0c674237dc9720381ae5"
+    },
+    {
+      "path": "research/synthesis/tables/table10_experimental_limitations.csv",
+      "size_bytes": 684,
+      "sha256": "d322d3373bf638a913507840f15b463cffd34b5c7561b1ca643ad55b71b5e779"
+    },
+    {
+      "path": "research/synthesis/tables/table10_experimental_limitations.md",
+      "size_bytes": 784,
+      "sha256": "e27ecf1bb6060bae5b766b8e16105cfcef434d2ba8a49b4258c25c42f89d3c04"
+    }
+  ]
+}

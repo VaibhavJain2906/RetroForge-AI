@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+<text x="60.0" y="54.1" font-size="26" font-weight="bold" fill="#0F172A">Figure 7: Atlas-Wide vs Tile-Aware Normal Angular Differences (RQ3)</text>
+<text x="60.0" y="81.6" font-size="16" font-weight="normal" fill="#475569">n = 6 verified sources per inference strategy (degrees)</text>
+<line x1="140.0" y1="140.0" x2="140.0" y2="790.0" stroke="#0F172A" stroke-width="2" />
+<line x1="140.0" y1="790.0" x2="1500.0" y2="790.0" stroke="#0F172A" stroke-width="2" />
+<line x1="140.0" y1="790.0" x2="1500.0" y2="790.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="791.9" font-size="14" font-weight="normal" fill="#475569">0.00</text>
+<line x1="140.0" y1="660.0" x2="1500.0" y2="660.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="661.9" font-size="14" font-weight="normal" fill="#475569">2.00</text>
+<line x1="140.0" y1="530.0" x2="1500.0" y2="530.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="531.9" font-size="14" font-weight="normal" fill="#475569">4.00</text>
+<line x1="140.0" y1="400.0" x2="1500.0" y2="400.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="401.9" font-size="14" font-weight="normal" fill="#475569">6.00</text>
+<line x1="140.0" y1="270.0" x2="1500.0" y2="270.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="271.9" font-size="14" font-weight="normal" fill="#475569">8.00</text>
+<line x1="140.0" y1="140.0" x2="1500.0" y2="140.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="141.9" font-size="14" font-weight="normal" fill="#475569">10.00</text>
+<text x="20.0" y="125.6" font-size="16" font-weight="bold" fill="#0F172A">Angular Difference (deg)</text>
+<text x="155.0" y="817.9" font-size="14" font-weight="bold" fill="#0F172A">Whole-Atlas Depth</text>
+<rect x="382.5" y="521.7" width="61.0" height="268.3" fill="#D55E00" stroke="#FFFFFF" stroke-width="1" />
+<text x="384.5" y="511.9" font-size="12" font-weight="normal" fill="#0F172A">4.128</text>
+<rect x="447.5" y="719.9" width="61.0" height="70.1" fill="#0072B2" stroke="#FFFFFF" stroke-width="1" />
+<text x="449.5" y="710.1" font-size="12" font-weight="normal" fill="#0F172A">1.078</text>
+<rect x="512.5" y="780.4" width="61.0" height="9.6" fill="#009E73" stroke="#FFFFFF" stroke-width="1" />
+<text x="514.5" y="770.6" font-size="12" font-weight="normal" fill="#0F172A">0.148</text>
+<text x="835.0" y="817.9" font-size="14" font-weight="bold" fill="#0F172A">Individual-Tile Depth</text>
+<rect x="1062.5" y="165.8" width="61.0" height="624.2" fill="#D55E00" stroke="#FFFFFF" stroke-width="1" />
+<text x="1064.5" y="156.0" font-size="12" font-weight="normal" fill="#0F172A">9.603</text>
+<rect x="1127.5" y="630.2" width="61.0" height="159.8" fill="#0072B2" stroke="#FFFFFF" stroke-width="1" />
+<text x="1129.5" y="620.4" font-size="12" font-weight="normal" fill="#0F172A">2.458</text>
+<rect x="1192.5" y="771.6" width="61.0" height="18.4" fill="#009E73" stroke="#FFFFFF" stroke-width="1" />
+<text x="1194.5" y="761.8" font-size="12" font-weight="normal" fill="#0F172A">0.283</text>
+<rect x="140.0" y="860.0" width="24.0" height="24.0" fill="#D55E00" stroke="none" />
+<text x="172.0" y="874.8" font-size="15" font-weight="normal" fill="#0F172A">Tile Boundary Pixels (deg)</text>
+<rect x="400.0" y="860.0" width="24.0" height="24.0" fill="#0072B2" stroke="none" />
+<text x="432.0" y="874.8" font-size="15" font-weight="normal" fill="#0F172A">Opaque Mean (deg)</text>
+<rect x="660.0" y="860.0" width="24.0" height="24.0" fill="#009E73" stroke="none" />
+<text x="692.0" y="874.8" font-size="15" font-weight="normal" fill="#0F172A">Tile Interior Pixels (deg)</text>
+<text x="140.0" y="921.9" font-size="14" font-weight="normal" fill="#475569">Tile-aware derivation predominantly affects tile borders (4.13-9.60 deg) vs interiors (0.15-0.28 deg).</text>
+</svg>

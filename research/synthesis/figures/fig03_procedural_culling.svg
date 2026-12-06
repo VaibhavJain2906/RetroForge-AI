@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+<text x="60.0" y="54.1" font-size="26" font-weight="bold" fill="#0F172A">Figure 3: Naive vs Hidden-Face-Culled Procedural Geometry (RQ1)</text>
+<text x="60.0" y="81.6" font-size="16" font-weight="normal" fill="#475569">n = 4 environments (10 timed runs each after 3 warm-ups)</text>
+<line x1="140.0" y1="140.0" x2="140.0" y2="790.0" stroke="#0F172A" stroke-width="2" />
+<line x1="140.0" y1="790.0" x2="1500.0" y2="790.0" stroke="#0F172A" stroke-width="2" />
+<line x1="140.0" y1="790.0" x2="1500.0" y2="790.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="791.9" font-size="14" font-weight="normal" fill="#475569">0</text>
+<line x1="140.0" y1="660.0" x2="1500.0" y2="660.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="661.9" font-size="14" font-weight="normal" fill="#475569">1800</text>
+<line x1="140.0" y1="530.0" x2="1500.0" y2="530.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="531.9" font-size="14" font-weight="normal" fill="#475569">3600</text>
+<line x1="140.0" y1="400.0" x2="1500.0" y2="400.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="401.9" font-size="14" font-weight="normal" fill="#475569">5400</text>
+<line x1="140.0" y1="270.0" x2="1500.0" y2="270.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="271.9" font-size="14" font-weight="normal" fill="#475569">7200</text>
+<line x1="140.0" y1="140.0" x2="1500.0" y2="140.0" stroke="#E2E8F0" stroke-width="1" />
+<text x="45.0" y="141.9" font-size="14" font-weight="normal" fill="#475569">9000</text>
+<text x="20.0" y="125.6" font-size="16" font-weight="bold" fill="#0F172A">Triangles</text>
+<text x="155.0" y="817.9" font-size="14" font-weight="bold" fill="#0F172A">env_crypt_6x5</text>
+<rect x="245.0" y="747.5" width="61.0" height="42.5" fill="#D55E00" stroke="#FFFFFF" stroke-width="1" />
+<text x="247.0" y="737.7" font-size="12" font-weight="normal" fill="#0F172A">588</text>
+<rect x="310.0" y="771.8" width="61.0" height="18.2" fill="#009E73" stroke="#FFFFFF" stroke-width="1" />
+<text x="312.0" y="762.0" font-size="12" font-weight="normal" fill="#0F172A">252</text>
+<text x="495.0" y="817.9" font-size="14" font-weight="bold" fill="#0F172A">env_stone_crypt_16x16</text>
+<rect x="585.0" y="492.7" width="61.0" height="297.3" fill="#D55E00" stroke="#FFFFFF" stroke-width="1" />
+<text x="587.0" y="482.9" font-size="12" font-weight="normal" fill="#0F172A">4116</text>
+<rect x="650.0" y="692.1" width="61.0" height="97.9" fill="#009E73" stroke="#FFFFFF" stroke-width="1" />
+<text x="652.0" y="682.3" font-size="12" font-weight="normal" fill="#0F172A">1356</text>
+<text x="835.0" y="817.9" font-size="14" font-weight="bold" fill="#0F172A">env_forest_village_24x24</text>
+<rect x="925.0" y="176.4" width="61.0" height="613.6" fill="#D55E00" stroke="#FFFFFF" stroke-width="1" />
+<text x="927.0" y="166.6" font-size="12" font-weight="normal" fill="#0F172A">8496</text>
+<rect x="990.0" y="623.0" width="61.0" height="167.0" fill="#009E73" stroke="#FFFFFF" stroke-width="1" />
+<text x="992.0" y="613.2" font-size="12" font-weight="normal" fill="#0F172A">2312</text>
+<text x="1175.0" y="817.9" font-size="14" font-weight="bold" fill="#0F172A">env_retro_ruins_16x16</text>
+<rect x="1265.0" y="491.9" width="61.0" height="298.1" fill="#D55E00" stroke="#FFFFFF" stroke-width="1" />
+<text x="1267.0" y="482.1" font-size="12" font-weight="normal" fill="#0F172A">4128</text>
+<rect x="1330.0" y="708.0" width="61.0" height="82.0" fill="#009E73" stroke="#FFFFFF" stroke-width="1" />
+<text x="1332.0" y="698.2" font-size="12" font-weight="normal" fill="#0F172A">1136</text>
+<rect x="140.0" y="860.0" width="24.0" height="24.0" fill="#D55E00" stroke="none" />
+<text x="172.0" y="874.8" font-size="15" font-weight="normal" fill="#0F172A">Naive Unculled</text>
+<rect x="400.0" y="860.0" width="24.0" height="24.0" fill="#009E73" stroke="none" />
+<text x="432.0" y="874.8" font-size="15" font-weight="normal" fill="#0F172A">Hidden-Face Culled</text>
+<text x="140.0" y="921.9" font-size="14" font-weight="normal" fill="#475569">Reductions: 57.14% (crypt_6x5), 67.06% (stone_crypt), 72.79% (forest_village), 72.48% (retro_ruins).</text>
+</svg>

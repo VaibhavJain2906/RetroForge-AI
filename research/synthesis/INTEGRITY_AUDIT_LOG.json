@@ -1,0 +1,90 @@
+{
+  "audit_date": "2026-12-06",
+  "archived_bundle_checks": [
+    {
+      "experiment_id": "stage08b_diffusion_36run",
+      "path": "research/results/stage08b/original_run/stage08b_diffusion_results.zip",
+      "expected_sha256": "310f46bf89eb7673465af724e6f189908b38041c922b2ee437a8c61ecc4f8d14",
+      "actual_sha256": "310f46bf89eb7673465af724e6f189908b38041c922b2ee437a8c61ecc4f8d14",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "stage08b_pilot_16run",
+      "path": "research/results/stage08b_pilot/original_run/stage08b_pilot_results.zip",
+      "expected_sha256": "e73271a475bd362d4d09e8fcf7df2967cf1f34c919fb77c69fff124829b89195",
+      "actual_sha256": "e73271a475bd362d4d09e8fcf7df2967cf1f34c919fb77c69fff124829b89195",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "stage08c_depth_benchmark",
+      "path": "research/results/stage08c/original_run/stage08c_depth_results.zip",
+      "expected_sha256": "5f8fb48b1bb60d2996eb3d70796de3e2f7661168861889692902eb2e7877eeb2",
+      "actual_sha256": "5f8fb48b1bb60d2996eb3d70796de3e2f7661168861889692902eb2e7877eeb2",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "stage08d_prop_benchmark",
+      "path": "research/results/stage08d/original_run/stage08d_prop_results.zip",
+      "expected_sha256": "b112b56f38dfac71631a7815dfbc9c4b5e74b8eb0564a06020b8c6093ea361c3",
+      "actual_sha256": "b112b56f38dfac71631a7815dfbc9c4b5e74b8eb0564a06020b8c6093ea361c3",
+      "hash_match": true
+    }
+  ],
+  "stage08d_glb_checks": [
+    {
+      "experiment_id": "exp_s08d_01",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_01.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_02",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_02.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_03",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_03.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_04",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_04.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_05",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_05.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_06",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_06.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_07",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_07.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_08",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_08.glb",
+      "hash_match": true
+    },
+    {
+      "experiment_id": "exp_s08d_09",
+      "path": "research/results/stage08d/original_run/unpacked/outputs/exp_s08d_09.glb",
+      "hash_match": true
+    }
+  ],
+  "master_result_rows": 140,
+  "historical_corrections_documented": [
+    "Stage 08A v2: replaced point-cloud Chamfer sampling with exact bidirectional point-to-triangle distance (eliminated 0.009594 noise floor).",
+    "Stage 08A: documented 252 (env_crypt_6x5, 2 layers) vs 196 (proj_c75d3c5b asymmetric_test_map, 3 layers) triangle difference.",
+    "Stage 08B: separated 17 completed_unflagged from 19 safety_filtered black outputs in audited_results_manifest.json without altering original_run/.",
+    "Stage 08C: distinguished floating-point unit-normal validation from RGB8 quantization and clarified tile-aware boundary vs interior effects.",
+    "Stage 08D: corrected orthographic camera frustum from [-0.35, 1.35] to symmetric [-0.7, 0.7] so flat A_native meshes are not clipped.",
+    "Stage 08E: audited raw extrusion quad components (598/634/798) vs 1e-6 welded geometric connectivity (1 component each).",
+    "Stage 08F: fixed minor typo in EXPERIMENT_REGISTRY.json (stage08configs_summary.json -> stage08e_configs_summary.json)."
+  ]
+}

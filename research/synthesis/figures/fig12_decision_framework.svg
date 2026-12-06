@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="960" viewBox="0 0 1600 960" style="background:#ffffff;font-family:Arial,Helvetica,sans-serif;">
+<text x="60.0" y="54.1" font-size="26" font-weight="bold" fill="#0F172A">Figure 12: Proposed Asset-Aware Generation Decision Framework</text>
+<text x="60.0" y="81.6" font-size="16" font-weight="normal" fill="#475569">[Derived from Current RQ1-RQ5 Evidence — Not an Independently Validated Learned Selector]</text>
+<rect x="100.0" y="180.0" width="420.0" height="140.0" fill="#F8FAFC" stroke="#009E73" stroke-width="4" />
+<text x="120.0" y="219.3" font-size="18" font-weight="bold" fill="#009E73">Tiled Environment Map</text>
+<text x="120.0" y="250.8" font-size="15" font-weight="normal" fill="#0F172A">-&gt; Procedural Culling (RQ1)</text>
+<text x="120.0" y="284.8" font-size="15" font-weight="normal" fill="#0F172A">57-73% triangle reduction, 0.0 surface error</text>
+<rect x="100.0" y="400.0" width="420.0" height="140.0" fill="#F8FAFC" stroke="#E69F00" stroke-width="4" />
+<text x="120.0" y="439.3" font-size="18" font-weight="bold" fill="#E69F00">Texture Retexturing</text>
+<text x="120.0" y="470.8" font-size="15" font-weight="normal" fill="#0F172A">-&gt; SD 1.5 at s=0.2-0.4 (RQ2)</text>
+<text x="120.0" y="504.8" font-size="15" font-weight="normal" fill="#0F172A">Monitor safety filter on sparse gray atlases</text>
+<rect x="100.0" y="620.0" width="420.0" height="140.0" fill="#F8FAFC" stroke="#0072B2" stroke-width="4" />
+<text x="120.0" y="659.3" font-size="18" font-weight="bold" fill="#0072B2">Normal Map Relief</text>
+<text x="120.0" y="690.8" font-size="15" font-weight="normal" fill="#0F172A">-&gt; Tile-Aware Derivation (RQ3)</text>
+<text x="120.0" y="724.8" font-size="15" font-weight="normal" fill="#0F172A">Individual-tile if higher relief needed (4.5x cost)</text>
+<rect x="860.0" y="220.0" width="620.0" height="200.0" fill="#F8FAFC" stroke="#475569" stroke-width="4" />
+<text x="880.0" y="259.3" font-size="18" font-weight="bold" fill="#475569">2D Sprite / Concave Foliage</text>
+<text x="880.0" y="290.8" font-size="15" font-weight="normal" fill="#0F172A">-&gt; Billboard or Extrusion (RQ4)</text>
+<text x="880.0" y="324.8" font-size="15" font-weight="normal" fill="#0F172A">Exact front IoU (0.97-0.999), &lt;3ms CPU</text>
+<rect x="860.0" y="520.0" width="620.0" height="220.0" fill="#F8FAFC" stroke="#D55E00" stroke-width="4" />
+<text x="880.0" y="559.3" font-size="18" font-weight="bold" fill="#D55E00">Compact Hero 3D Prop (Chest/Pillar)</text>
+<text x="880.0" y="590.8" font-size="15" font-weight="normal" fill="#0F172A">-&gt; Nearest 4x + TripoSR + LOD 5K (RQ4+RQ5)</text>
+<text x="880.0" y="624.8" font-size="15" font-weight="normal" fill="#0F172A">0.87-0.97 IoU, -83.4% GLB size</text>
+</svg>
