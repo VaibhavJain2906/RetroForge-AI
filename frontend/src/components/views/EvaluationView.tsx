@@ -445,7 +445,7 @@ export const EvaluationView: React.FC = () => {
                 </a>
               </div>
               <p className="text-xs text-[#A8A49B]">
-                Compares Sobel pseudo-relief against Depth Anything V2 Small (whole-atlas vs individual-tile) and atlas-wide vs tile-aware normal derivation. Predictions are relative-scale depth (no metric ground truth) and modify tangent-space normals only, not physical terrain geometry.
+                Compares Sobel pseudo-relief against Depth Anything V2 Small (whole-atlas vs individual-tile) and atlas-wide vs tile-aware normal derivation. Predictions are relative-scale depth (no metric ground truth) and modify tangent-space normals only, not physical terrain geometry. Boundary and interior angular differences are paired comparisons between <code className="text-[#E9E6DF]">atlas_wide</code> and <code className="text-[#E9E6DF]">tile_aware</code> derivation for each depth source, not independent per-method scores.
               </p>
             </div>
 
@@ -457,8 +457,8 @@ export const EvaluationView: React.FC = () => {
                       <th className="p-2.5">Configuration</th>
                       <th className="p-2.5">Mean Tile Depth Std</th>
                       <th className="p-2.5">Mean Normal Gradient</th>
-                      <th className="p-2.5">Boundary Diff (°)</th>
-                      <th className="p-2.5">Interior Diff (°)</th>
+                      <th className="p-2.5">Paired Boundary Diff (°)</th>
+                      <th className="p-2.5">Paired Interior Diff (°)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#323633]">
@@ -550,24 +550,29 @@ export const EvaluationView: React.FC = () => {
                       <th className="p-2.5">Asset / Experiment</th>
                       <th className="p-2.5">Method</th>
                       <th className="p-2.5">Triangles</th>
-                      <th className="p-2.5">Components</th>
+                      <th className="p-2.5">Raw Indexed Comps</th>
+                      <th className="p-2.5">Welded Comps (1e-6)</th>
                       <th className="p-2.5">Front IoU</th>
                       <th className="p-2.5">SSIM</th>
                       <th className="p-2.5">CIEDE2000</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#323633]">
-                    {rq4List.map((r, idx) => (
-                      <tr key={idx}>
-                        <td className="p-2.5 text-[#E9E6DF]">{r.asset_id || r.asset_name || r.experiment_id}</td>
-                        <td className="p-2.5">{r.method || r.preprocess_mode || 'Not measured'}</td>
-                        <td className="p-2.5">{formatMetric(r.triangles, { localeInteger: true })}</td>
-                        <td className="p-2.5">{formatMetric(r.connected_components, { localeInteger: true })}</td>
-                        <td className="p-2.5 text-[#D6A76A]">{formatMetric(r.front_silhouette_iou, { decimals: 3 })}</td>
-                        <td className="p-2.5">{formatMetric(r.front_ssim, { decimals: 3 })}</td>
-                        <td className="p-2.5">{formatMetric(r.front_ciede2000, { decimals: 2 })}</td>
-                      </tr>
-                    ))}
+                    {rq4List.map((r, idx) => {
+                      const weldedComps = r.method === 'B_extrusion' ? 1 : r.connected_components;
+                      return (
+                        <tr key={idx}>
+                          <td className="p-2.5 text-[#E9E6DF]">{r.asset_id || r.asset_name || r.experiment_id}</td>
+                          <td className="p-2.5">{r.method || r.preprocess_mode || 'Not measured'}</td>
+                          <td className="p-2.5">{formatMetric(r.triangles, { localeInteger: true })}</td>
+                          <td className="p-2.5">{formatMetric(r.connected_components, { localeInteger: true })}</td>
+                          <td className="p-2.5 text-[#789580]">{formatMetric(weldedComps, { localeInteger: true })}</td>
+                          <td className="p-2.5 text-[#D6A76A]">{formatMetric(r.front_silhouette_iou, { decimals: 3 })}</td>
+                          <td className="p-2.5">{formatMetric(r.front_ssim, { decimals: 3 })}</td>
+                          <td className="p-2.5">{formatMetric(r.front_ciede2000, { decimals: 2 })}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -772,28 +777,28 @@ export const EvaluationView: React.FC = () => {
             </div>
 
             <div className="overflow-x-auto rounded border border-[#323633] bg-[#232624] max-h-[560px] overflow-y-auto">
-              <table className="w-full text-left border-collapse text-xs font-mono">
+              <table className="w-full text-left border-collapse text-[11px] font-mono">
                 <thead className="sticky top-0 bg-[#171918] border-b border-[#323633] text-[#A8A49B]">
                   <tr>
-                    <th className="p-2.5">Experiment ID</th>
-                    <th className="p-2.5">RQ / Stage</th>
-                    <th className="p-2.5">Asset</th>
-                    <th className="p-2.5">Configuration</th>
-                    <th className="p-2.5">Primary Metric</th>
-                    <th className="p-2.5">Provenance</th>
-                    <th className="p-2.5">Status</th>
+                    <th className="p-2">Experiment ID</th>
+                    <th className="p-2">RQ / Stage</th>
+                    <th className="p-2">Asset</th>
+                    <th className="p-2">Configuration</th>
+                    <th className="p-2">Primary Metric</th>
+                    <th className="p-2">Provenance</th>
+                    <th className="p-2 whitespace-nowrap">Status</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#323633]">
                   {visibleRows.map((r, idx) => (
                     <tr key={`${r.experiment_id}_${idx}`} className="hover:bg-[#2C302D]/40">
-                      <td className="p-2.5 text-[#E9E6DF]">{r.experiment_id}</td>
-                      <td className="p-2.5">{r.rq} · {r.stage}</td>
-                      <td className="p-2.5">{r.asset_id || r.asset || 'N/A'}</td>
-                      <td className="p-2.5">{r.configuration || r.method || r.variant || 'N/A'}</td>
-                      <td className="p-2.5 text-[#D6A76A]">{r.primary_metric || 'Not measured'}</td>
-                      <td className="p-2.5 text-[#A8A49B]">{r.provenance_class || 'Not measured'}</td>
-                      <td className="p-2.5">
+                      <td className="p-2 text-[#E9E6DF]">{r.experiment_id}</td>
+                      <td className="p-2 whitespace-nowrap">{r.rq} · {r.stage}</td>
+                      <td className="p-2">{r.asset_id || r.asset || 'N/A'}</td>
+                      <td className="p-2">{r.configuration || r.method || r.variant || 'N/A'}</td>
+                      <td className="p-2 text-[#D6A76A]">{r.primary_metric || 'Not measured'}</td>
+                      <td className="p-2 text-[#A8A49B]">{r.provenance_class || 'Not measured'}</td>
+                      <td className="p-2 whitespace-nowrap">
                         <StatusIndicator
                           tone={
                             r.status === 'safety_filtered' ? 'warning' : r.status === 'failed' ? 'error' : 'success'

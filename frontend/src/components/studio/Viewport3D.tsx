@@ -356,7 +356,19 @@ export const Viewport3D: React.FC = () => {
 
   useEffect(() => {
     initialFramingAppliedRef.current = false;
-  }, [activeProject?.id]);
+    terrainCountsRef.current = { triangles: 0, vertices: 0, blocks: 0 };
+    propCountsRef.current = { triangles: 0, vertices: 0 };
+    setLoadedGlbUrl(null);
+    setSceneStats(null);
+    if (threeRef.current) {
+      while (threeRef.current.contentGroup.children.length > 0) {
+        threeRef.current.contentGroup.remove(threeRef.current.contentGroup.children[0]);
+      }
+      while (threeRef.current.propsGroup.children.length > 0) {
+        threeRef.current.propsGroup.remove(threeRef.current.propsGroup.children[0]);
+      }
+    }
+  }, [activeProject?.id, setSceneStats]);
 
   // Save & restore terrain camera state across individual prop preview transitions
   useEffect(() => {
@@ -390,7 +402,12 @@ export const Viewport3D: React.FC = () => {
       if (!isModelReady && threeRef.current) {
         threeRef.current.demoGroup.visible = showDemoRig;
         threeRef.current.contentGroup.visible = false;
+        while (threeRef.current.contentGroup.children.length > 0) {
+          threeRef.current.contentGroup.remove(threeRef.current.contentGroup.children[0]);
+        }
+        terrainCountsRef.current = { triangles: 0, vertices: 0, blocks: 0 };
         setLoadedGlbUrl(null);
+        setSceneStats(null);
         setProvenanceLabel(
           showDemoRig ? 'Explicit Demonstration Rig (Not project geometry)' : 'Empty workspace'
         );
@@ -400,6 +417,7 @@ export const Viewport3D: React.FC = () => {
 
     if (loadedGlbUrl === currentGlbUrl) return;
 
+    let cancelled = false;
     setIsLoadingGlb(true);
     setLoadError(null);
 
@@ -407,7 +425,7 @@ export const Viewport3D: React.FC = () => {
     loader.load(
       currentGlbUrl,
       (gltf) => {
-        if (!threeRef.current) return;
+        if (cancelled || !threeRef.current) return;
         const { contentGroup, demoGroup, controls, camera } = threeRef.current;
 
         // Hide demo scene
@@ -603,12 +621,16 @@ export const Viewport3D: React.FC = () => {
       },
       undefined,
       (err) => {
+        if (cancelled) return;
         console.error('Three.js GLTFLoader failed to load model:', err);
         setIsLoadingGlb(false);
         setLoadError('Failed to load GLB into Three.js viewport');
         setProvenanceLabel('In-Browser Demonstration Scene (GLB loading fallback)');
       }
     );
+    return () => {
+      cancelled = true;
+    };
   }, [isModelReady, currentGlbUrl, activeSceneMode, previewPropId, applyCameraPreset, fixedCameraMode, showDemoRig]);
 
   // 3b. Render placed Prop Instances in the 3D scene (hidden during individual prop preview)

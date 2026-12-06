@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Project, StudioView, SystemHealth, TilesetData, MapData, GenerationJob, PropRecord, PropInstanceRecord, PropProviderAvailability } from '../types';
 import { api } from '../services/api';
 import { useToast } from './ToastContext';
@@ -144,23 +144,30 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const { addToast } = useToast();
 
+  // Synchronous ref tracking the currently active project ID to prevent stale async races
+  const activeProjectIdRef = useRef<string | null>(null);
+  const genPollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  activeProjectIdRef.current = activeProject?.id ?? null;
+
   const refreshProps = useCallback(async () => {
-    if (!activeProject) {
+    const targetId = activeProject?.id;
+    if (!targetId) {
       setPropsList([]);
       setPropInstances([]);
       return;
     }
     try {
       const [pList, iList] = await Promise.all([
-        api.listProps(activeProject.id),
-        api.listPropInstances(activeProject.id),
+        api.listProps(targetId),
+        api.listPropInstances(targetId),
       ]);
+      if (activeProjectIdRef.current !== targetId) return;
       setPropsList(pList);
       setPropInstances(iList);
     } catch {
       // Non-fatal
     }
-  }, [activeProject]);
+  }, [activeProject?.id]);
 
   const refreshProjects = useCallback(async () => {
     try {
@@ -195,7 +202,22 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     refreshProjects();
   }, [addToast, refreshProjects]);
 
+  // Immediately isolate & reset project-scoped state whenever activeProject?.id changes
   useEffect(() => {
+    if (genPollRef.current) {
+      clearInterval(genPollRef.current);
+      genPollRef.current = null;
+    }
+    setIsGenerating(false);
+    setSceneStats(null);
+    setCurrentJob(null);
+    setHasAiScene(false);
+    setAiJob(null);
+    setDepthStatus(null);
+    setActiveSceneMode('baseline');
+    setActiveNormalMode('sobel');
+    setSelectedEntity('terrain');
+    setSelectedPropId(null);
     setPropsList([]);
     setPropInstances([]);
     setPreviewPropId(null);
@@ -206,44 +228,60 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
   // Load project tileset and map automatically when active project changes
   useEffect(() => {
+    let cancelled = false;
     setShowDemoRig(false);
-    if (!activeProject) {
+    const targetId = activeProject?.id;
+    if (!activeProject || !targetId) {
       setActiveTileset(null);
       setActiveMap(null);
       return;
     }
     if (activeProject.has_tileset) {
-      api.getTileset(activeProject.id)
-        .then((ts) => setActiveTileset(ts))
-        .catch(() => setActiveTileset(null));
+      api.getTileset(targetId)
+        .then((ts) => {
+          if (!cancelled && activeProjectIdRef.current === targetId) setActiveTileset(ts);
+        })
+        .catch(() => {
+          if (!cancelled && activeProjectIdRef.current === targetId) setActiveTileset(null);
+        });
     } else {
       setActiveTileset(null);
     }
     if (activeProject.has_map) {
-      api.getMap(activeProject.id)
+      api.getMap(targetId)
         .then((mp) => {
+          if (cancelled || activeProjectIdRef.current !== targetId) return;
           const normalizedLayers = mp?.layers || mp?.normalized_map?.layers || [];
           setActiveMap({ ...mp, layers: normalizedLayers });
         })
-        .catch(() => setActiveMap(null));
+        .catch(() => {
+          if (!cancelled && activeProjectIdRef.current === targetId) setActiveMap(null);
+        });
     } else {
       setActiveMap(null);
     }
+    return () => {
+      cancelled = true;
+    };
   }, [activeProject?.id, activeProject?.has_tileset, activeProject?.has_map]);
 
-  // Check AI enhanced scene existence when active project changes
+  // Check AI enhanced scene & baseline job existence when active project changes
   useEffect(() => {
-    if (!activeProject) {
+    let cancelled = false;
+    const targetId = activeProject?.id;
+    if (!targetId) {
+      setCurrentJob(null);
       setHasAiScene(false);
       setAiJob(null);
       return;
     }
-    api.getSceneComparison(activeProject.id)
+    api.getSceneComparison(targetId)
       .then((comp) => {
+        if (cancelled || activeProjectIdRef.current !== targetId) return;
         if (comp && comp.has_baseline) {
           setCurrentJob({
-            id: `hydrated_base_${activeProject.id}`,
-            project_id: activeProject.id,
+            id: `hydrated_base_${targetId}`,
+            project_id: targetId,
             mode: 'baseline',
             status: 'completed',
             progress: 1.0,
@@ -274,24 +312,32 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       })
       .catch(() => {
+        if (cancelled || activeProjectIdRef.current !== targetId) return;
         setCurrentJob(null);
         setHasAiScene(false);
+        setAiJob(null);
       });
+    return () => {
+      cancelled = true;
+    };
   }, [activeProject?.id]);
 
   // Check learned depth status when active project changes
   const refreshDepthStatus = useCallback(async () => {
-    if (!activeProject) {
+    const targetId = activeProject?.id;
+    if (!targetId) {
       setDepthStatus(null);
       return;
     }
     try {
-      const status = await api.getDepthStatus(activeProject.id);
+      const status = await api.getDepthStatus(targetId);
+      if (activeProjectIdRef.current !== targetId) return;
       setDepthStatus(status);
       if (status.has_learned_normal) {
         setActiveNormalMode('learned_depth');
       }
     } catch {
+      if (activeProjectIdRef.current !== targetId) return;
       setDepthStatus(null);
     }
   }, [activeProject?.id]);
@@ -354,23 +400,37 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       message: 'Executing CPU heightfield & normal synthesis...',
     });
 
+    const targetId = proj.id;
     try {
-      const job = await api.triggerBaseline(proj.id, {
+      const job = await api.triggerBaseline(targetId, {
         extrusion_scale: params.extrusionScale,
         relief_strength: params.reliefStrength,
         generate_normals: params.generateNormals ?? true,
         greedy_meshing: params.greedyMeshing ?? true,
         normal_derivation_mode: normalDerivationMode,
       } as any);
+      if (activeProjectIdRef.current !== targetId) return;
       setCurrentJob(job);
 
-      // Poll until finished
+      // Poll until finished (guarded against project switch)
+      if (genPollRef.current) clearInterval(genPollRef.current);
       const interval = setInterval(async () => {
+        if (activeProjectIdRef.current !== targetId) {
+          clearInterval(interval);
+          if (genPollRef.current === interval) genPollRef.current = null;
+          return;
+        }
         try {
-          const status = await api.getJobStatus(proj!.id, job.id);
+          const status = await api.getJobStatus(targetId, job.id);
+          if (activeProjectIdRef.current !== targetId) {
+            clearInterval(interval);
+            if (genPollRef.current === interval) genPollRef.current = null;
+            return;
+          }
           setCurrentJob(status);
           if (status.status === 'completed') {
             clearInterval(interval);
+            if (genPollRef.current === interval) genPollRef.current = null;
             setIsGenerating(false);
             addToast({
               type: 'success',
@@ -379,6 +439,7 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
             });
           } else if (status.status === 'failed') {
             clearInterval(interval);
+            if (genPollRef.current === interval) genPollRef.current = null;
             setIsGenerating(false);
             addToast({
               type: 'error',
@@ -388,16 +449,20 @@ export const StudioProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           }
         } catch {
           clearInterval(interval);
-          setIsGenerating(false);
+          if (genPollRef.current === interval) genPollRef.current = null;
+          if (activeProjectIdRef.current === targetId) setIsGenerating(false);
         }
       }, 500);
+      genPollRef.current = interval;
     } catch (err: any) {
-      setIsGenerating(false);
-      addToast({
-        type: 'error',
-        title: 'Launch Failed',
-        message: err.message,
-      });
+      if (activeProjectIdRef.current === targetId) {
+        setIsGenerating(false);
+        addToast({
+          type: 'error',
+          title: 'Launch Failed',
+          message: err.message,
+        });
+      }
     }
   };
 

@@ -251,7 +251,7 @@ export const SettingsPanel: React.FC = () => {
               {isGenerating ? 'Generating terrain...' : 'Generate terrain'}
             </Button>
 
-            {currentJob?.status === 'completed' && currentJob.stats && (
+            {currentJob?.status === 'completed' && currentJob.project_id === activeProject?.id && currentJob.stats && (
               <dl className="p-2.5 rounded bg-[#171918] border border-[#323633] text-[11px] font-mono space-y-1">
                 <div className="flex justify-between">
                   <dt className="text-[#A8A49B]">Measured triangles</dt>
